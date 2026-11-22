@@ -1,0 +1,46 @@
+# Third-party notices
+
+LethalFlow is licensed under the GNU General Public License v3.0 (see `LICENSE`).
+
+Most modules are original code. Some modules contain code or assets taken from other open-source mods.
+Those parts keep their original copyright and license, listed below. Full license texts are in `licenses/`.
+Modules that only take the idea of another mod are not listed here. They are named in the Credits section of the README.
+
+## Code or assets used under MIT / BSD
+| LethalFlow module | Original | Copyright | License |
+|---|---|---|---|
+| Two radar maps | TwoRadarMaps | Copyright (c) 2024 Zaggy1024 | MIT |
+| Vanilla fixes | LethalFixes | Copyright (c) 2024 1A3Dev | MIT |
+| Bunker spider fix | SpiderPositionFix | Copyright (c) 2024 Fandovec03 | MIT |
+| Emote fix | TooManyEmotesAddonFix | Copyright (c) 2026 davesco | MIT |
+| Inventory plus | HotbarPlus | Copyright (c) 2024 cmooref17 (FlipMods) | MIT |
+| Name tags | NameplateTweaks | Copyright (c) 2023 taffyko | MIT |
+| Hit marker, including image and sound | Hitmarker | Copyright (c) 2024 Zehs | MIT |
+| Watch monsters | SpectateEnemies | Copyright (c) 2023 Ethan (EBro912 / AllToasters) | MIT |
+| Fairer giants | FairGiants | Copyright (c) 2024 LegoMaster3650 | MIT |
+| Hold scan | Hold Scan Button | Copyright (c) 2023 Lethal Company Community (FutureSavior) | MIT |
+| Shop: shotgun and shells | BuyableShotgun, BuyableShotgunShells | Copyright (c) 2024 Noah Pilarski (MegaPiggy) | MIT |
+| Suits: page font bundle `assets/toomanysuits` | TooManySuits | Copyright (c) 2024 Verity | MIT |
+| Suits: loader logic and Glow suit `moresuits/` | More Suits | Copyright (c) 2023 x753 | MIT |
+| Remnants: bundle `assets/remnants` | Remnants | Copyright (c) 2024 Mathias Radder (KawaiiBone) | MIT |
+| Crosshair | CrossHair | Copyright (c) 2024, CTNOriginals | BSD-3-Clause |
+
+## Code or assets used under GPL / LGPL
+| LethalFlow module | Original | Author | License |
+|---|---|---|---|
+| Monster sounds, including bundle `assets/enemysoundfixes` | EnemySoundFixes | ButteryStancakes | GPL-3.0 |
+| Melee fixes | MeleeFixes | ButteryStancakes | GPL-3.0 |
+| Weed killer fixes | WeedKillerFixes | ButteryStancakes | GPL-3.0 |
+| Item fixes | Matty's Fixes | mattymatty | GPL-3.0 |
+| HUD: bundle `assets/eladshud` | Elads HUD | EladNLG | GPL-3.0 |
+| Hunt contract | Huntdown | doggosuki | GPL-3.0 |
+| Ship windows: bundles `assets/shipwindows*` | ShipWindows | TestAccount666 | LGPL-3.0 (`licenses/ShipWindows.txt`) |
+| Item fixes: built-in VertexLibrary | UnityVertexLibrary | LethalCompanyModding | LGPL-2.1 (`licenses/VertexLibrary.txt`) |
+
+GPL-3.0 parts are covered by `LICENSE`. LGPL parts may be combined with GPL-3.0 code.
+
+## Jarvis
+Jarvis' speech recognition and voices use third-party programs and data. See `jarvis/LICENSES.txt` and `jarvis/licenses/`.
+
+## Game
+Lethal Company is made by Zeekerss. LethalFlow ships no game files. Game sounds and models are only used at runtime from the installed game.

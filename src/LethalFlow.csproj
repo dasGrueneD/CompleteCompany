@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>LethalFlow.Core</AssemblyName>   <!-- 0.79.2: eigener Name, sonst nimmt Mono bei altem Ordner daneben dieselbe Assembly -->
+    <RootNamespace>LethalFlow</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Version>1.1.0</Version>   <!-- 0.79.1: muss sich von alten Builds unterscheiden, sonst nimmt Mono bei zwei Ordnern dieselbe Assembly -->
+    <DebugType>embedded</DebugType>
+    <!-- Ordner mit BepInEx.dll, 0Harmony.dll und den DLLs aus Lethal Company_Data\Managed (Assembly-CSharp, UnityEngine*, Unity.*) -->
+    <RefDir Condition="'$(RefDir)' == ''">$(MSBuildThisFileDirectory)../refs/</RefDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(RefDir)*.dll"><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,29 @@
+Jarvis (part of LethalFlow) uses these third-party programs and data.
+
+LethalFlow is distributed free of charge. There is no payment, no donations and no advertising.
+License texts: licenses/ (Apache-2.0, MIT) and ../LICENSE (GPL-3.0).
+
+vosk/    Vosk 0.3.45 (Alpha Cephei), Apache License 2.0 - https://github.com/alphacep/vosk-api
+         libstdc++/libgcc/libwinpthread: GCC Runtime Library Exception
+model/   vosk-model-small-de-0.15 (Alpha Cephei), Apache License 2.0 - https://alphacephei.com/vosk/models
+model-en/ vosk-model-small-en-us-0.15 (Alpha Cephei), Apache License 2.0 - https://alphacephei.com/vosk/models
+piper/   Piper 2023.11.14-2 (Michael Hansen / Rhasspy), MIT - https://github.com/rhasspy/piper
+         espeak-ng-data (German and English): GPL-3.0 - https://github.com/espeak-ng/espeak-ng
+         onnxruntime (Microsoft), MIT
+whisper/ whisper.cpp b5130 (Georgi Gerganov and the ggml authors), MIT - https://github.com/ggml-org/whisper.cpp
+         Model ggml-base-q5_1.bin (OpenAI Whisper base), MIT - https://huggingface.co/ggerganov/whisper.cpp
+whisper-cuda/ whisper.cpp b5130 with CUDA (for Nvidia graphics cards), MIT - https://github.com/ggml-org/whisper.cpp
+         Model ggml-small-q5_1.bin (OpenAI Whisper small), MIT - https://huggingface.co/ggerganov/whisper.cpp
+         cudart64_12.dll, cublas64_12.dll, cublasLt64_12.dll: NVIDIA CUDA Runtime / cuBLAS (Copyright NVIDIA Corporation),
+         redistributed as part of the application under the NVIDIA CUDA Toolkit EULA (Attachment A, "Distributable") -
+         https://docs.nvidia.com/cuda/eula/
+
+voice/de_DE-pavoque-low (German Jarvis voice)
+         Piper voice trained on the PAVOQUE dataset (DFKI, Ingmar Steiner et al.)
+         License: CC BY-NC-SA 4.0 - https://creativecommons.org/licenses/by-nc-sa/4.0/
+         Source: https://huggingface.co/rhasspy/piper-voices (de/de_DE/pavoque/low), https://github.com/marytts/pavoque-data
+         Non-commercial: this voice may only be shared free of charge, as LethalFlow is. It is unmodified.
+         Anyone who modifies and shares it must use the same license.
+voice/en_US-bryce-medium (English Jarvis voice)
+         Piper voice by Bryce Beattie, dataset in the public domain
+         https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/bryce/medium

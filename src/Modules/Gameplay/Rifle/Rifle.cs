@@ -1,0 +1,314 @@
+// Gameplay-Modul: Sturmgewehr (0.46) – M4A1 + Magazine aus Piggys Variety Mod 1.4.2 (Piggy).
+// Das Original lädt in v81 nicht richtig: GrabbableObject.isSendingItemRPC fehlt (Item-Skripte können nicht laden,
+// "referenced script missing"), und CreateAndPatchAll bricht an DunGen ab, bevor die RPCs angemeldet werden.
+// Hier: nur Gewehr + Magazin, Bundle-Skript M4Item auf LethalFlow umgeschrieben (UnityPy), Netz über LethalFlow-
+// Nachrichten statt RPCs, Spieler-Animator NICHT ausgetauscht (Vanilla-Schrotflinten-Haltung), keine Elektrotür,
+// kein Revolver/Axt/Gummi-Lampe. Preise und Schaden bestimmt der Host.
+
+using System.Collections.Generic;
+using System.IO;
+using HarmonyLib;
+using LethalFlow.Ext.Piggy;
+using LethalFlow.Net;
+using LethalLib.Modules;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace LethalFlow.Modules.Gameplay
+{
+    internal static class Rifle
+    {
+        internal static Item RifleItem, MagItem, RevolverItemDef, BulletItem, AxeItem;
+        internal static AudioClip FireClip;
+        internal static RuntimeAnimatorController LocalAnim, OtherAnim;   // Piggys Spieler-Animator mit M4-Bewegungen
+        internal static bool OwnAnim => ownAnim != null && ownAnim.Value && LocalAnim != null && OtherAnim != null;
+        private static BepInEx.Configuration.ConfigEntry<bool> ownAnim;
+        internal static InputAction ReloadKey;
+        private static BepInEx.Configuration.ConfigEntry<int> riflePrice, magPrice, rifleRarity, magRarity, playerDmg, monsterDmg;
+        private static BepInEx.Configuration.ConfigEntry<bool> infinite;
+        private static BepInEx.Configuration.ConfigEntry<int> revPrice, bulletPrice, axePrice, revRarity, bulletRarity, axeRarity, revPlayerDmg, revMonsterDmg;
+        internal static int RevPlayerDamage => Mathf.RoundToInt(HostSync.Get("rev.pdmg"));
+        internal static int RevMonsterDamage => Mathf.Max(1, Mathf.RoundToInt(HostSync.Get("rev.edmg")));
+
+        private sealed class ShopEntry { public Item item; public BepInEx.Configuration.ConfigEntry<int> price; public string key; }
+        private static readonly List<ShopEntry> shop = new List<ShopEntry>();
+
+        internal static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("rifle.pdmg"));
+        internal static int MonsterDamage => Mathf.Max(1, Mathf.RoundToInt(HostSync.Get("rifle.edmg")));
+        internal static bool Infinite => HostSync.GetBool("rifle.inf");
+
+        // 0.77.20 (20.11., Probe-Build F8): die Bundle-Materialien verschmierten bei Landung/Bewegung extrem.
+        // Gewehr, Revolver, Magazin und Patronen bekommen das Material der Vanilla-Schrotflinte (scharf und sieht gut aus).
+        private static void ShotgunLook(StartOfRound __instance)
+        {
+            Material sm = null;
+            ShotgunItem sg = null;
+            foreach (var it in __instance.allItemsList.itemsList)
+                if (sm == null && it != null && it.spawnPrefab != null && it.spawnPrefab.GetComponent<ShotgunItem>() != null)
+                {
+                    sg = it.spawnPrefab.GetComponent<ShotgunItem>();
+                    sm = it.spawnPrefab.GetComponentInChildren<MeshRenderer>(true)?.sharedMaterial;
+                }
+            try { ShotgunSounds(sg); } catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: Schrotflinten-Sounds nicht übernommen: " + e.Message); }
+            if (sm == null) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: Schrotflinten-Material nicht gefunden."); return; }
+            var items = new[] { RifleItem, MagItem, RevolverItemDef, BulletItem };
+            var roots = new List<GameObject>();
+            foreach (var it in items) if (it != null && it.spawnPrefab != null) roots.Add(it.spawnPrefab);
+            foreach (var g in Object.FindObjectsOfType<GrabbableObject>()) if (System.Array.IndexOf(items, g.itemProperties) >= 0) roots.Add(g.gameObject);
+            int scan = LayerMask.NameToLayer("ScanNode");
+            foreach (var root in roots)
+                foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (r.gameObject.layer == scan) continue;
+                    var mats = r.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++) mats[i] = sm;
+                    r.sharedMaterials = mats;
+                }
+        }
+
+        // 0.84 (Wunsch 22.11.): bis Piggy antwortet, nutzen Gewehr und Revolver die Sounds der Vanilla-Schrotflinte statt der
+        // Sounds aus Piggys Bundle. Gesetzt an den Prefabs und an schon vorhandenen Exemplaren.
+        private static void ShotgunSounds(ShotgunItem sg)
+        {
+            if (sg == null || sg.gunShootSFX == null || sg.gunShootSFX.Length == 0) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: Schrotflinten-Sounds nicht gefunden."); return; }
+            FireClip = sg.gunShootSFX[0];
+            var rico = sg.gunBulletsRicochetAudio != null ? sg.gunBulletsRicochetAudio.clip : null;
+            var list = new List<GameObject>();
+            foreach (var it in new[] { RifleItem, RevolverItemDef }) if (it != null && it.spawnPrefab != null) list.Add(it.spawnPrefab);
+            foreach (var g in Object.FindObjectsOfType<GrabbableObject>()) if (g.itemProperties == RifleItem || g.itemProperties == RevolverItemDef) list.Add(g.gameObject);
+            foreach (var go in list)
+            {
+                var m = go.GetComponent<M4Item>();
+                if (m != null)
+                {
+                    m.gunShootSFX = sg.gunShootSFX; m.gunReloadSFX = sg.gunReloadSFX; m.gunInspectSFX = sg.switchSafetyOnSFX; m.noAmmoSFX = sg.noAmmoSFX;
+                    if (rico != null && m.gunBulletsRicochetAudio != null) m.gunBulletsRicochetAudio.clip = rico;
+                }
+                var r = go.GetComponent<RevolverItem>();
+                if (r != null)
+                {
+                    r.gunShootSFX = new List<AudioClip>(sg.gunShootSFX); r.gunReloadSFX = sg.gunReloadSFX; r.gunReloadFinishSFX = sg.gunReloadFinishSFX;
+                    r.cylinderOpenSFX = sg.switchSafetyOffSFX; r.cylinderCloseSFX = sg.switchSafetyOnSFX; r.noAmmoSFX = sg.noAmmoSFX;
+                    r.gunSafetySFX = sg.gunSafetySFX; r.switchSafetyOnSFX = sg.switchSafetyOnSFX; r.switchSafetyOffSFX = sg.switchSafetyOffSFX;
+                    if (rico != null && r.gunBulletsRicochetAudio != null) r.gunBulletsRicochetAudio.clip = rico;
+                }
+            }
+            LethalFlowPlugin.Log.LogInfo("Sturmgewehr: Sounds der Schrotflinte übernommen.");
+        }
+
+        internal static void Install()
+        {
+            var c = LethalFlowPlugin.Cfg;
+            const string S = "Sturmgewehr";
+            riflePrice = c.Bind(S, "Preis Gewehr", 1000, "[Host] Preis im Laden (Terminal: buy rifle). -1 = nicht im Laden (Neustart).");
+            magPrice = c.Bind(S, "Preis Magazin", 400, "[Host] Preis eines Magazins mit 30 Schuss (buy magazine). -1 = nicht im Laden (Neustart).");
+            rifleRarity = c.Bind(S, "Gewehr als Fundstück", 10, "Wie oft das Gewehr als Schrott auf Monden liegt (0 = nie, Original 20). Neustart.");
+            magRarity = c.Bind(S, "Magazin als Fundstück", 30, "Wie oft Magazine als Schrott liegen (0 = nie, Original 60). Neustart.");
+            playerDmg = c.Bind(S, "Schaden an Spielern", 22, "[Host] Pro Treffer unter 10 m (weiter weg weniger).");
+            monsterDmg = c.Bind(S, "Schaden an Monstern", 1, "[Host] Pro Treffer.");
+            infinite = c.Bind(S, "Unendlich Munition", false, "[Host] Nachladen braucht kein Magazin.");
+            ownAnim = c.Bind(S, "Eigene Gewehr-Animation", true, "An = Haltung, Schuss, Nachladen und Prüfen mit den M4-Bewegungen aus Piggys Mod (Spieler-Animator wird nur getauscht, solange das Gewehr in der Hand ist). Aus = Haltung der Schrotflinte. Neustart.");
+            HostSync.Register("rifle.pdmg", () => playerDmg.Value, 22f);
+            HostSync.Register("rifle.edmg", () => monsterDmg.Value, 1f);
+            HostSync.Register("rifle.inf", () => infinite.Value ? 1f : 0f, 0f);
+            // 0.47: Revolver, Patronen, Axt, eigener Abschnitt
+            const string R = "Revolver und Axt";
+            revPrice = c.Bind(R, "Preis Revolver", 550, "[Host] Preis im Laden (buy revolver). -1 = nicht im Laden (Neustart).");
+            bulletPrice = c.Bind(R, "Preis Patrone", 30, "[Host] Preis einer Revolver-Patrone (buy bullet). -1 = nicht im Laden (Neustart).");
+            axePrice = c.Bind(R, "Preis Axt", 45, "[Host] Preis der Axt (buy axe). -1 = nicht im Laden (Neustart).");
+            revRarity = c.Bind(R, "Revolver als Fundstück", 10, "Wie oft der Revolver als Schrott liegt (0 = nie, Original 20). Neustart.");
+            bulletRarity = c.Bind(R, "Patronen als Fundstück", 30, "Wie oft Patronen als Schrott liegen (0 = nie, Original 60). Neustart.");
+            axeRarity = c.Bind(R, "Axt als Fundstück", 0, "Wie oft die Axt als Schrott liegt (0 = nie, wie im Original). Neustart.");
+            revPlayerDmg = c.Bind(R, "Revolver Schaden an Spielern", 70, "[Host] Pro Treffer unter 10 m (weiter weg weniger).");
+            revMonsterDmg = c.Bind(R, "Revolver Schaden an Monstern", 4, "[Host] Pro Treffer unter 3 m (weiter weg weniger).");
+            HostSync.Register("rev.pdmg", () => revPlayerDmg.Value, 70f);
+            HostSync.Register("rev.edmg", () => revMonsterDmg.Value, 4f);
+
+            var path = Path.Combine(Path.GetDirectoryName(typeof(Rifle).Assembly.Location), "assets", "sturmgewehr");
+            if (!File.Exists(path)) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: assets/sturmgewehr fehlt – Modul aus."); return; }
+            var b = AssetBundle.LoadFromFile(path);
+            RifleItem = b.LoadAsset<Item>("M4A1.asset");
+            MagItem = b.LoadAsset<Item>("Magazine.asset");
+            FireClip = b.LoadAsset<AudioClip>("M4Fire1.wav");
+            LocalAnim = b.LoadAsset<RuntimeAnimatorController>("PlayerAnimator.controller");
+            OtherAnim = b.LoadAsset<RuntimeAnimatorController>("OtherPlayerAnimator.controller");
+            RevolverItemDef = b.LoadAsset<Item>("Revolver.asset");
+            BulletItem = b.LoadAsset<Item>("RevolverAmmo.asset");
+            AxeItem = b.LoadAsset<Item>("Axe.asset");
+            if (RifleItem == null || MagItem == null) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: Items nicht im Bundle."); return; }
+            LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(StartOfRound), "Start"), postfix: new HarmonyMethod(typeof(Rifle), nameof(ShotgunLook)));
+            RifleItem.itemName = "Rifle";
+            MagItem.itemName = "Magazine";
+            RifleItem.toolTips = new[] { L.T("Schießen : [LMB]", "Shoot : [LMB]"), L.T("Nachladen : [R]", "Reload : [R]"), L.T("Munition prüfen : [Q]", "Check ammo : [Q]") };
+            Add(RifleItem, riflePrice, "rifle.price", rifleRarity, L.T("M4A1-Sturmgewehr. Vollautomatisch, 30 Schuss pro Magazin. [R] nachladen, [Q] Munition prüfen.", "M4A1 assault rifle. Fully automatic, 30 rounds per magazine. [R] reload, [Q] check ammo."));
+            Add(MagItem, magPrice, "rifle.mprice", magRarity, L.T("Magazin für das Sturmgewehr (30 Schuss).", "Magazine for the assault rifle (30 rounds)."));
+            if (RevolverItemDef != null && BulletItem != null)
+            {
+                RevolverItemDef.itemName = "Revolver";
+                BulletItem.itemName = "Bullet";
+                RevolverItemDef.toolTips = new[] { L.T("Schießen : [LMB]", "Shoot : [LMB]"), L.T("Patrone laden : [E]", "Load bullet : [E]"), L.T("Trommel öffnen : [Q]", "Open cylinder : [Q]") };
+                Add(RevolverItemDef, revPrice, "rev.price", revRarity, L.T("Revolver mit 6 Schuss. [Q] Trommel öffnen, [E] eine Patrone laden, [Q] schließen. Patronen kauft man einzeln (buy bullet).", "Revolver with 6 rounds. [Q] open cylinder, [E] load a bullet, [Q] close. Bullets are bought one by one (buy bullet)."));
+                Add(BulletItem, bulletPrice, "rev.bprice", bulletRarity, L.T("Eine Revolver-Patrone.", "A revolver bullet."));
+            }
+            if (AxeItem != null)
+            {
+                AxeItem.itemName = "Axe";
+                AxeItem.toolTips = new[] { L.T("Axt schwingen : [LMB]", "Swing axe : [LMB]") };
+                Add(AxeItem, axePrice, "axe.price", axeRarity, L.T("Axt. Schlägt fester zu als die Schaufel.", "Axe. Hits harder than the shovel."));
+            }
+
+            // 0.68: im Reiter „Tasten“ umstellbar (vorher fest R)
+            ReloadKey = Menu.FlowKeys.Register("gewehr-nachladen", "Sturmgewehr: nachladen", "Mit dem Sturmgewehr in der Hand.", "Gewehr", "<Keyboard>/r").Action;
+
+            // Netz: Client → Host → alle anderen
+            foreach (var name in new[] { "m4.shoot", "m4.reload", "rev.shoot", "rev.open", "rev.load" })
+            {
+                var n = name;
+                Messages.OnHost(n, (sender, r) => { Read(r, out var id, out var shooter, out var pos, out var fwd); Relay(n + "c", id, shooter, pos, fwd); Dispatch(n, id, shooter, pos, fwd); });
+                Messages.On(n + "c", r => { Read(r, out var id, out var shooter, out var pos, out var fwd); Dispatch(n, id, shooter, pos, fwd); });
+            }
+
+            HostSync.OnSynced += Prices;
+            LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(GameNetworkManager), "Start"), postfix: new HarmonyMethod(typeof(Rifle), nameof(CopyShotgunPose)));
+            LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: aktiv ({shop.Count} Items: {string.Join(", ", shop.ConvertAll(e => e.item.itemName))}; {(OwnAnim ? "M4-Animator" : "Schrotflinten-Haltung")}).");
+        }
+
+        private static void Add(Item item, BepInEx.Configuration.ConfigEntry<int> price, string key, BepInEx.Configuration.ConfigEntry<int> rarity, string info)
+        {
+            var e = new ShopEntry { item = item, price = price, key = key };
+            HostSync.Register(key, () => e.price.Value, price.Value);
+            LethalLib.Modules.NetworkPrefabs.RegisterNetworkPrefab(item.spawnPrefab);
+            Utilities.FixMixerGroups(item.spawnPrefab);
+            Items.RegisterItem(item);
+            if (price.Value >= 0) { Items.RegisterShopItem(item, null, null, Info(item.itemName, info), price.Value); shop.Add(e); }
+            if (rarity.Value > 0) Items.RegisterScrap(item, rarity.Value, Levels.LevelTypes.All);
+        }
+
+        // Nachricht eines anderen Spielers auf das passende Item anwenden (eigene Aktionen liefen schon lokal)
+        private static void Dispatch(string kind, ulong id, int shooter, Vector3 pos, Vector3 fwd)
+        {
+            var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
+            if (me != null && (int)me.playerClientId == shooter) return;
+            var nm = NetworkManager.Singleton;
+            if (nm == null || nm.SpawnManager == null || !nm.SpawnManager.SpawnedObjects.TryGetValue(id, out var no) || no == null) return;
+            var m4 = no.GetComponent<M4Item>();
+            if (m4 != null) { if (kind == "m4.shoot") m4.ShootGun(pos, fwd); else if (kind == "m4.reload") m4.StartCoroutine(m4.ReloadGunAnimation()); return; }
+            var rev = no.GetComponent<LethalFlow.Ext.Piggy.RevolverItem>();
+            if (rev != null) rev.Remote(kind, pos, fwd);
+        }
+
+        // Haltung wie die Vanilla-Schrotflinte (der Piggy-Animator ist für ältere Spielversionen gebaut)
+        private static void CopyShotgunPose()
+        {
+            var nm = NetworkManager.Singleton;
+            if (nm == null || RifleItem == null || OwnAnim) return;
+            foreach (var p in nm.NetworkConfig.Prefabs.Prefabs)
+            {
+                var it = p.Prefab != null ? p.Prefab.GetComponent<ShotgunItem>()?.itemProperties : null;
+                if (it == null) continue;
+                RifleItem.grabAnim = it.grabAnim;
+                RifleItem.twoHandedAnimation = it.twoHandedAnimation;
+                LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: Haltung '{it.grabAnim}' von der Schrotflinte.");
+                return;
+            }
+        }
+
+        private static void Prices()
+        {
+            try
+            {
+                foreach (var e in shop) Items.UpdateShopItemPrice(e.item, Mathf.Max(0, Mathf.RoundToInt(HostSync.Get(e.key))));
+            }
+            catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr Preise: " + e.Message); }
+        }
+
+        // ---------- 0.58: FPS-schonendes Schießen (gemeinsam für Gewehr und Revolver) ----------
+        internal const float Range = 200f;                       // statt unendlich weit casten
+        internal static readonly HashSet<EnemyAI> HitOnce = new HashSet<EnemyAI>();
+        private static float noiseUntil;
+
+        /// <summary>Hundertfüßer/Tulpenschlange am Schützen treffen: Liste der gespawnten Monster statt FindObjectsByType (Szenen-Scan pro Schuss).</summary>
+        internal static void HitClinging(GameNetcodeStuff.PlayerControllerB p, int force)
+        {
+            var rm = RoundManager.Instance;
+            if (rm == null || rm.SpawnedEnemies == null) return;
+            var l = rm.SpawnedEnemies;
+            for (int i = l.Count - 1; i >= 0; i--)
+            {
+                var e = l[i];
+                if (e == null || e.isEnemyDead) continue;
+                if (e is CentipedeAI c) { if (c.clingingToPlayer == p) c.HitEnemy(force, p, true); }
+                else if (e is FlowerSnakeEnemy f && f.clingingToPlayer == p) f.HitEnemy(force, p, true);
+            }
+        }
+
+        /// <summary>Lärm für Monster höchstens alle 0,25 s melden (Dauerfeuer = 14 Schuss/s, jeder Aufruf prüft alle Monster).</summary>
+        internal static void Noise(Vector3 pos, float range, float loud)
+        {
+            if (Time.time < noiseUntil) return;
+            noiseUntil = Time.time + 0.25f;
+            var rm = RoundManager.Instance;
+            if (rm != null) rm.PlayAudibleNoise(pos, range, loud);
+        }
+
+        internal static void Send(string name, ulong id, int shooter, Vector3 pos, Vector3 fwd)
+        {
+            if (HostSync.IsHost) { Relay(name + "c", id, shooter, pos, fwd); return; }
+            Messages.SendToHost(name, 64, w => Write(w, id, shooter, pos, fwd));
+        }
+
+        private static void Relay(string name, ulong id, int shooter, Vector3 pos, Vector3 fwd) =>
+            Messages.SendToClients(name, 64, w => Write(w, id, shooter, pos, fwd));
+
+        private static void Write(FastBufferWriter w, ulong id, int shooter, Vector3 pos, Vector3 fwd)
+        { w.WriteValueSafe(id); w.WriteValueSafe(shooter); w.WriteValueSafe(pos); w.WriteValueSafe(fwd); }
+
+        private static void Read(FastBufferReader r, out ulong id, out int shooter, out Vector3 pos, out Vector3 fwd)
+        { r.ReadValueSafe(out id); r.ReadValueSafe(out shooter); r.ReadValueSafe(out pos); r.ReadValueSafe(out fwd); }
+
+        private static TerminalNode Info(string name, string text)
+        {
+            var node = ScriptableObject.CreateInstance<TerminalNode>();
+            Object.DontDestroyOnLoad(node);
+            node.clearPreviousText = true;
+            node.name = name + "InfoNode";
+            node.displayText = text + "\n\n";
+            return node;
+        }
+
+        // ---------- Spieler-Animator (wie Piggy, aber der vorherige Controller wird gemerkt, nicht der Vanilla-Standard) ----------
+        private static readonly System.Collections.Generic.Dictionary<GameNetcodeStuff.PlayerControllerB, RuntimeAnimatorController> saved = new Dictionary<GameNetcodeStuff.PlayerControllerB, RuntimeAnimatorController>();
+
+        internal static void SwapAnim(GameNetcodeStuff.PlayerControllerB p, bool on, bool force = false)
+        {
+            if ((!OwnAnim && !(force && LocalAnim != null && OtherAnim != null)) || p == null || p.playerBodyAnimator == null) return;
+            var a = p.playerBodyAnimator;
+            var cur = a.runtimeAnimatorController;
+            if (on)
+            {
+                if (cur == LocalAnim || cur == OtherAnim) return;
+                saved[p] = cur;
+                Replace(a, p == GameNetworkManager.Instance.localPlayerController ? LocalAnim : OtherAnim);
+            }
+            else
+            {
+                if (cur != LocalAnim && cur != OtherAnim) return;
+                if (!saved.TryGetValue(p, out var back) || back == null)
+                    back = p == GameNetworkManager.Instance.localPlayerController ? StartOfRound.Instance.localClientAnimatorController : StartOfRound.Instance.otherClientsAnimatorController;
+                saved.Remove(p);
+                Replace(a, back);
+            }
+        }
+
+        private static void Replace(Animator a, RuntimeAnimatorController c)
+        {
+            bool crouch = a.GetBool("crouching"), jump = a.GetBool("Jumping"), walk = a.GetBool("Walking"), sprint = a.GetBool("Sprinting");
+            var st = a.GetCurrentAnimatorStateInfo(0);
+            a.runtimeAnimatorController = c;
+            try { a.Play(st.fullPathHash, 0, st.normalizedTime); } catch { }
+            a.SetBool("crouching", crouch); a.SetBool("Jumping", jump); a.SetBool("Walking", walk); a.SetBool("Sprinting", sprint);
+        }
+
+    }
+}
