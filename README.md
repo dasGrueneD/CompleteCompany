@@ -99,7 +99,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 ### Display
 - **HUD** for health, stamina and battery
 - **Crosshair**, **hit marker** and bigger **name tags**
-- **Ping:** middle mouse button marks a spot for all teammates
+- **Ping:** middle mouse ton marks a spot for all teammates
 - **Scan list** and **hold scan**
 - **Sales on landing** and **moon visits**
 - **Chat in frame** with scrolling
@@ -120,7 +120,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Monster voices:** monsters sometimes speak with voice snippets of your teammates, only in memory
 - **Hunt contract:** a monster to hunt per landing, with a reward
 - **Laser pointer mines:** a laser pointer detonates a landmine from afar
-- **Jester pops earlier** and **butler music**
+- **Jester pops earlier**
 - **Watch monsters** while dead
 - **Last scream:** you can still hear a teammate who just died for two seconds
 - **Glowing trails:** your own footsteps glow as the way back
@@ -153,14 +153,17 @@ Code or files from these mods. Their licenses are in `THIRD-PARTY-NOTICES.md` an
 - FairGiants by LegoMaster3650
 - Hold Scan Button by FutureSavior
 - BuyableShotgun and BuyableShotgunShells by MegaPiggy
-- TooManySuits by Verity
-- More Suits by x753
 - Remnants by KawaiiBone
 - CrossHair by CTNOriginals
 - Elads HUD by EladNLG
 - Huntdown by doggosuki
 - ShipWindows by TestAccount666
+
+Waiting for Approvements:
+
 - Piggy's Variety Mod by Piggy (assault rifle and revolver models)
+- TooManySuits by Verity
+- More Suits by x753
 
 Ideas from these mods, rebuilt with our own code:
 
