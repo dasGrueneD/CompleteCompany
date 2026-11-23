@@ -120,6 +120,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Hunt contract:** a monster to hunt per landing, with a reward
 - **Laser pointer mines:** a laser pointer detonates a landmine from afar
 - **Jester pops earlier**
+- **Butler music:** turn the game's own butler attack music on or off
 - **Watch monsters** while dead
 - **Last scream:** you can still hear a teammate who just died for two seconds
 - **Glowing trails:** your own footsteps glow as the way back
