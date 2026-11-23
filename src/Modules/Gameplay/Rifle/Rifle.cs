@@ -131,6 +131,53 @@ namespace LethalFlow.Modules.Gameplay
             LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: Spiel-Teile übernommen (Schrotflinte {shotgun != null}, Schlüssel {key != null}, Schaufel {(shovel != null ? shovel.itemName : "nein")}, Munition {ammo != null}; Axt: greifen {grabS?.name ?? "-"}, ablegen {dropS?.name ?? "-"}, ausholen {reel?.name ?? "-"}, schwingen {swing?.name ?? "-"}, Haltung {AxeItem?.grabAnim}).");
         }
 
+        // 1.2.0c: Nachtest 23.11.: Die Axt-Töne waren nach dem Laden wieder leer, obwohl sie beim Start gesetzt wurden.
+        // Darum prüft die Axt selbst beim Erscheinen und vor jedem Schlag, ob ihre Spiel-Töne noch da sind, und holt sie sonst neu.
+        private static bool axeLogged;
+        private static void AxeStart(GrabbableObject __instance) { if (__instance != null && __instance.itemProperties == AxeItem) EnsureAxe(__instance as Shovel); }
+        private static void AxeUse(Shovel __instance) { if (__instance != null && __instance.itemProperties == AxeItem) EnsureAxe(__instance); }
+
+        private static void EnsureAxe(Shovel axe)
+        {
+            if (AxeItem == null) return;
+            bool itemOk = AxeItem.grabSFX != null && AxeItem.dropSFX != null;
+            bool axeOk = axe == null || (axe.reelUp != null && axe.swing != null);
+            if (itemOk && axeOk) return;
+            Shovel src = null; Item srcItem = null;
+            var sor = StartOfRound.Instance;
+            if (sor != null && sor.allItemsList != null)
+                foreach (var it in sor.allItemsList.itemsList)
+                {
+                    if (it == null || it == AxeItem || it.spawnPrefab == null || it.itemName != "Shovel") continue;
+                    var sh = it.spawnPrefab.GetComponent<Shovel>();
+                    if (sh != null && sh.swing != null && sh.reelUp != null) { src = sh; srcItem = it; break; }
+                }
+            AudioClip grabS = srcItem?.grabSFX, dropS = srcItem?.dropSFX, pocketS = srcItem?.pocketSFX, reel = src?.reelUp, swing = src?.swing;
+            if (grabS == null || dropS == null || reel == null || swing == null)
+            {
+                foreach (var c in Resources.FindObjectsOfTypeAll<AudioClip>())
+                {
+                    if (c == null) continue;
+                    if (grabS == null && c.name == "GrabShovel") grabS = c;
+                    else if (dropS == null && c.name == "DropShovel") dropS = c;
+                    else if (pocketS == null && c.name == "PocketShovel") pocketS = c;
+                    else if (reel == null && c.name == "ShovelReelUp") reel = c;
+                    else if (swing == null && c.name == "ShovelSwing") swing = c;
+                }
+            }
+            if (AxeItem.grabSFX == null) AxeItem.grabSFX = grabS;
+            if (AxeItem.dropSFX == null) AxeItem.dropSFX = dropS;
+            if (AxeItem.pocketSFX == null) AxeItem.pocketSFX = pocketS;
+            if (axe != null) { if (axe.reelUp == null) axe.reelUp = reel; if (axe.swing == null) axe.swing = swing; }
+            var pf = AxeItem.spawnPrefab != null ? AxeItem.spawnPrefab.GetComponent<Shovel>() : null;
+            if (pf != null) { if (pf.reelUp == null) pf.reelUp = reel; if (pf.swing == null) pf.swing = swing; }
+            if (!axeLogged)
+            {
+                axeLogged = true;
+                LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: Axt-Töne nachgeholt (Quelle {(src != null ? "Schaufel-Prefab" : "Clip-Namen")}; greifen {grabS?.name ?? "-"}, ablegen {dropS?.name ?? "-"}, ausholen {reel?.name ?? "-"}, schwingen {swing?.name ?? "-"}).");
+            }
+        }
+
         private static RuntimeAnimatorController GameClips(RuntimeAnimatorController piggy, RuntimeAnimatorController game)
         {
             var map = new Dictionary<string, AnimationClip>();
@@ -193,6 +240,11 @@ namespace LethalFlow.Modules.Gameplay
             AxeItem = b.LoadAsset<Item>("Axe.asset");
             if (RifleItem == null || MagItem == null) { LethalFlowPlugin.Log.LogWarning("Sturmgewehr: Items nicht im Bundle."); return; }
             LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(StartOfRound), "Start"), postfix: new HarmonyMethod(typeof(Rifle), nameof(ShotgunLook)));
+            if (AxeItem != null)
+            {
+                LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(GrabbableObject), "Start"), postfix: new HarmonyMethod(typeof(Rifle), nameof(AxeStart)));
+                LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(Shovel), nameof(Shovel.ItemActivate)), prefix: new HarmonyMethod(typeof(Rifle), nameof(AxeUse)));
+            }
             RifleItem.itemName = "Rifle";
             MagItem.itemName = "Magazine";
             RifleItem.toolTips = new[] { L.T("Schießen : [LMB]", "Shoot : [LMB]"), L.T("Nachladen : [R]", "Reload : [R]"), L.T("Munition prüfen : [Q]", "Check ammo : [Q]") };
