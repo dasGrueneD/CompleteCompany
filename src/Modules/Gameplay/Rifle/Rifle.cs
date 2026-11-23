@@ -110,6 +110,7 @@ namespace LethalFlow.Modules.Gameplay
                 AxeItem.grabSFX = grabS; AxeItem.dropSFX = dropS; AxeItem.pocketSFX = pocketS;
                 if (shovel != null) { AxeItem.grabAnim = shovel.grabAnim; AxeItem.twoHandedAnimation = shovel.twoHandedAnimation; }
             }
+            foreach (var it in sor.allItemsList.itemsList) if (it != null && it != AxeItem && IsAxe(it)) EnsureAxe(it, null);
             var roots = new List<GameObject>();
             foreach (var it in new[] { RifleItem, RevolverItemDef, AxeItem }) if (it != null && it.spawnPrefab != null) roots.Add(it.spawnPrefab);
             foreach (var g in Object.FindObjectsOfType<GrabbableObject>()) if (g.itemProperties == RifleItem || g.itemProperties == RevolverItemDef || g.itemProperties == AxeItem) roots.Add(g.gameObject);
@@ -134,13 +135,15 @@ namespace LethalFlow.Modules.Gameplay
         // 1.2.0c: Nachtest 23.11.: Die Axt-Töne waren nach dem Laden wieder leer, obwohl sie beim Start gesetzt wurden.
         // Darum prüft die Axt selbst beim Erscheinen und vor jedem Schlag, ob ihre Spiel-Töne noch da sind, und holt sie sonst neu.
         private static bool axeLogged;
-        private static void AxeStart(GrabbableObject __instance) { if (__instance != null && __instance.itemProperties == AxeItem) EnsureAxe(__instance as Shovel); }
-        private static void AxeUse(Shovel __instance) { if (__instance != null && __instance.itemProperties == AxeItem) EnsureAxe(__instance); }
+        // Auch Kopien der Axt (z. B. Fundstücke "LFFundAxe", vor dem Laden geklont) – erkannt am Namen "Axe".
+        private static bool IsAxe(Item it) => it != null && (it == AxeItem || (it.itemName == "Axe" && it.spawnPrefab != null && it.spawnPrefab.GetComponent<Shovel>() != null));
+        private static void AxeStart(GrabbableObject __instance) { if (__instance != null && IsAxe(__instance.itemProperties)) EnsureAxe(__instance.itemProperties, __instance as Shovel); }
+        private static void AxeUse(Shovel __instance) { if (__instance != null && IsAxe(__instance.itemProperties)) EnsureAxe(__instance.itemProperties, __instance); }
 
-        private static void EnsureAxe(Shovel axe)
+        private static void EnsureAxe(Item item, Shovel axe)
         {
-            if (AxeItem == null) return;
-            bool itemOk = AxeItem.grabSFX != null && AxeItem.dropSFX != null;
+            if (item == null) return;
+            bool itemOk = item.grabSFX != null && item.dropSFX != null;
             bool axeOk = axe == null || (axe.reelUp != null && axe.swing != null);
             if (itemOk && axeOk) return;
             Shovel src = null; Item srcItem = null;
@@ -148,7 +151,7 @@ namespace LethalFlow.Modules.Gameplay
             if (sor != null && sor.allItemsList != null)
                 foreach (var it in sor.allItemsList.itemsList)
                 {
-                    if (it == null || it == AxeItem || it.spawnPrefab == null || it.itemName != "Shovel") continue;
+                    if (it == null || IsAxe(it) || it.spawnPrefab == null || it.itemName != "Shovel") continue;
                     var sh = it.spawnPrefab.GetComponent<Shovel>();
                     if (sh != null && sh.swing != null && sh.reelUp != null) { src = sh; srcItem = it; break; }
                 }
@@ -165,16 +168,16 @@ namespace LethalFlow.Modules.Gameplay
                     else if (swing == null && c.name == "ShovelSwing") swing = c;
                 }
             }
-            if (AxeItem.grabSFX == null) AxeItem.grabSFX = grabS;
-            if (AxeItem.dropSFX == null) AxeItem.dropSFX = dropS;
-            if (AxeItem.pocketSFX == null) AxeItem.pocketSFX = pocketS;
+            if (item.grabSFX == null) item.grabSFX = grabS;
+            if (item.dropSFX == null) item.dropSFX = dropS;
+            if (item.pocketSFX == null) item.pocketSFX = pocketS;
             if (axe != null) { if (axe.reelUp == null) axe.reelUp = reel; if (axe.swing == null) axe.swing = swing; }
-            var pf = AxeItem.spawnPrefab != null ? AxeItem.spawnPrefab.GetComponent<Shovel>() : null;
+            var pf = item.spawnPrefab != null ? item.spawnPrefab.GetComponent<Shovel>() : null;
             if (pf != null) { if (pf.reelUp == null) pf.reelUp = reel; if (pf.swing == null) pf.swing = swing; }
             if (!axeLogged)
             {
                 axeLogged = true;
-                LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: Axt-Töne nachgeholt (Quelle {(src != null ? "Schaufel-Prefab" : "Clip-Namen")}; greifen {grabS?.name ?? "-"}, ablegen {dropS?.name ?? "-"}, ausholen {reel?.name ?? "-"}, schwingen {swing?.name ?? "-"}).");
+                LethalFlowPlugin.Log.LogInfo($"Sturmgewehr: Axt-Töne nachgeholt für {item.name} (Quelle {(src != null ? "Schaufel-Prefab" : "Clip-Namen")}; greifen {grabS?.name ?? "-"}, ablegen {dropS?.name ?? "-"}, ausholen {reel?.name ?? "-"}, schwingen {swing?.name ?? "-"}).");
             }
         }
 
