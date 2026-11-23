@@ -91,7 +91,6 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Assault rifle** and revolver
 - **Bigger batteries** and **dimming flashlights**
 - **Spray can:** change colour and size, erase, never runs empty
-- **Suits:** the Glow suit and pages on the suit rack when you own many suits
 - **Alone's emotes:** 64 extra emotes with music when Alone's TooManyEmotes is installed
 - **Posters:** poster packs made for LethalPosters show up in the ship
 - **Signature colour:** your own colour for glowing trails and spray paint
@@ -99,7 +98,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 ### Display
 - **HUD** for health, stamina and battery
 - **Crosshair**, **hit marker** and bigger **name tags**
-- **Ping:** middle mouse ton marks a spot for all teammates
+- **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**
 - **Sales on landing** and **moon visits**
 - **Chat in frame** with scrolling
@@ -158,12 +157,7 @@ Code or files from these mods. Their licenses are in `THIRD-PARTY-NOTICES.md` an
 - Elads HUD by EladNLG
 - Huntdown by doggosuki
 - ShipWindows by TestAccount666
-
-Waiting for Approvements:
-
-- Piggy's Variety Mod by Piggy (assault rifle and revolver models)
-- TooManySuits by Verity
-- More Suits by x753
+- Piggy's Variety Mod 1.4.2 by Piggy (assault rifle and revolver), used with permission. 3D models: "Low-Poly M4a1" by TastyTony and "Low-Poly Python Revolver" by notcplkerry (Sketchfab, CC BY 4.0)
 
 Ideas from these mods, rebuilt with our own code:
 
