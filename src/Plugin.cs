@@ -33,7 +33,6 @@ namespace LethalFlow
     [BepInDependency("FlipMods.TooManyEmotes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("luvsya.aloneemotes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("dev.davesco.TooManyEmotesAddonFix", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("TooManySuits", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("me.eladnlg.customhud", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("TestAccount666.ShipWindows", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("KawaiiBone.Remnants", BepInDependency.DependencyFlags.SoftDependency)]
@@ -78,7 +77,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "1.2.0";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -118,8 +117,6 @@ namespace LethalFlow
                 Modules.Gameplay.EmoteFix.AloneEmotes.Install, "luvsya.aloneemotes");
             Merged("Emote-Fix", "Repariert die Emote-Liste von TooManyEmotes mit Addon-Emotes (ersetzt TooManyEmotesAddonFix).",
                 Modules.Gameplay.EmoteFix.EmoteFixModule.Install, "dev.davesco.TooManyEmotesAddonFix");
-            Merged("Anzüge", "Zusätzliche Anzüge aus moresuits-Ordnern und Seiten am Anzug-Ständer (ersetzt More Suits, TooManySuits).",
-                Modules.Gameplay.Suits.Install, "x753.More_Suits", "TooManySuits");
             Merged("HD-Grafik", "Höhere Render-Auflösung, Nebel/LOD/Textur-Qualität wie HDLCPatch, einmal pro Durchgang angewendet (ersetzt HDLCPatch).",
                 Modules.Gameplay.HDGraphics.Install, "HDLCPatch");
             Merged("HUD", "Lebens-, Ausdauer- und Akku-Anzeige wie Elads HUD (ersetzt Elads HUD).",
