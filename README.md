@@ -91,7 +91,6 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Assault rifle** and revolver
 - **Bigger batteries** and **dimming flashlights**
 - **Spray can:** change colour and size, erase, never runs empty
-- **Suits:** the Glow suit and pages on the suit rack when you own many suits
 - **Alone's emotes:** 64 extra emotes with music when Alone's TooManyEmotes is installed
 - **Posters:** poster packs made for LethalPosters show up in the ship
 - **Signature colour:** your own colour for glowing trails and spray paint
@@ -99,7 +98,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 ### Display
 - **HUD** for health, stamina and battery
 - **Crosshair**, **hit marker** and bigger **name tags**
-- **Ping:** middle mouse ton marks a spot for all teammates
+- **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**
 - **Sales on landing** and **moon visits**
 - **Chat in frame** with scrolling
@@ -121,6 +120,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Hunt contract:** a monster to hunt per landing, with a reward
 - **Laser pointer mines:** a laser pointer detonates a landmine from afar
 - **Jester pops earlier**
+- **Butler music:** turn the game's own butler attack music on or off
 - **Watch monsters** while dead
 - **Last scream:** you can still hear a teammate who just died for two seconds
 - **Glowing trails:** your own footsteps glow as the way back
@@ -133,7 +133,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Melee fixes**, **weed killer fixes**, **bunker spider fix**
 - **More sounds:** up to 128 sounds at once
 - **Emote fix** for TooManyEmotes addon emotes
-- **Performance:** outdoor NavMesh built in the background, settings applied once, suit textures cached
+- **Performance:** outdoor NavMesh built in the background, settings applied once
 
 ## Credits
 
@@ -158,12 +158,7 @@ Code or files from these mods. Their licenses are in `THIRD-PARTY-NOTICES.md` an
 - Elads HUD by EladNLG
 - Huntdown by doggosuki
 - ShipWindows by TestAccount666
-
-Waiting for Approvements:
-
-- Piggy's Variety Mod by Piggy (assault rifle and revolver models)
-- TooManySuits by Verity
-- More Suits by x753
+- Piggy's Variety Mod 1.4.2 by Piggy (assault rifle and revolver), used with permission. 3D models: "Low-Poly M4a1" by TastyTony and "Low-Poly Python Revolver" by notcplkerry (Sketchfab, CC BY 4.0)
 
 Ideas from these mods, rebuilt with our own code:
 

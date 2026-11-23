@@ -16,7 +16,7 @@ namespace LethalFlow.Modules.Menu
         // ganze Abschnitte, die das Spiel für alle verändern
         private static readonly HashSet<string> HostSections = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Akkus", "Anzüge", "Ausdauer", "Besessene Masken", "Beute retten", "Bunkerspinne", "Der Zurückgelassene", "Fallen treffen Monster",
+            "Akkus", "Ausdauer", "Besessene Masken", "Beute retten", "Bunkerspinne", "Der Zurückgelassene", "Fallen treffen Monster",
             "Faustkampf", "Freischaltungen", "Fundstücke", "Gegenstände-Fixes", "Jester", "Käufe behalten", "Leichen", "Masked-Crew", "Mond-Besuche",
             "Monster-Stimmen", "Regeneration", "Revolver und Axt", "Riesen", "Shop", "Skill-Tree", "Später beitreten", "Springen", "Sturmgewehr",
             "Tempo", "Versteckte Monde", "Wetter-Bonus", "Wiederbeleben am Bett", "Masken-Schiffstür",

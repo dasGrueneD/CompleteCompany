@@ -6,7 +6,7 @@ This repository holds the source code of LethalFlow and the text and asset files
 
 - `src/`: the C# source of the plugin (`LethalFlow.csproj`, output `LethalFlow.Core.dll`, shipped as `LethalFlow.dll`)
 - `tools/Publicizer/`: small helper that makes a game assembly public for compiling
-- `package/`: files that go into the `LethalFlow/` folder of the package (`assets/`, `moresuits/`, Jarvis license files) plus `manifest.json` and `icon.png` for Thunderstore
+- `package/`: files that go into the `LethalFlow/` folder of the package (`assets/`, Jarvis license files) plus `manifest.json` and `icon.png` for Thunderstore
 - `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/`: license texts
 
 ## Requirements
@@ -51,7 +51,6 @@ LethalFlow/
   THIRD-PARTY-NOTICES.md
   licenses/
   assets/
-  moresuits/
   jarvis/
 ```
 
