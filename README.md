@@ -133,7 +133,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Melee fixes**, **weed killer fixes**, **bunker spider fix**
 - **More sounds:** up to 128 sounds at once
 - **Emote fix** for TooManyEmotes addon emotes
-- **Performance:** outdoor NavMesh built in the background, settings applied once, suit textures cached
+- **Performance:** outdoor NavMesh built in the background, settings applied once
 
 ## Credits
 
