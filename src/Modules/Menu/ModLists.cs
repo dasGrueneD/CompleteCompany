@@ -15,21 +15,13 @@ namespace LethalFlow.Modules.Menu
 {
     internal static class ModLists
     {
-        /// <summary>Unser Mod-Paket (Stand Profil NATE v80, 19.11.2026): Bibliotheken + große Mods, die neben LethalFlow laufen.</summary>
+        /// <summary>Unser Mod-Paket (1.2.2, Launcher-Paket 09.12.2026): Bibliotheken, die neben LethalFlow mitgeliefert werden.</summary>
         internal static readonly (string folder, string name)[] Recommended =
         {
             ("notnotnotswipez-MoreCompany", "MoreCompany"),
             ("FlipMods-TooManyEmotes", "TooManyEmotes"),
-            ("etherealemil-UsualScrap", "UsualScrap"),
-            ("DiFFoZ-LethalPerformance", "LethalPerformance"),
             ("Evaisa-LethalLib", "LethalLib"),
             ("Rune580-LethalCompany_InputUtils", "InputUtils"),
-            ("Sigurd-CSync", "CSync"),
-            ("Zaggy1024-PathfindingLib", "PathfindingLib"),
-            ("mattymatty-MonkeyInjectionLibrary", "MonkeyInjectionLibrary"),
-            ("DiFFoZ-HarmonyXTranspilerFix", "HarmonyXTranspilerFix"),
-            ("Hamunii-DetourContext_Dispose_Fix", "DetourContext Dispose Fix"),
-            ("Hamunii-AutoHookGenPatcher", "AutoHookGenPatcher"),
             ("Evaisa-HookGenPatcher", "HookGenPatcher"),
             ("Evaisa-FixPluginTypesSerialization", "FixPluginTypesSerialization"),
             ("MonoDetour-MonoDetour", "MonoDetour"),
