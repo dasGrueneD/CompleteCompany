@@ -69,7 +69,7 @@ namespace LethalFlowLauncher
 
         public async Task<ReleaseManifest> FetchManifestAsync(CancellationToken ct)
         {
-            string url = string.IsNullOrWhiteSpace(settings.manifestUrl) ? DefaultManifestUrl : settings.manifestUrl;
+            string url = Program.ManifestOverride ?? (string.IsNullOrWhiteSpace(settings.manifestUrl) ? DefaultManifestUrl : settings.manifestUrl);
             Log.Info("Prüfe Updates: " + url);
             HttpResponseMessage resp;
             try

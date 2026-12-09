@@ -9,9 +9,14 @@ namespace LethalFlowLauncher
     {
         public static readonly string Version = Assembly.GetExecutingAssembly().GetName().Version.ToString(3);
 
+        /// <summary>Nur für Tests: --manifest &lt;Adresse&gt; liest eine andere version.json (z. B. ein Test-Release).</summary>
+        public static string ManifestOverride;
+
         [STAThread]
-        private static void Main()
+        private static void Main(string[] args)
         {
+            int i = Array.IndexOf(args, "--manifest");
+            if (i >= 0 && i + 1 < args.Length) ManifestOverride = args[i + 1];
             // Nur ein Launcher gleichzeitig, sonst schreiben zwei in denselben Mod-Ordner.
             using (var mutex = new Mutex(true, "LethalFlowLauncher.Single", out bool first))
             {

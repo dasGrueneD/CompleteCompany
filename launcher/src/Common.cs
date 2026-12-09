@@ -63,6 +63,7 @@ namespace LethalFlowLauncher
     {
         private static readonly object Gate = new object();
         public static event Action<string> Line;
+        public static string FilePath = Paths.LauncherLog;
 
         public static void Info(string msg) => Write("INFO ", msg);
         public static void Warn(string msg) => Write("WARN ", msg);
@@ -76,13 +77,14 @@ namespace LethalFlowLauncher
                 try
                 {
                     Directory.CreateDirectory(Paths.Root);
-                    var fi = new FileInfo(Paths.LauncherLog);
+                    Directory.CreateDirectory(Path.GetDirectoryName(FilePath));
+                    var fi = new FileInfo(FilePath);
                     if (fi.Exists && fi.Length > 2 * 1024 * 1024)
                     {
-                        File.Copy(Paths.LauncherLog, Paths.LauncherLog + ".old", true);
-                        File.Delete(Paths.LauncherLog);
+                        File.Copy(FilePath, FilePath + ".old", true);
+                        File.Delete(FilePath);
                     }
-                    File.AppendAllText(Paths.LauncherLog, line + Environment.NewLine, Encoding.UTF8);
+                    File.AppendAllText(FilePath, line + Environment.NewLine, Encoding.UTF8);
                 }
                 catch { /* Log darf den Launcher nie stoppen */ }
             }
