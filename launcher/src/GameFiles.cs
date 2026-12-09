@@ -1,0 +1,100 @@
+// Alles, was den Spielordner und den Spielstart betrifft.
+// Im Spielordner liegen nur die BepInEx-Startdateien (winhttp.dll, doorstop_config.ini) mit "enabled = false".
+// Über Steam gestartet läuft das Spiel deshalb ohne Mods. Der Launcher startet es über Steam mit
+// "--doorstop-enabled true --doorstop-target-assembly <AppData>\LethalFlow\BepInEx\core\BepInEx.Preloader.dll",
+// dann lädt BepInEx samt Mods aus dem eigenen Mod-Ordner.
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+
+namespace LethalFlowLauncher
+{
+    public static class GameFiles
+    {
+        public static string BackupDir => Path.Combine(Paths.Root, "backup-spielordner");
+
+        /// <summary>
+        /// Fremde Dateien im Spielordner (z. B. winhttp.dll von einer Hand-Installation oder einem Mod-Manager)
+        /// einmalig sichern, bevor sie überschrieben werden. "Mods entfernen" stellt sie später wieder her.
+        /// </summary>
+        public static void BackupForeign(string gameDir, IEnumerable<string> rels)
+        {
+            var inst = Updater.LoadInstalled();
+            var ours = new HashSet<string>(inst.packages.Values.Where(p => p.target == "game").SelectMany(p => p.files), StringComparer.OrdinalIgnoreCase);
+            foreach (var rel in rels)
+            {
+                string src = Paths.Combine(gameDir, rel);
+                string bak = Paths.Combine(BackupDir, rel);
+                if (!File.Exists(src) || ours.Contains(rel) || File.Exists(bak)) continue;
+                Directory.CreateDirectory(Path.GetDirectoryName(bak));
+                File.Copy(src, bak);
+                Log.Info($"Gesichert (vorher im Spielordner): {rel}");
+            }
+        }
+
+        /// <summary>Liegt im Spielordner schon ein eigenes BepInEx (Hand-Installation)? Dann läuft das Spiel auch über Steam mit Mods.</summary>
+        public static bool HasManualBepInEx(string gameDir) =>
+            Directory.Exists(Path.Combine(gameDir, "BepInEx", "core"));
+
+        /// <summary>Schreibt die Log-Schalter in BepInEx.cfg (BepInEx ergänzt die übrigen Einträge selbst).</summary>
+        public static void ApplyLogSettings(LauncherSettings s)
+        {
+            string path = Paths.BepInExCfg;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+            SetIni(lines, "Logging.Console", "Enabled", s.logConsole ? "true" : "false");
+            SetIni(lines, "Logging.Disk", "Enabled", s.logFile ? "true" : "false");
+            File.WriteAllLines(path, lines, new UTF8Encoding(false));
+            Log.Info($"Log-Einstellungen: Datei {(s.logFile ? "an" : "aus")}, Konsole {(s.logConsole ? "an" : "aus")}");
+        }
+
+        private static void SetIni(List<string> lines, string section, string key, string value)
+        {
+            int sec = lines.FindIndex(l => l.Trim().Equals("[" + section + "]", StringComparison.OrdinalIgnoreCase));
+            if (sec < 0)
+            {
+                if (lines.Count > 0 && lines[lines.Count - 1].Trim().Length > 0) lines.Add("");
+                lines.Add("[" + section + "]");
+                lines.Add("");
+                lines.Add($"{key} = {value}");
+                return;
+            }
+            for (int i = sec + 1; i < lines.Count; i++)
+            {
+                string t = lines[i].Trim();
+                if (t.StartsWith("[")) { lines.Insert(i, $"{key} = {value}"); return; }
+                int eq = t.IndexOf('=');
+                if (eq > 0 && t.Substring(0, eq).Trim().Equals(key, StringComparison.OrdinalIgnoreCase))
+                {
+                    lines[i] = $"{key} = {value}";
+                    return;
+                }
+            }
+            lines.Add($"{key} = {value}");
+        }
+
+        /// <summary>Startet Lethal Company über Steam mit BepInEx aus dem Mod-Ordner.</summary>
+        public static void Launch(string gameDir, LauncherSettings s)
+        {
+            if (!File.Exists(Paths.Preloader))
+                throw new InvalidOperationException("BepInEx fehlt im Mod-Ordner. Bitte zuerst mit Internet aktualisieren.");
+            if (!File.Exists(Path.Combine(gameDir, "winhttp.dll")))
+                throw new InvalidOperationException("Die BepInEx-Startdatei winhttp.dll fehlt im Spielordner. Bitte zuerst mit Internet aktualisieren.");
+
+            ApplyLogSettings(s);
+
+            string steam = SteamLocator.SteamExe();
+            if (steam == null) throw new InvalidOperationException("Steam wurde nicht gefunden. Lethal Company muss über Steam gestartet werden.");
+
+            string args = $"-applaunch {SteamLocator.AppId} --doorstop-enabled true --doorstop-target-assembly \"{Paths.Preloader}\"";
+            Log.Info($"Starte Spiel: \"{steam}\" {args}");
+            Process.Start(new ProcessStartInfo(steam, args) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(steam) });
+        }
+
+        public static bool GameRunning() => Process.GetProcessesByName("Lethal Company").Length > 0;
+    }
+}
