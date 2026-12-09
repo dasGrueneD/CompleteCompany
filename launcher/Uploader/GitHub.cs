@@ -68,7 +68,15 @@ namespace LethalFlowLauncher
             {
                 string body = await r.Content.ReadAsStringAsync();
                 if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"GitHub lehnt den Schlüssel ab ({(int)r.StatusCode}).");
-                if (!Regex.IsMatch(body, "\"push\"\\s*:\\s*true")) throw new InvalidOperationException("Der Schlüssel darf in CompleteCompany nicht schreiben (Recht „Contents: Read and write“ fehlt).");
+            }
+            // Bei Fine-grained Tokens zeigt "permissions.push" die Rolle des Kontos, nicht das Recht des Tokens.
+            // Darum ein absichtlich unvollständiger Release-Aufruf: 422 = Recht vorhanden (nur Angaben fehlen), 403 = Recht fehlt.
+            using (var r = await http.PostAsync($"https://api.github.com/repos/{Owner}/{Repo}/releases", new StringContent("{}", Encoding.UTF8, "application/json"), ct))
+            {
+                if (r.StatusCode == (HttpStatusCode)403 || r.StatusCode == HttpStatusCode.NotFound)
+                    throw new InvalidOperationException("Der Schlüssel darf in CompleteCompany keine Releases anlegen. Bitte beim Token unter „Repository permissions“ „Contents“ auf „Read and write“ stellen.");
+                if (r.IsSuccessStatusCode)
+                    throw new InvalidOperationException("Unerwartet wurde ein leeres Release angelegt. Bitte auf GitHub unter Releases löschen.");
             }
         }
 
