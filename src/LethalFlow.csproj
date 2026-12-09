@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <Version>1.2.0</Version>   <!-- 0.79.1: muss sich von alten Builds unterscheiden, sonst nimmt Mono bei zwei Ordnern dieselbe Assembly -->
+    <Version>1.2.1</Version>   <!-- 0.79.1: muss sich von alten Builds unterscheiden, sonst nimmt Mono bei zwei Ordnern dieselbe Assembly -->
     <DebugType>embedded</DebugType>
     <!-- Ordner mit BepInEx.dll, 0Harmony.dll und den DLLs aus Lethal Company_Data\Managed (Assembly-CSharp, UnityEngine*, Unity.*) -->
     <RefDir Condition="'$(RefDir)' == ''">$(MSBuildThisFileDirectory)../refs/</RefDir>

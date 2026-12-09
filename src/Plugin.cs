@@ -62,7 +62,6 @@ namespace LethalFlow
     [BepInDependency("taffyko.BetterSprayPaint", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("uk.1a3.lethalfixes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("butterystancakes.lethalcompany.enemysoundfixes", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.github.teamxiaolan.dawnlib", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("oe.tweaks.qol.possessedmasks", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("SlapitNow.LethalHands", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("Kittenji.LaserPointerDetonator", BepInDependency.DependencyFlags.SoftDependency)]
@@ -77,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.2.0";
+        public const string PluginVersion = "1.2.1";
 
         internal static ManualLogSource Log;
         internal static Harmony H;

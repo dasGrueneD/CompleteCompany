@@ -16,7 +16,7 @@ Made by **Green.D**, built together with Claude (Anthropic), tested with Nate.
 - Install with the Thunderstore Mod Manager, or unpack the folder `LethalFlow` into `BepInEx/plugins/`.
 - Every player in a lobby needs LethalFlow with the same version and the same mod list.
 - If you used one of the original mods listed under Credits, disable it. LethalFlow replaces it, and its own module stays off while the original is active.
-- Libraries such as LethalLib, DawnLib, MoreCompany and TooManyEmotes stay separate mods.
+- Libraries such as LethalLib, MoreCompany and TooManyEmotes stay separate mods.
 
 ## Modify Flow
 

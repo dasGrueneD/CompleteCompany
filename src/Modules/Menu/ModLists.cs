@@ -1,6 +1,6 @@
 // 0.73.6 (19.11.): Modify Flow links „Empfohlene Mods“ (unser Paket für die Gruppe, fehlende/ausgeschaltete rot)
 // und darunter „Andere Mods“ (alles, was zusätzlich im Profil eingeschaltet ist – auch reine Inhalts-Mods ohne DLL und ohne
-// Einstellungen, z. B. Monde wie 618-Eventide über DawnLib). Erkennung über die Paket-Ordner in BepInEx/plugins (manifest.json)
+// Einstellungen, z. B. Monde). Erkennung über die Paket-Ordner in BepInEx/plugins (manifest.json)
 // plus Chainloader.PluginInfos (welche Plugin-DLL in welchem Ordner liegt, für die Einstellungs-Seite).
 
 using System;
@@ -22,7 +22,6 @@ namespace LethalFlow.Modules.Menu
             ("FlipMods-TooManyEmotes", "TooManyEmotes"),
             ("etherealemil-UsualScrap", "UsualScrap"),
             ("DiFFoZ-LethalPerformance", "LethalPerformance"),
-            ("TeamXiaolan-DawnLib", "DawnLib"),
             ("Evaisa-LethalLib", "LethalLib"),
             ("Rune580-LethalCompany_InputUtils", "InputUtils"),
             ("Sigurd-CSync", "CSync"),
