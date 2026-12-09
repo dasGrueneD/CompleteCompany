@@ -352,6 +352,9 @@ namespace LethalFlowLauncher
                 if (GameFiles.GameRunning()) { MessageBox.Show(this, L.S("Lethal Company läuft schon.", "Lethal Company is already running."), Text); return; }
                 GameFiles.Launch(gamePath, settings);
                 SetStatus(L.S("Spiel wird über Steam gestartet ...", "Starting the game through Steam ..."), Theme.Green);
+                var t = new System.Windows.Forms.Timer { Interval = 15000 };
+                t.Tick += (s, e) => { t.Dispose(); if (!busy) SetStatus(L.S("Bereit. Der Launcher kann offen bleiben oder geschlossen werden.", "Ready. You can keep the launcher open or close it.")); };
+                t.Start();
             }
             catch (Exception ex)
             {
@@ -375,7 +378,8 @@ namespace LethalFlowLauncher
                 GameFiles.Uninstall(gamePath, deleteMods: choice == 2);
                 ShowVersions(Updater.LoadInstalled().version, latestVersion);
                 btnPlay.Enabled = false;
-                SetStatus(L.S("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.", "Mods removed. \"Check again\" installs everything again."));
+                SetStatus(L.S("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.", "Mods removed. \"Check again\" installs everything again."), Theme.Red);
+                if (choice == 1) lblVersion.Text += L.S("  (Startdateien entfernt)", "  (start files removed)");
             }
             catch (Exception ex)
             {
