@@ -130,7 +130,7 @@ namespace LethalFlowLauncher
     /// <summary>Keine Internetverbindung.</summary>
     public sealed class OfflineException : Exception
     {
-        public OfflineException(Exception inner) : base("Keine Verbindung zum Internet.", inner) { }
+        public OfflineException(Exception inner) : base(L.S("Keine Verbindung zum Internet.", "No internet connection."), inner) { }
     }
 
     public static class VersionUtil

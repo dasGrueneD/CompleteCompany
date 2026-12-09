@@ -38,8 +38,10 @@ namespace LethalFlowLauncher
         /// <summary>Thunderstore-Dateiname "Autor-Name-1.2.3.zip".</summary>
         public static LibraryZip ReadLibrary(string zip)
         {
-            var m = ThunderstoreName.Match(System.IO.Path.GetFileName(zip));
-            if (!m.Success) throw new InvalidDataException($"{System.IO.Path.GetFileName(zip)}: Name muss wie bei Thunderstore „Autor-Name-1.2.3.zip“ lauten.");
+            string fn = System.IO.Path.GetFileName(zip.TrimEnd('\\', '/'));
+            if (Directory.Exists(zip)) fn += ".zip";   // entpackter Ordner "Autor-Name-1.2.3" (z. B. aus dem Mod-Manager-Cache kopiert)
+            var m = ThunderstoreName.Match(fn);
+            if (!m.Success) throw new InvalidDataException($"{fn}: Name muss wie bei Thunderstore „Autor-Name-1.2.3.zip“ (oder Ordner „Autor-Name-1.2.3“) lauten.");
             return new LibraryZip { Path = zip, Author = m.Groups["a"].Value, Name = m.Groups["n"].Value, Version = m.Groups["v"].Value };
         }
 
@@ -79,24 +81,22 @@ namespace LethalFlowLauncher
             }
 
             // 2. Bibliotheken
-            var libs = Directory.Exists(libsDir) ? Directory.GetFiles(libsDir, "*.zip").Select(ReadLibrary).ToList() : new List<LibraryZip>();
+            var libs = ListLibraries(libsDir);
             var dup = libs.GroupBy(l => l.Id).FirstOrDefault(g => g.Count() > 1);
             if (dup != null) throw new InvalidDataException($"Im Bibliotheks-Ordner liegen mehrere Versionen von {dup.Key}. Bitte nur eine behalten.");
             if (!libs.Any(l => l.IsBepInEx)) throw new InvalidDataException("Im Bibliotheks-Ordner fehlt BepInEx-BepInExPack-x.y.z.zip.");
             foreach (var lib in libs)
             {
-                using (var z = ZipFile.OpenRead(lib.Path))
+                var entries = Entries(lib.Path);
+                if (lib.IsBepInEx)
                 {
-                    if (lib.IsBepInEx)
-                    {
-                        var (mods, game) = MapBepInEx(z);
-                        built.Add((Pkg("bepinex", "BepInEx", lib.Version, "mods", "replace", false), mods));
-                        built.Add((Pkg("gamefiles", "BepInEx-Startdateien", lib.Version, "game", "replace", false), game));
-                    }
-                    else built.Add((Pkg(lib.Id, lib.Name, lib.Version, "mods", "replace", false), MapMod(z, lib.Folder)));
-                    if (!z.Entries.Any(e => e.Name.StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase)))
-                        r.Warnings.Add($"{lib.Name}: kein Lizenztext in der ZIP gefunden.");
+                    var (mods, game) = MapBepInEx(entries);
+                    built.Add((Pkg("bepinex", "BepInEx", lib.Version, "mods", "replace", false), mods));
+                    built.Add((Pkg("gamefiles", "BepInEx-Startdateien", lib.Version, "game", "replace", false), game));
                 }
+                else built.Add((Pkg(lib.Id, lib.Name, lib.Version, "mods", "replace", false), MapMod(entries, lib.Folder)));
+                if (!entries.Any(e => FileName(e.path).StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase)))
+                    r.Warnings.Add($"{lib.Name}: kein Lizenztext gefunden.");
             }
 
             // Jarvis fehlt in der ZIP? Dann altes Paket übernehmen.
@@ -154,35 +154,34 @@ namespace LethalFlowLauncher
         // ---------- Thunderstore-Layouts ----------
 
         /// <summary>BepInExPack: BepInExPack/BepInEx/** in den Mod-Ordner, winhttp.dll + .doorstop_version in den Spielordner, eigene doorstop_config.ini (aus).</summary>
-        public static (Dictionary<string, byte[]> mods, Dictionary<string, byte[]> game) MapBepInEx(ZipArchive z)
+        public static (Dictionary<string, byte[]> mods, Dictionary<string, byte[]> game) MapBepInEx(List<(string path, Func<byte[]> read)> entries)
         {
             var mods = new Dictionary<string, byte[]>();
             var game = new Dictionary<string, byte[]>();
-            var win = z.Entries.FirstOrDefault(e => e.Name.Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase))
-                      ?? throw new InvalidDataException("BepInExPack: winhttp.dll fehlt.");
-            string root = win.FullName.Substring(0, win.FullName.Length - win.Name.Length);   // "BepInExPack/"
-            foreach (var e in z.Entries)
+            var win = entries.FirstOrDefault(e => FileName(e.path).Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase));
+            if (win.path == null) throw new InvalidDataException("BepInExPack: winhttp.dll fehlt.");
+            string root = win.path.Substring(0, win.path.Length - FileName(win.path).Length);   // "BepInExPack/"
+            foreach (var e in entries)
             {
-                if (e.Name.Length == 0 || !e.FullName.StartsWith(root, StringComparison.Ordinal)) continue;
-                string rel = e.FullName.Substring(root.Length).Replace('\\', '/');
-                if (rel.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase)) mods[rel] = Read(e);
-                else if (rel.Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase) || rel.Equals(".doorstop_version", StringComparison.OrdinalIgnoreCase)) game[rel] = Read(e);
+                if (!e.path.StartsWith(root, StringComparison.Ordinal)) continue;
+                string rel = e.path.Substring(root.Length);
+                if (rel.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase)) mods[rel] = e.read();
+                else if (rel.Equals("winhttp.dll", StringComparison.OrdinalIgnoreCase) || rel.Equals(".doorstop_version", StringComparison.OrdinalIgnoreCase)) game[rel] = e.read();
             }
-            foreach (var e in z.Entries.Where(e => e.Name.StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase) || e.Name.Equals("manifest.json", StringComparison.OrdinalIgnoreCase)))
-                mods["BepInEx/licenses/BepInEx/" + e.Name] = Read(e);
+            foreach (var e in entries.Where(e => !e.path.Contains("/") && (e.path.StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase) || e.path.Equals("manifest.json", StringComparison.OrdinalIgnoreCase))))
+                mods["BepInEx/licenses/BepInEx/" + e.path] = e.read();
             game["doorstop_config.ini"] = Encoding.UTF8.GetBytes(DoorstopIni);
             if (!mods.ContainsKey("BepInEx/core/BepInEx.Preloader.dll")) throw new InvalidDataException("BepInExPack: BepInEx/core/BepInEx.Preloader.dll fehlt.");
             return (mods, game);
         }
 
         /// <summary>Wie r2modman: plugins/ patchers/ core/ config/ an ihre Stelle, alles andere nach BepInEx/plugins/Autor-Name/.</summary>
-        public static Dictionary<string, byte[]> MapMod(ZipArchive z, string folder)
+        public static Dictionary<string, byte[]> MapMod(List<(string path, Func<byte[]> read)> entries, string folder)
         {
             var d = new Dictionary<string, byte[]>();
-            foreach (var e in z.Entries)
+            foreach (var e in entries)
             {
-                if (e.Name.Length == 0) continue;
-                string rel = e.FullName.Replace('\\', '/');
+                string rel = e.path;
                 if (rel.StartsWith("BepInEx/", StringComparison.OrdinalIgnoreCase)) rel = rel.Substring(8);
                 string first = rel.Contains("/") ? rel.Substring(0, rel.IndexOf('/')).ToLowerInvariant() : "";
                 string rest = first.Length > 0 ? rel.Substring(first.Length + 1) : rel;
@@ -195,7 +194,7 @@ namespace LethalFlowLauncher
                     case "config": dst = $"BepInEx/config/{rest}"; break;
                     default: dst = $"BepInEx/plugins/{folder}/{rel}"; break;
                 }
-                d[dst] = Read(e);
+                d[dst] = e.read();
             }
             return d;
         }
@@ -208,6 +207,40 @@ namespace LethalFlowLauncher
             "[UnityMono]\r\ndll_search_path_override =\r\ndebug_enabled = false\r\ndebug_address = 127.0.0.1:10000\r\ndebug_suspend = false\r\n";
 
         // ---------- Hilfen ----------
+
+        public static List<LibraryZip> ListLibraries(string libsDir)
+        {
+            if (!Directory.Exists(libsDir)) return new List<LibraryZip>();
+            return Directory.GetFiles(libsDir, "*.zip").Concat(Directory.GetDirectories(libsDir)).Select(ReadLibrary).ToList();
+        }
+
+        /// <summary>Alle Dateien einer ZIP oder eines entpackten Ordners als (Pfad mit "/", Leser).</summary>
+        public static List<(string path, Func<byte[]> read)> Entries(string zipOrDir)
+        {
+            var list = new List<(string, Func<byte[]>)>();
+            if (Directory.Exists(zipOrDir))
+            {
+                string root = System.IO.Path.GetFullPath(zipOrDir).TrimEnd('\\', '/') + System.IO.Path.DirectorySeparatorChar;
+                foreach (var f in Directory.GetFiles(root, "*", SearchOption.AllDirectories))
+                {
+                    string file = f;
+                    list.Add((f.Substring(root.Length).Replace('\\', '/'), () => File.ReadAllBytes(file)));
+                }
+                return list;
+            }
+            var data = File.ReadAllBytes(zipOrDir);
+            using (var z = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read))
+                foreach (var e in z.Entries)
+                    if (e.Name.Length > 0) list.Add((e.FullName.Replace('\\', '/'), (Func<byte[]>)(() => null)));
+            // ZIP-Einträge erst beim Lesen öffnen (eigene Instanz, damit nichts offen bleibt)
+            return list.Select(x => (x.Item1, (Func<byte[]>)(() =>
+            {
+                using (var z = new ZipArchive(new MemoryStream(data), ZipArchiveMode.Read))
+                    return Read(z.GetEntry(x.Item1) ?? z.Entries.First(e => e.FullName.Replace('\\', '/') == x.Item1));
+            }))).ToList();
+        }
+
+        private static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
 
         private static PackageInfo Pkg(string id, string name, string version, string target, string mode, bool optional) =>
             new PackageInfo { id = id, name = name, version = version, target = target, mode = mode, optional = optional };

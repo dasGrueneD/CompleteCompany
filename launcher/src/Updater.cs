@@ -82,19 +82,19 @@ namespace LethalFlowLauncher
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                throw await ClassifyAsync(ex, "Update-Server antwortet nicht").ConfigureAwait(false);
+                throw await ClassifyAsync(ex, L.S("Update-Server antwortet nicht", "Update server does not respond")).ConfigureAwait(false);
             }
 
             using (resp)
             {
                 if (resp.StatusCode == HttpStatusCode.NotFound)
-                    throw new RepoException("Auf GitHub gibt es kein Release mit version.json (404).");
+                    throw new RepoException(L.S("Auf GitHub gibt es kein Release mit version.json (404).", "There is no release with version.json on GitHub (404)."));
                 if (!resp.IsSuccessStatusCode)
-                    throw new RepoException($"Update-Server meldet einen Fehler ({(int)resp.StatusCode} {resp.ReasonPhrase}).");
+                    throw new RepoException(L.S($"Update-Server meldet einen Fehler ({(int)resp.StatusCode} {resp.ReasonPhrase}).", $"Update server reports an error ({(int)resp.StatusCode} {resp.ReasonPhrase})."));
                 string json = await resp.Content.ReadAsStringAsync().ConfigureAwait(false);
                 try { return ReleaseManifest.Parse(json); }
                 catch (RepoException) { throw; }
-                catch (Exception ex) { throw new RepoException("version.json ist beschädigt und kann nicht gelesen werden.", ex); }
+                catch (Exception ex) { throw new RepoException(L.S("version.json ist beschädigt und kann nicht gelesen werden.", "version.json is damaged and cannot be read."), ex); }
             }
         }
 
@@ -159,26 +159,26 @@ namespace LethalFlowLauncher
                     long before = done;
                     await DownloadAsync(p, zip, b => progress.Report(new Progress
                     {
-                        Text = $"Lade {p.name} {p.version} ({Mb(b)} / {Mb(p.size)})",
+                        Text = L.S($"Lade {p.name} {p.version} ({Mb(b)} / {Mb(p.size)})", $"Downloading {p.name} {p.version} ({Mb(b)} / {Mb(p.size)})"),
                         Fraction = (before + b) / (double)total
                     }), ct).ConfigureAwait(false);
                     done += p.size;
 
-                    progress.Report(new Progress { Text = $"Prüfe {p.name} ...", Fraction = done / (double)total });
+                    progress.Report(new Progress { Text = L.S($"Prüfe {p.name} ...", $"Checking {p.name} ..."), Fraction = done / (double)total });
                     string got = Hash.OfFile(zip);
                     if (!Hash.Equal(got, p.sha256))
-                        throw new RepoException($"Datei {p.name} {p.version} beschädigt (Prüfsumme stimmt nicht). Alter Stand bleibt.");
+                        throw new RepoException(L.S($"Datei {p.name} {p.version} beschädigt (Prüfsumme stimmt nicht). Alter Stand bleibt.", $"File {p.name} {p.version} is damaged (checksum mismatch). Keeping the installed version."));
 
                     if (Directory.Exists(unpack)) Directory.Delete(unpack, true);
                     ZipFile.ExtractToDirectory(zip, unpack);
                     foreach (var kv in p.files)
                     {
                         string f = Paths.Combine(unpack, kv.Key);
-                        if (!File.Exists(f)) throw new RepoException($"Datei {Path.GetFileName(kv.Key)} fehlt im Paket {p.name}. Alter Stand bleibt.");
-                        if (!Hash.Equal(Hash.OfFile(f), kv.Value)) throw new RepoException($"Datei {Path.GetFileName(kv.Key)} beschädigt (Paket {p.name}). Alter Stand bleibt.");
+                        if (!File.Exists(f)) throw new RepoException(L.S($"Datei {Path.GetFileName(kv.Key)} fehlt im Paket {p.name}. Alter Stand bleibt.", $"File {Path.GetFileName(kv.Key)} is missing in package {p.name}. Keeping the installed version."));
+                        if (!Hash.Equal(Hash.OfFile(f), kv.Value)) throw new RepoException(L.S($"Datei {Path.GetFileName(kv.Key)} beschädigt (Paket {p.name}). Alter Stand bleibt.", $"File {Path.GetFileName(kv.Key)} is damaged (package {p.name}). Keeping the installed version."));
                     }
 
-                    progress.Report(new Progress { Text = $"Installiere {p.name} ...", Fraction = done / (double)total });
+                    progress.Report(new Progress { Text = L.S($"Installiere {p.name} ...", $"Installing {p.name} ..."), Fraction = done / (double)total });
                     inst.packages.TryGetValue(p.id, out var old);
                     Install(p, unpack, old);
                     inst.packages[p.id] = new InstalledPackage { version = p.version, sha256 = p.sha256, target = p.target, mode = p.mode, files = p.files.Keys.ToList() };
@@ -196,7 +196,7 @@ namespace LethalFlowLauncher
             foreach (var id in plan.Remove)
             {
                 if (!inst.packages.TryGetValue(id, out var old)) continue;
-                progress.Report(new Progress { Text = $"Entferne {id} ...", Fraction = 1 });
+                progress.Report(new Progress { Text = L.S($"Entferne {id} ...", $"Removing {id} ..."), Fraction = 1 });
                 if (old.mode != "seed") DeleteFiles(old.target == "game" ? (inst.gamePath ?? gamePath) : Paths.Root, old.files);
                 inst.packages.Remove(id);
                 SaveInstalled(inst);
@@ -205,7 +205,7 @@ namespace LethalFlowLauncher
 
             inst.version = plan.Manifest.version;
             SaveInstalled(inst);
-            progress.Report(new Progress { Text = "Fertig", Fraction = 1 });
+            progress.Report(new Progress { Text = L.S("Fertig", "Done"), Fraction = 1 });
         }
 
         private void Install(PackageInfo p, string unpack, InstalledPackage old)
@@ -227,7 +227,7 @@ namespace LethalFlowLauncher
                 catch (IOException ex)
                 {
                     Files.TryDelete(tmp);
-                    throw new IOException($"{Path.GetFileName(dst)} ist gesperrt. Läuft Lethal Company noch? Bitte das Spiel schließen und erneut versuchen.", ex);
+                    throw new IOException(L.S($"{Path.GetFileName(dst)} ist gesperrt. Läuft Lethal Company noch? Bitte das Spiel schließen und erneut versuchen.", $"{Path.GetFileName(dst)} is locked. Is Lethal Company still running? Please close the game and try again."), ex);
                 }
             }
             if (old != null && p.mode == "replace")
@@ -252,12 +252,12 @@ namespace LethalFlowLauncher
             try { resp = await Http.GetAsync(p.url, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false); }
             catch (Exception ex) when (!ct.IsCancellationRequested)
             {
-                throw await ClassifyAsync(ex, $"Download von {p.name} fehlgeschlagen, Update-Server antwortet nicht").ConfigureAwait(false);
+                throw await ClassifyAsync(ex, L.S($"Download von {p.name} fehlgeschlagen, Update-Server antwortet nicht", $"Download of {p.name} failed, update server does not respond")).ConfigureAwait(false);
             }
             using (resp)
             {
                 if (!resp.IsSuccessStatusCode)
-                    throw new RepoException($"Datei {p.name} {p.version} nicht auf GitHub gefunden ({(int)resp.StatusCode}). Alter Stand bleibt.");
+                    throw new RepoException(L.S($"Datei {p.name} {p.version} nicht auf GitHub gefunden ({(int)resp.StatusCode}). Alter Stand bleibt.", $"File {p.name} {p.version} not found on GitHub ({(int)resp.StatusCode}). Keeping the installed version."));
                 try
                 {
                     using (var src = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
@@ -277,7 +277,7 @@ namespace LethalFlowLauncher
                 }
                 catch (Exception ex) when (!ct.IsCancellationRequested && IsNetworkError(ex))
                 {
-                    throw await ClassifyAsync(ex, $"Download von {p.name} abgebrochen").ConfigureAwait(false);
+                    throw await ClassifyAsync(ex, L.S($"Download von {p.name} abgebrochen", $"Download of {p.name} interrupted")).ConfigureAwait(false);
                 }
             }
         }

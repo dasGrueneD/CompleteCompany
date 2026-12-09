@@ -90,9 +90,10 @@ namespace LethalFlowLauncher
         private async Task CheckLibrariesAsync()
         {
             Directory.CreateDirectory(LibsDir);
-            var libs = Directory.GetFiles(LibsDir, "*.zip").Select(f => { try { return PackageBuilder.ReadLibrary(f); } catch (Exception ex) { Log.Warn(ex.Message); return null; } })
+            var libs = Directory.GetFiles(LibsDir, "*.zip").Concat(Directory.GetDirectories(LibsDir))
+                                .Select(f => { try { return PackageBuilder.ReadLibrary(f); } catch (Exception ex) { Log.Warn(ex.Message); return null; } })
                                 .Where(l => l != null).ToList();
-            if (libs.Count == 0) { Log.Warn($"Bibliotheken-Ordner ist leer: {LibsDir}. Dort die Thunderstore-ZIPs von BepInExPack, LethalLib, MoreCompany und TooManyEmotes ablegen."); return; }
+            if (libs.Count == 0) { Log.Warn($"Bibliotheken-Ordner ist leer: {LibsDir}. Dort die Thunderstore-ZIPs (oder entpackte Ordner „Autor-Name-1.2.3“) der Bibliotheken ablegen."); return; }
             foreach (var l in libs)
             {
                 string latest = await LibraryCheck.LatestAsync(l.Author, l.Name, CancellationToken.None);

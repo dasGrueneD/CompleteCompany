@@ -1,66 +1,164 @@
-// Hauptfenster (Schritt 3: schlicht und funktional; Lethal-Company-Stil und Englisch folgen in Schritt 6).
+// Hauptfenster im Lethal-Company-Stil (dunkel, orange Schrift wie im Spielmenü), Deutsch/Englisch.
 
 using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LethalFlowLauncher
 {
+    internal static class Theme
+    {
+        public static readonly Color Back = Color.FromArgb(12, 11, 10);
+        public static readonly Color Panel = Color.FromArgb(24, 21, 18);
+        public static readonly Color Orange = Color.FromArgb(255, 106, 19);
+        public static readonly Color OrangeDim = Color.FromArgb(150, 66, 18);
+        public static readonly Color Text = Color.FromArgb(232, 226, 214);
+        public static readonly Color Dim = Color.FromArgb(140, 133, 120);
+        public static readonly Color Red = Color.FromArgb(224, 64, 47);
+        public static readonly Color Green = Color.FromArgb(120, 200, 90);
+
+        public static Font Mono(float size, FontStyle st = FontStyle.Regular) => new Font("Consolas", size, st);
+        public static Font Ui(float size, FontStyle st = FontStyle.Regular) => new Font("Segoe UI", size, st);
+
+        public static Button Btn(string text, int width, bool primary = false)
+        {
+            var b = new Button
+            {
+                Text = text, Width = width, Height = primary ? 44 : 34, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
+                BackColor = primary ? Orange : Panel, ForeColor = primary ? Back : Orange,
+                Font = primary ? Mono(13f, FontStyle.Bold) : Ui(9f), Margin = new Padding(6, 4, 0, 4), UseVisualStyleBackColor = false
+            };
+            b.FlatAppearance.BorderColor = Orange;
+            b.FlatAppearance.BorderSize = 1;
+            b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(255, 140, 60) : Color.FromArgb(52, 34, 20);
+            b.FlatAppearance.MouseDownBackColor = OrangeDim;
+            b.EnabledChanged += (s, e) =>
+            {
+                b.BackColor = primary ? (b.Enabled ? Orange : OrangeDim) : Panel;
+                b.ForeColor = primary ? Back : (b.Enabled ? Orange : Dim);
+            };
+            return b;
+        }
+
+        public static CheckBox Check(string text) => new CheckBox
+        {
+            Text = text, AutoSize = true, ForeColor = Text, FlatStyle = FlatStyle.Flat, Font = Ui(9f), Margin = new Padding(0, 2, 18, 2)
+        };
+    }
+
+    /// <summary>Orangefarbener Fortschrittsbalken (der Windows-Balken lässt sich nicht färben). Value -1 = Lauflicht.</summary>
+    internal sealed class OrangeBar : Control
+    {
+        private double value;
+        private int marquee;
+        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 30 };
+
+        public OrangeBar()
+        {
+            DoubleBuffered = true;
+            Height = 10;
+            timer.Tick += (s, e) => { marquee = (marquee + 6) % Math.Max(1, Width + 120); Invalidate(); };
+        }
+
+        public double Value
+        {
+            get => value;
+            set { this.value = value; timer.Enabled = value < 0; Invalidate(); }
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(Theme.Panel);
+            using (var b = new SolidBrush(Theme.Orange))
+            {
+                if (value < 0) e.Graphics.FillRectangle(b, marquee - 120, 0, 120, Height);
+                else e.Graphics.FillRectangle(b, 0, 0, (int)(Width * Math.Min(1, value)), Height);
+            }
+            using (var p = new Pen(Theme.OrangeDim)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+        }
+
+        protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
+    }
+
     public sealed class MainForm : Form
     {
         private readonly LauncherSettings settings = LauncherSettings.Load();
         private string gamePath;
+        private string latestVersion;
         private CancellationTokenSource cts;
         private bool busy;
 
-        private readonly Label lblVersion = new Label { AutoSize = false, Height = 24, Dock = DockStyle.Top, Font = new Font("Segoe UI", 11f, FontStyle.Bold) };
-        private readonly Label lblGame = new Label { AutoSize = false, Height = 20, Dock = DockStyle.Top, ForeColor = Color.DimGray };
-        private readonly Label lblStatus = new Label { AutoSize = false, Height = 22, Dock = DockStyle.Top };
-        private readonly ProgressBar bar = new ProgressBar { Dock = DockStyle.Top, Height = 18, Maximum = 1000 };
-        private readonly TextBox txtNotes = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill };
-        private readonly CheckBox chkJarvis = new CheckBox { Text = "Jarvis-Sprachdateien laden (mehrere hundert MB)", AutoSize = true };
-        private readonly CheckBox chkLogFile = new CheckBox { Text = "Log-Datei (LogOutput.log)", AutoSize = true };
-        private readonly CheckBox chkLogConsole = new CheckBox { Text = "Konsolenfenster beim Spielstart", AutoSize = true };
-        private readonly Button btnPlay = new Button { Text = "Spielen", Width = 140, Height = 36, Enabled = false, Font = new Font("Segoe UI", 10f, FontStyle.Bold) };
-        private readonly Button btnCheck = new Button { Text = "Erneut prüfen", Width = 120, Height = 36 };
-        private readonly Button btnLogs = new Button { Text = "Log-Ordner öffnen", Width = 130, Height = 36 };
-        private readonly Button btnGame = new Button { Text = "Spielordner ...", Width = 110, Height = 36 };
-        private readonly Button btnRemove = new Button { Text = "Mods entfernen", Width = 110, Height = 36 };
+        private readonly Label lblTitle = new Label { Text = "LETHALFLOW", AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Mono(26f, FontStyle.Bold) };
+        private readonly Label lblSub = new Label { Text = "LAUNCHER", AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Mono(10f) };
+        private readonly Label lblVersion = new Label { AutoSize = true, ForeColor = Theme.Text, Font = Theme.Mono(11f, FontStyle.Bold) };
+        private readonly Label lblGame = new Label { AutoSize = false, Height = 18, Dock = DockStyle.Top, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f) };
+        private readonly Label lblStatus = new Label { AutoSize = false, Height = 24, Dock = DockStyle.Top, ForeColor = Theme.Text, Font = Theme.Ui(10f) };
+        private readonly OrangeBar bar = new OrangeBar { Dock = DockStyle.Top };
+        private readonly Label lblNotes = new Label { AutoSize = false, Height = 26, Dock = DockStyle.Top, ForeColor = Theme.Orange, Font = Theme.Mono(10f, FontStyle.Bold), Padding = new Padding(0, 8, 0, 0) };
+        private readonly TextBox txtNotes = new TextBox
+        {
+            Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
+            BackColor = Theme.Panel, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
+        };
+        private readonly CheckBox chkJarvis = Theme.Check("");
+        private readonly CheckBox chkLogFile = Theme.Check("");
+        private readonly CheckBox chkLogConsole = Theme.Check("");
+        private readonly Button btnPlay = Theme.Btn("", 170, primary: true);
+        private readonly Button btnCheck = Theme.Btn("", 120);
+        private readonly Button btnLogs = Theme.Btn("", 130);
+        private readonly Button btnGame = Theme.Btn("", 110);
+        private readonly Button btnRemove = Theme.Btn("", 120);
+        private readonly Button btnLang = Theme.Btn("DE | EN", 70);
 
         public MainForm()
         {
+            if (settings.lang == "de") L.En = false;
+            else if (settings.lang == "en") L.En = true;
+
             Text = "LethalFlow Launcher " + Program.Version;
-            ClientSize = new Size(620, 440);
-            MinimumSize = new Size(560, 400);
+            ClientSize = new Size(700, 520);
+            MinimumSize = new Size(640, 480);
             StartPosition = FormStartPosition.CenterScreen;
-            Font = new Font("Segoe UI", 9f);
-            Padding = new Padding(12);
+            BackColor = Theme.Back;
+            ForeColor = Theme.Text;
+            Font = Theme.Ui(9f);
+            Padding = new Padding(18, 12, 18, 12);
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var options = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.TopDown, WrapContents = true };
+            var header = new Panel { Dock = DockStyle.Top, Height = 78 };
+            lblTitle.Location = new Point(0, 0);
+            lblSub.Location = new Point(4, 44);
+            header.Controls.AddRange(new Control[] { lblTitle, lblSub, lblVersion, btnLang });
+            header.Resize += (s, e) => LayoutHeader(header);
+            lblVersion.TextChanged += (s, e) => LayoutHeader(header);
+
+            var notesPanel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Padding = new Padding(10) };
+            notesPanel.Controls.Add(txtNotes);
+
+            var options = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 8, 0, 0) };
             options.Controls.AddRange(new Control[] { chkJarvis, chkLogFile, chkLogConsole });
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft };
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 6, 0, 0) };
             buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnLogs, btnGame, btnRemove });
-            var notesBox = new GroupBox { Text = "Was ist neu", Dock = DockStyle.Fill, Padding = new Padding(6) };
-            notesBox.Controls.Add(txtNotes);
-            var spacer = new Panel { Dock = DockStyle.Top, Height = 8 };
 
-            Controls.Add(notesBox);
-            Controls.Add(spacer);
+            Controls.Add(notesPanel);
+            Controls.Add(lblNotes);
+            Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6 });
             Controls.Add(bar);
             Controls.Add(lblStatus);
             Controls.Add(lblGame);
-            Controls.Add(lblVersion);
+            Controls.Add(header);
             Controls.Add(options);
             Controls.Add(buttons);
 
             chkJarvis.Checked = settings.jarvis;
             chkLogFile.Checked = settings.logFile;
             chkLogConsole.Checked = settings.logConsole;
+            btnPlay.Enabled = false;
+            ApplyTexts();
 
             chkJarvis.CheckedChanged += async (s, e) => { settings.jarvis = chkJarvis.Checked; settings.Save(); await CheckAsync(); };
             chkLogFile.CheckedChanged += (s, e) => { settings.logFile = chkLogFile.Checked; settings.Save(); };
@@ -70,14 +168,39 @@ namespace LethalFlowLauncher
             btnLogs.Click += (s, e) => OpenLogFolder();
             btnGame.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
             btnRemove.Click += (s, e) => RemoveMods();
+            btnLang.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); ApplyTexts(); };
             Shown += async (s, e) => await StartupAsync();
             FormClosing += (s, e) => cts?.Cancel();
         }
 
+        private void LayoutHeader(Panel header)
+        {
+            btnLang.Location = new Point(header.Width - btnLang.Width, 2);
+            lblVersion.Location = new Point(header.Width - lblVersion.Width, 48);
+        }
+
+        private void ApplyTexts()
+        {
+            btnPlay.Text = L.S("SPIELEN", "PLAY");
+            btnCheck.Text = L.S("Erneut prüfen", "Check again");
+            btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
+            btnGame.Text = L.S("Spielordner ...", "Game folder ...");
+            btnRemove.Text = L.S("Mods entfernen", "Remove mods");
+            chkJarvis.Text = L.S("Jarvis-Sprachdateien laden", "Download Jarvis voice files");
+            chkLogFile.Text = L.S("Log-Datei", "Log file");
+            chkLogConsole.Text = L.S("Konsolenfenster", "Console window");
+            lblNotes.Text = L.S("WAS IST NEU", "WHAT'S NEW");
+            if (gamePath != null) lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
+            ShowVersions(Updater.LoadInstalled().version, latestVersion);
+        }
+
         private async Task StartupAsync()
         {
-            ShowVersions(Updater.LoadInstalled().version, null);
-            if (!ResolveGameFolder()) { SetStatus("Spielordner nicht gefunden. Bitte über „Spielordner ...“ auswählen."); return; }
+            if (!ResolveGameFolder())
+            {
+                SetStatus(L.S("Spielordner nicht gefunden. Bitte über „Spielordner ...“ auswählen.", "Game folder not found. Please choose it with \"Game folder ...\"."), Theme.Red);
+                return;
+            }
             await CheckAsync();
         }
 
@@ -88,7 +211,7 @@ namespace LethalFlowLauncher
             if (SteamLocator.IsGameDir(settings.gamePath)) gamePath = settings.gamePath;
             else gamePath = SteamLocator.FindGame();
             if (gamePath == null && !AskGameFolder()) return false;
-            lblGame.Text = "Spielordner: " + gamePath;
+            lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
             if (GameFiles.HasManualBepInEx(gamePath))
                 Log.Warn("Im Spielordner liegt ein eigenes BepInEx. Über Steam gestartet lädt das Spiel dann trotzdem Mods.");
             return true;
@@ -96,7 +219,11 @@ namespace LethalFlowLauncher
 
         private bool AskGameFolder()
         {
-            using (var dlg = new FolderBrowserDialog { Description = "Bitte den Ordner von Lethal Company wählen (dort liegt „Lethal Company.exe“).", ShowNewFolderButton = false })
+            using (var dlg = new FolderBrowserDialog
+            {
+                Description = L.S("Bitte den Ordner von Lethal Company wählen (dort liegt „Lethal Company.exe“).", "Please choose the Lethal Company folder (the one with \"Lethal Company.exe\")."),
+                ShowNewFolderButton = false
+            })
             {
                 while (dlg.ShowDialog(this) == DialogResult.OK)
                 {
@@ -104,11 +231,11 @@ namespace LethalFlowLauncher
                     {
                         gamePath = settings.gamePath = dlg.SelectedPath;
                         settings.Save();
-                        lblGame.Text = "Spielordner: " + gamePath;
+                        lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
                         Log.Info("Spielordner von Hand gewählt: " + gamePath);
                         return true;
                     }
-                    MessageBox.Show(this, "In diesem Ordner liegt keine „Lethal Company.exe“.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show(this, L.S("In diesem Ordner liegt keine „Lethal Company.exe“.", "There is no \"Lethal Company.exe\" in this folder."), Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             }
             return false;
@@ -127,15 +254,16 @@ namespace LethalFlowLauncher
             {
                 if (GameFiles.GameRunning())
                 {
-                    SetStatus("Lethal Company läuft noch. Bitte das Spiel schließen und „Erneut prüfen“ klicken.");
+                    SetStatus(L.S("Lethal Company läuft noch. Bitte das Spiel schließen und „Erneut prüfen“ klicken.", "Lethal Company is still running. Please close the game and click \"Check again\"."), Theme.Red);
                     return;
                 }
-                SetStatus("Prüfe auf Updates ...");
-                bar.Style = ProgressBarStyle.Marquee;
+                SetStatus(L.S("Prüfe auf Updates ...", "Checking for updates ..."));
+                bar.Value = -1;
                 var manifest = await updater.FetchManifestAsync(cts.Token);
-                bar.Style = ProgressBarStyle.Continuous;
+                latestVersion = manifest.version;
+                bar.Value = 0;
                 ShowVersions(Updater.LoadInstalled().version, manifest.version);
-                txtNotes.Text = (manifest.notes ?? "").Replace("\n", Environment.NewLine);
+                txtNotes.Text = (manifest.notes ?? "").Replace("\r", "").Replace("\n", Environment.NewLine);
 
                 bool tooOld = !string.IsNullOrEmpty(manifest.minLauncher) && VersionUtil.Compare(Program.Version, manifest.minLauncher) < 0;
                 if (SelfUpdate.IsNewer(manifest.launcher))
@@ -151,7 +279,8 @@ namespace LethalFlowLauncher
                     }
                 }
                 else if (tooOld)
-                    throw new RepoException($"Dieser Launcher ({Program.Version}) ist zu alt für LethalFlow {manifest.version}, im Release liegt aber kein neuerer.");
+                    throw new RepoException(L.S($"Dieser Launcher ({Program.Version}) ist zu alt für LethalFlow {manifest.version}, im Release liegt aber kein neuerer.",
+                                                $"This launcher ({Program.Version}) is too old for LethalFlow {manifest.version}, but the release has no newer one."));
 
                 var plan = updater.MakePlan(manifest, Updater.LoadInstalled());
                 if (!plan.UpToDate)
@@ -160,46 +289,49 @@ namespace LethalFlowLauncher
                     var progress = new Progress<Progress>(p =>
                     {
                         SetStatus(p.Text);
-                        bar.Value = Math.Max(0, Math.Min(1000, (int)(p.Fraction * 1000)));
+                        bar.Value = p.Fraction;
                     });
                     await updater.ApplyAsync(plan, progress, cts.Token);
                 }
                 ShowVersions(Updater.LoadInstalled().version, manifest.version);
-                bar.Value = 1000;
-                SetStatus("Alles aktuell. Viel Spaß!");
+                bar.Value = 1;
+                SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
                 btnPlay.Enabled = true;
             }
-            catch (OperationCanceledException) { SetStatus("Abgebrochen."); }
+            catch (OperationCanceledException) { SetStatus(L.S("Abgebrochen.", "Cancelled.")); }
             catch (OfflineException ex)
             {
                 Log.Warn("Kein Internet: " + ex.InnerException?.GetBaseException().Message);
-                OfferOffline("Keine Verbindung zum Internet. Update-Prüfung nicht möglich.");
+                OfferOffline(L.S("Keine Verbindung zum Internet. Update-Prüfung nicht möglich.", "No internet connection. Cannot check for updates."));
             }
             catch (RepoException ex)
             {
                 Log.Error("Repo-Fehler: " + ex.Message, ex.InnerException);
-                OfferOffline("Fehler beim Update-Server:\n" + ex.Message);
+                OfferOffline(L.S("Fehler beim Update-Server:", "Error at the update server:") + "\n" + ex.Message);
             }
             catch (Exception ex)
             {
                 Log.Error("Update fehlgeschlagen", ex);
-                OfferOffline("Update fehlgeschlagen:\n" + ex.Message);
+                OfferOffline(L.S("Update fehlgeschlagen:", "Update failed:") + "\n" + ex.Message);
             }
             finally
             {
-                bar.Style = ProgressBarStyle.Continuous;
+                if (bar.Value < 0) bar.Value = 0;
                 busy = false;
                 SetButtons(true);
             }
         }
 
-        /// <summary>Fehlerdialog mit „Erneut versuchen“ und „Mit vorhandenem Stand spielen“ (Darius 09.12.: offline spielen erlaubt).</summary>
+        /// <summary>Fehlerdialog mit „Erneut versuchen“ und „Mit vorhandenem Stand spielen“ (offline spielen ist erlaubt).</summary>
         private void OfferOffline(string message)
         {
             bool canPlay = CanPlayOffline();
-            SetStatus(canPlay ? "Update nicht möglich. Du kannst mit dem vorhandenen Stand spielen." : "Update nicht möglich, noch nichts installiert.");
-            var choice = ChoiceDialog.Show(this, message + (canPlay ? "" : "\n\nEs ist noch kein Stand installiert, darum geht Spielen erst nach einem erfolgreichen Update."),
-                "Erneut versuchen", canPlay ? "Mit vorhandenem Stand spielen" : null);
+            SetStatus(canPlay ? L.S("Update nicht möglich. Du kannst mit dem vorhandenen Stand spielen.", "Update not possible. You can play with the installed version.")
+                              : L.S("Update nicht möglich, noch nichts installiert.", "Update not possible, nothing installed yet."), Theme.Red);
+            var choice = ChoiceDialog.Show(this,
+                message + (canPlay ? "" : "\n\n" + L.S("Es ist noch kein Stand installiert, darum geht Spielen erst nach einem erfolgreichen Update.",
+                                                       "Nothing is installed yet, so you can only play after a successful update.")),
+                L.S("Erneut versuchen", "Try again"), canPlay ? L.S("Mit vorhandenem Stand spielen", "Play with installed version") : null);
             if (choice == 1) BeginInvoke(new Action(async () => await CheckAsync()));
             else if (choice == 2) { btnPlay.Enabled = true; Play(); }
             else btnPlay.Enabled = canPlay;
@@ -217,9 +349,9 @@ namespace LethalFlowLauncher
         {
             try
             {
-                if (GameFiles.GameRunning()) { MessageBox.Show(this, "Lethal Company läuft schon.", Text); return; }
+                if (GameFiles.GameRunning()) { MessageBox.Show(this, L.S("Lethal Company läuft schon.", "Lethal Company is already running."), Text); return; }
                 GameFiles.Launch(gamePath, settings);
-                SetStatus("Spiel wird über Steam gestartet ...");
+                SetStatus(L.S("Spiel wird über Steam gestartet ...", "Starting the game through Steam ..."), Theme.Green);
             }
             catch (Exception ex)
             {
@@ -230,18 +362,20 @@ namespace LethalFlowLauncher
 
         private void RemoveMods()
         {
-            if (GameFiles.GameRunning()) { MessageBox.Show(this, "Bitte zuerst Lethal Company schließen.", Text); return; }
+            if (GameFiles.GameRunning()) { MessageBox.Show(this, L.S("Bitte zuerst Lethal Company schließen.", "Please close Lethal Company first."), Text); return; }
             var choice = ChoiceDialog.Show(this,
-                "Mods entfernen?\n\nDie BepInEx-Startdateien werden aus dem Spielordner genommen (vorher dort liegende Dateien kommen zurück). " +
-                "Spielstände und persönliche Einstellungen bleiben.\n\nSoll auch der Mod-Ordner %AppData%\\LethalFlow gelöscht werden?",
-                "Nur Spielordner aufräumen", "Alles löschen");
+                L.S("Mods entfernen?\n\nDie BepInEx-Startdateien werden aus dem Spielordner genommen (vorher dort liegende Dateien kommen zurück). " +
+                    "Spielstände und persönliche Einstellungen bleiben.\n\nSoll auch der Mod-Ordner %AppData%\\LethalFlow gelöscht werden?",
+                    "Remove mods?\n\nThe BepInEx start files are removed from the game folder (files that were there before come back). " +
+                    "Save games and personal settings stay.\n\nDelete the mod folder %AppData%\\LethalFlow too?"),
+                L.S("Nur Spielordner aufräumen", "Only clean game folder"), L.S("Alles löschen", "Delete everything"));
             if (choice == 0) return;
             try
             {
                 GameFiles.Uninstall(gamePath, deleteMods: choice == 2);
-                ShowVersions(Updater.LoadInstalled().version, null);
+                ShowVersions(Updater.LoadInstalled().version, latestVersion);
                 btnPlay.Enabled = false;
-                SetStatus("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.");
+                SetStatus(L.S("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.", "Mods removed. \"Check again\" installs everything again."));
             }
             catch (Exception ex)
             {
@@ -259,24 +393,25 @@ namespace LethalFlowLauncher
         // ---------- Anzeige ----------
 
         private void ShowVersions(string installed, string latest) =>
-            lblVersion.Text = $"Installiert: {installed ?? "–"}  ·  Neueste: {latest ?? "?"}";
+            lblVersion.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  {L.S("Neueste", "Latest")}: {latest ?? "?"}";
 
-        private void SetStatus(string text)
+        private void SetStatus(string text, Color? color = null)
         {
             lblStatus.Text = text;
+            lblStatus.ForeColor = color ?? Theme.Text;
         }
 
         private void SetButtons(bool on)
         {
             btnCheck.Enabled = on;
             btnGame.Enabled = on;
-            btnRemove.Enabled = on;
+            btnRemove.Enabled = on && (Updater.LoadInstalled().packages.Count > 0 || Directory.Exists(GameFiles.BackupDir));
             chkJarvis.Enabled = on;
             if (!on) btnPlay.Enabled = false;
         }
     }
 
-    /// <summary>Kleiner Dialog mit bis zu zwei eigenen Knöpfen. Rückgabe 1, 2 oder 0 (geschlossen).</summary>
+    /// <summary>Dialog im Launcher-Stil mit bis zu zwei eigenen Knöpfen. Rückgabe 1, 2 oder 0 (geschlossen).</summary>
     internal static class ChoiceDialog
     {
         public static int Show(IWin32Window owner, string message, string first, string second)
@@ -284,19 +419,19 @@ namespace LethalFlowLauncher
             using (var f = new Form
             {
                 Text = "LethalFlow Launcher", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(460, 170), Font = new Font("Segoe UI", 9f)
+                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(500, 200), BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
             })
             {
-                var lbl = new Label { Text = message, Dock = DockStyle.Fill, Padding = new Padding(14) };
-                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 48, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8) };
+                var lbl = new Label { Text = message, Dock = DockStyle.Fill, Padding = new Padding(16), ForeColor = Theme.Text };
+                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 6, 10, 6) };
                 int result = 0;
                 if (second != null)
                 {
-                    var b2 = new Button { Text = second, AutoSize = true, Height = 30 };
+                    var b2 = Theme.Btn(second, 220);
                     b2.Click += (s, e) => { result = 2; f.Close(); };
                     row.Controls.Add(b2);
                 }
-                var b1 = new Button { Text = first, AutoSize = true, Height = 30 };
+                var b1 = Theme.Btn(first, 160);
                 b1.Click += (s, e) => { result = 1; f.Close(); };
                 row.Controls.Add(b1);
                 f.Controls.Add(lbl);

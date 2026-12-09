@@ -81,14 +81,14 @@ namespace LethalFlowLauncher
         public static void Launch(string gameDir, LauncherSettings s)
         {
             if (!File.Exists(Paths.Preloader))
-                throw new InvalidOperationException("BepInEx fehlt im Mod-Ordner. Bitte zuerst mit Internet aktualisieren.");
+                throw new InvalidOperationException(L.S("BepInEx fehlt im Mod-Ordner. Bitte zuerst mit Internet aktualisieren.", "BepInEx is missing in the mod folder. Please update with an internet connection first."));
             if (!File.Exists(Path.Combine(gameDir, "winhttp.dll")))
-                throw new InvalidOperationException("Die BepInEx-Startdatei winhttp.dll fehlt im Spielordner. Bitte zuerst mit Internet aktualisieren.");
+                throw new InvalidOperationException(L.S("Die BepInEx-Startdatei winhttp.dll fehlt im Spielordner. Bitte zuerst mit Internet aktualisieren.", "The BepInEx start file winhttp.dll is missing in the game folder. Please update with an internet connection first."));
 
             ApplyLogSettings(s);
 
             string steam = SteamLocator.SteamExe();
-            if (steam == null) throw new InvalidOperationException("Steam wurde nicht gefunden. Lethal Company muss über Steam gestartet werden.");
+            if (steam == null) throw new InvalidOperationException(L.S("Steam wurde nicht gefunden. Lethal Company muss über Steam gestartet werden.", "Steam was not found. Lethal Company has to be started through Steam."));
 
             string args = $"-applaunch {SteamLocator.AppId} --doorstop-enabled true --doorstop-target-assembly \"{Paths.Preloader}\"";
             Log.Info($"Starte Spiel: \"{steam}\" {args}");

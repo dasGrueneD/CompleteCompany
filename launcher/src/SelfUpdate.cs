@@ -33,18 +33,18 @@ namespace LethalFlowLauncher
             string tmp = Path.Combine(dir, "LethalFlowLauncher.exe.new");
             try
             {
-                progress.Report(new Progress { Text = $"Lade neuen Launcher {info.version} ...", Fraction = -1 });
+                progress.Report(new Progress { Text = L.S($"Lade neuen Launcher {info.version} ...", $"Downloading new launcher {info.version} ..."), Fraction = -1 });
                 using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) })
                 {
                     http.DefaultRequestHeaders.UserAgent.ParseAdd("LethalFlowLauncher/" + Program.Version);
                     using (var resp = await http.GetAsync(info.url, ct))
                     {
-                        if (!resp.IsSuccessStatusCode) throw new RepoException($"Neuer Launcher nicht auf GitHub gefunden ({(int)resp.StatusCode}).");
+                        if (!resp.IsSuccessStatusCode) throw new RepoException(L.S($"Neuer Launcher nicht auf GitHub gefunden ({(int)resp.StatusCode}).", $"New launcher not found on GitHub ({(int)resp.StatusCode})."));
                         using (var fs = File.Create(tmp)) await resp.Content.CopyToAsync(fs);
                     }
                 }
                 if (!Hash.Equal(Hash.OfFile(tmp), info.sha256))
-                    throw new RepoException("Neuer Launcher beschädigt (Prüfsumme stimmt nicht). Der alte bleibt.");
+                    throw new RepoException(L.S("Neuer Launcher beschädigt (Prüfsumme stimmt nicht). Der alte bleibt.", "New launcher is damaged (checksum mismatch). Keeping the old one."));
 
                 CleanupOld();
                 string old = Exe + "." + DateTime.Now.Ticks + ".old";
@@ -60,7 +60,7 @@ namespace LethalFlowLauncher
             catch (UnauthorizedAccessException ex)
             {
                 Files.TryDelete(tmp);
-                throw new RepoException($"Der Launcher darf sich in „{dir}“ nicht selbst ersetzen. Bitte den neuen Launcher {info.version} von GitHub laden oder den Launcher in einen eigenen Ordner (z. B. Dokumente) legen.", ex);
+                throw new RepoException(L.S($"Der Launcher darf sich in „{dir}“ nicht selbst ersetzen. Bitte den neuen Launcher {info.version} von GitHub laden oder den Launcher in einen eigenen Ordner (z. B. Dokumente) legen.", $"The launcher may not replace itself in \"{dir}\". Please download launcher {info.version} from GitHub or move the launcher to its own folder (e.g. Documents)."), ex);
             }
             catch
             {
