@@ -98,7 +98,7 @@ namespace LethalFlowLauncher
             {
                 string latest = await LibraryCheck.LatestAsync(l.Author, l.Name, CancellationToken.None);
                 if (latest == null) Log.Warn($"{l.Name}: neueste Version nicht abrufbar.");
-                else if (VersionUtil.Compare(latest, l.Version) > 0) Log.Warn($"NEU: {l.Name} {latest} ist erschienen (wir haben {l.Version}). Erst testen, dann ZIP im Bibliotheken-Ordner ersetzen.");
+                else if (VersionUtil.Compare(latest, l.Version) > 0) Log.Warn($"NEU: {l.Name} {latest} ist erschienen (wir haben {l.Version}). Erst testen, dann im Bibliotheken-Ordner ersetzen.");
                 else Log.Info($"{l.Name} {l.Version} ist aktuell.");
             }
         }

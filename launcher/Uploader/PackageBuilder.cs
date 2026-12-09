@@ -95,8 +95,7 @@ namespace LethalFlowLauncher
                     built.Add((Pkg("gamefiles", "BepInEx-Startdateien", lib.Version, "game", "replace", false), game));
                 }
                 else built.Add((Pkg(lib.Id, lib.Name, lib.Version, "mods", "replace", false), MapMod(entries, lib.Folder)));
-                if (!entries.Any(e => FileName(e.path).StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase)))
-                    r.Warnings.Add($"{lib.Name}: kein Lizenztext gefunden.");
+                AddLicense(built[built.Count - (lib.IsBepInEx ? 2 : 1)].content, lib, entries, r);
             }
 
             // Jarvis fehlt in der ZIP? Dann altes Paket übernehmen.
@@ -205,6 +204,46 @@ namespace LethalFlowLauncher
             "[General]\r\nenabled = false\r\ntarget_assembly = BepInEx\\core\\BepInEx.Preloader.dll\r\n" +
             "redirect_output_log = false\r\nboot_config_override =\r\nignore_disable_switch = false\r\n\r\n" +
             "[UnityMono]\r\ndll_search_path_override =\r\ndebug_enabled = false\r\ndebug_address = 127.0.0.1:10000\r\ndebug_suspend = false\r\n";
+
+        // ---------- Lizenzen ----------
+
+        /// <summary>Quelle des Quellcodes je Bibliothek (Pflicht bei LGPL, Nennung bei MIT).</summary>
+        public static readonly Dictionary<string, string> Sources = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "BepInExPack", "https://github.com/BepInEx/BepInEx" },
+            { "LethalLib", "https://github.com/EvaisaDev/LethalLib" },
+            { "MoreCompany", "https://github.com/notnotnotswipez/MoreCompany" },
+            { "TooManyEmotes", "https://github.com/cmooref17/Lethal-Company-TooManyEmotes" },
+            { "HookGenPatcher", "https://github.com/harbingerofme/Bepinex.Monomod.HookGenPatcher" },
+            { "MonoDetour", "https://github.com/MonoDetour/MonoDetour" },
+            { "MonoDetour_BepInEx_5", "https://github.com/MonoDetour/MonoDetour" },
+            { "LethalCompany_InputUtils", "https://github.com/Rune580/LethalCompanyInputUtils" },
+            { "FixPluginTypesSerialization", "https://github.com/xiaoxiao921/FixPluginTypesSerialization" },
+        };
+
+        /// <summary>
+        /// Lizenztext + Quellenangabe ins Paket legen (neben die manifest.json der Bibliothek). Fehlt der Text im Original-Paket,
+        /// nimmt das Werkzeug den eingebauten Text aus dem GitHub-Repo des Autors (Ordner lizenzen/ im Quellcode).
+        /// </summary>
+        private static void AddLicense(Dictionary<string, byte[]> content, LibraryZip lib, List<(string path, Func<byte[]> read)> entries, BuildResult r)
+        {
+            string dir = content.Keys.Where(k => FileName(k).Equals("manifest.json", StringComparison.OrdinalIgnoreCase))
+                                     .Select(k => k.Substring(0, k.Length - "manifest.json".Length)).OrderBy(k => k.Length).FirstOrDefault()
+                         ?? (lib.IsBepInEx ? "BepInEx/licenses/BepInEx/" : $"BepInEx/plugins/{lib.Folder}/");
+            if (lib.IsBepInEx) dir = "BepInEx/licenses/BepInEx/";
+            bool has = content.Keys.Any(k => k.StartsWith(dir, StringComparison.OrdinalIgnoreCase) && FileName(k).StartsWith("LICENSE", StringComparison.OrdinalIgnoreCase));
+            if (!has)
+            {
+                using (var s = typeof(PackageBuilder).Assembly.GetManifestResourceStream($"lizenzen/{lib.Name}.txt"))
+                {
+                    if (s == null) r.Warnings.Add($"{lib.Name}: kein Lizenztext gefunden (weder im Paket noch eingebaut).");
+                    else using (var ms = new MemoryStream()) { s.CopyTo(ms); content[dir + "LICENSE.txt"] = ms.ToArray(); }
+                }
+            }
+            if (Sources.TryGetValue(lib.Name, out var url))
+                content[dir + "SOURCE.txt"] = Encoding.UTF8.GetBytes($"{lib.Name} {lib.Version} by {lib.Author}\r\nSource code: {url}\r\nUnmodified copy of the Thunderstore package {lib.Folder}-{lib.Version}.\r\n");
+            else r.Warnings.Add($"{lib.Name}: keine Quell-Adresse hinterlegt.");
+        }
 
         // ---------- Hilfen ----------
 
