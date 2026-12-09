@@ -30,6 +30,7 @@ namespace LethalFlowLauncher
         private readonly Button btnCheck = new Button { Text = "Erneut prüfen", Width = 120, Height = 36 };
         private readonly Button btnLogs = new Button { Text = "Log-Ordner öffnen", Width = 130, Height = 36 };
         private readonly Button btnGame = new Button { Text = "Spielordner ...", Width = 110, Height = 36 };
+        private readonly Button btnRemove = new Button { Text = "Mods entfernen", Width = 110, Height = 36 };
 
         public MainForm()
         {
@@ -43,7 +44,7 @@ namespace LethalFlowLauncher
             var options = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.TopDown, WrapContents = true };
             options.Controls.AddRange(new Control[] { chkJarvis, chkLogFile, chkLogConsole });
             var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft };
-            buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnLogs, btnGame });
+            buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnLogs, btnGame, btnRemove });
             var notesBox = new GroupBox { Text = "Was ist neu", Dock = DockStyle.Fill, Padding = new Padding(6) };
             notesBox.Controls.Add(txtNotes);
             var spacer = new Panel { Dock = DockStyle.Top, Height = 8 };
@@ -68,6 +69,7 @@ namespace LethalFlowLauncher
             btnPlay.Click += (s, e) => Play();
             btnLogs.Click += (s, e) => OpenLogFolder();
             btnGame.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
+            btnRemove.Click += (s, e) => RemoveMods();
             Shown += async (s, e) => await StartupAsync();
             FormClosing += (s, e) => cts?.Cancel();
         }
@@ -135,8 +137,21 @@ namespace LethalFlowLauncher
                 ShowVersions(Updater.LoadInstalled().version, manifest.version);
                 txtNotes.Text = (manifest.notes ?? "").Replace("\n", Environment.NewLine);
 
-                if (!string.IsNullOrEmpty(manifest.minLauncher) && VersionUtil.Compare(Program.Version, manifest.minLauncher) < 0)
-                    throw new RepoException($"Dieser Launcher ({Program.Version}) ist zu alt für LethalFlow {manifest.version}. Bitte den neuen Launcher {manifest.launcher?.version} von GitHub laden.");
+                bool tooOld = !string.IsNullOrEmpty(manifest.minLauncher) && VersionUtil.Compare(Program.Version, manifest.minLauncher) < 0;
+                if (SelfUpdate.IsNewer(manifest.launcher))
+                {
+                    try
+                    {
+                        var p = new Progress<Progress>(x => SetStatus(x.Text));
+                        if (await SelfUpdate.RunAsync(manifest.launcher, p, cts.Token)) { Application.Exit(); return; }
+                    }
+                    catch (Exception ex) when (!tooOld)
+                    {
+                        Log.Warn("Selbst-Update fehlgeschlagen, mache mit diesem Launcher weiter: " + ex.Message);
+                    }
+                }
+                else if (tooOld)
+                    throw new RepoException($"Dieser Launcher ({Program.Version}) ist zu alt für LethalFlow {manifest.version}, im Release liegt aber kein neuerer.");
 
                 var plan = updater.MakePlan(manifest, Updater.LoadInstalled());
                 if (!plan.UpToDate)
@@ -213,6 +228,28 @@ namespace LethalFlowLauncher
             }
         }
 
+        private void RemoveMods()
+        {
+            if (GameFiles.GameRunning()) { MessageBox.Show(this, "Bitte zuerst Lethal Company schließen.", Text); return; }
+            var choice = ChoiceDialog.Show(this,
+                "Mods entfernen?\n\nDie BepInEx-Startdateien werden aus dem Spielordner genommen (vorher dort liegende Dateien kommen zurück). " +
+                "Spielstände und persönliche Einstellungen bleiben.\n\nSoll auch der Mod-Ordner %AppData%\\LethalFlow gelöscht werden?",
+                "Nur Spielordner aufräumen", "Alles löschen");
+            if (choice == 0) return;
+            try
+            {
+                GameFiles.Uninstall(gamePath, deleteMods: choice == 2);
+                ShowVersions(Updater.LoadInstalled().version, null);
+                btnPlay.Enabled = false;
+                SetStatus("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Mods entfernen fehlgeschlagen", ex);
+                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         private void OpenLogFolder()
         {
             Directory.CreateDirectory(Paths.Root);
@@ -233,6 +270,7 @@ namespace LethalFlowLauncher
         {
             btnCheck.Enabled = on;
             btnGame.Enabled = on;
+            btnRemove.Enabled = on;
             chkJarvis.Enabled = on;
             if (!on) btnPlay.Enabled = false;
         }

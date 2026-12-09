@@ -95,6 +95,48 @@ namespace LethalFlowLauncher
             Process.Start(new ProcessStartInfo(steam, args) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(steam) });
         }
 
+        /// <summary>
+        /// "Mods entfernen": eigene Startdateien aus dem Spielordner nehmen, gesicherte fremde Dateien zurücklegen.
+        /// deleteMods = zusätzlich BepInEx und alle Mods aus %AppData%\LethalFlow löschen (Launcher-Log und Einstellungen bleiben).
+        /// Spielstände und persönliche Dateien in LocalLow werden nie angefasst.
+        /// </summary>
+        public static void Uninstall(string gameDir, bool deleteMods)
+        {
+            var inst = Updater.LoadInstalled();
+            string root = inst.gamePath ?? gameDir;
+            foreach (var kv in inst.packages.Where(p => p.Value.target == "game").ToList())
+            {
+                foreach (var rel in kv.Value.files.Where(Paths.IsSafeRelative))
+                    if (!string.IsNullOrEmpty(root)) Files.TryDelete(Paths.Combine(root, rel));
+                inst.packages.Remove(kv.Key);
+                Log.Info($"Aus dem Spielordner entfernt: {kv.Key}");
+            }
+            if (Directory.Exists(BackupDir) && !string.IsNullOrEmpty(root))
+            {
+                foreach (var bak in Directory.GetFiles(BackupDir, "*", SearchOption.AllDirectories))
+                {
+                    string rel = bak.Substring(BackupDir.Length).TrimStart('\\', '/');
+                    string dst = Paths.Combine(root, rel);
+                    if (!File.Exists(dst)) { File.Copy(bak, dst); Log.Info("Wiederhergestellt: " + rel); }
+                }
+                Directory.Delete(BackupDir, true);
+            }
+            if (deleteMods)
+            {
+                foreach (var d in new[] { "BepInEx", "temp" })
+                {
+                    string p = Path.Combine(Paths.Root, d);
+                    if (Directory.Exists(p)) Directory.Delete(p, true);
+                }
+                inst.packages.Clear();
+                inst.version = null;
+                Log.Info("Mod-Ordner gelöscht.");
+            }
+            inst.gamePath = null;
+            Directory.CreateDirectory(Paths.Root);
+            Files.WriteAtomic(Paths.Installed, inst.ToJson());
+        }
+
         public static bool GameRunning() => Process.GetProcessesByName("Lethal Company").Length > 0;
     }
 }

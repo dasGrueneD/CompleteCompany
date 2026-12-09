@@ -30,6 +30,7 @@ namespace LethalFlowLauncher
                 Application.ThreadException += (s, e) => Fatal(e.Exception);
                 AppDomain.CurrentDomain.UnhandledException += (s, e) => Fatal(e.ExceptionObject as Exception);
                 Log.Info($"LethalFlow Launcher {Version} gestartet.");
+                SelfUpdate.CleanupOld();
                 Application.Run(new MainForm());
             }
         }
