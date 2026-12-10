@@ -28,7 +28,19 @@ namespace LethalFlowLauncher
 
         public string Label => L.En && !string.IsNullOrEmpty(keyEn) ? keyEn : key;
         public string Section => L.En && !string.IsNullOrEmpty(sectionEn) ? sectionEn : section;
-        public string Desc => L.En && !string.IsNullOrEmpty(en) ? en : de;
+        public string Desc => Clean(L.En && !string.IsNullOrEmpty(en) ? en : de);
+
+        /// <summary>Entwickler-Notizen aus den Beschreibungen nehmen: „HOST-Einstellung“, „(0.80)“, „Ab 0.73.3 …“-Sätze.</summary>
+        private static string Clean(string d)
+        {
+            if (string.IsNullOrEmpty(d)) return d;
+            d = Regex.Replace(d, @"^\s*(HOST-Einstellung|HOST setting|Host-Regel|Host rule)\s*(\(\d+(\.\d+)*\))?\s*[:.]?\s*", "");
+            d = Regex.Replace(d, @"\s*\((ab |from |seit |since )?\d+\.\d+(\.\d+)?\)", "", RegexOptions.IgnoreCase);
+            d = Regex.Replace(d, @"(^|(?<=[.!?]\s))(Ab|Seit|From|Since)\s+\d+\.\d+(\.\d+)?\b[^.!?]*[.!?]\s*", "");
+            d = d.Trim();
+            if (d.Length > 0 && char.IsLower(d[0])) d = char.ToUpper(d[0]) + d.Substring(1);
+            return d;
+        }
 
         /// <summary>Eingabe prüfen und in BepInEx-Schreibweise bringen. null = ungültig.</summary>
         public string Normalize(string input)
@@ -90,13 +102,20 @@ namespace LethalFlowLauncher
     public sealed class BepCfg
     {
         private readonly string path;
-        private readonly List<string> lines;
+        private List<string> lines;
+        private string newline = "\n";
         private static readonly Regex Header = new Regex(@"^\s*\[(.+)\]\s*$");
 
         public BepCfg(string path)
         {
             this.path = path;
-            lines = File.Exists(path) ? File.ReadAllLines(path, Encoding.UTF8).ToList() : new List<string>();
+            lines = new List<string>();
+            if (!File.Exists(path)) return;
+            string text = File.ReadAllText(path, Encoding.UTF8);
+            int crlf = Regex.Matches(text, "\r\n").Count, lf = Regex.Matches(text, "(?<!\r)\n").Count;
+            newline = crlf > lf ? "\r\n" : "\n";   // Zeilenende so lassen, wie BepInEx es geschrieben hat
+            lines = text.Replace("\r\n", "\n").Split('\n').ToList();
+            if (lines.Count > 0 && lines[lines.Count - 1].Length == 0) lines.RemoveAt(lines.Count - 1);
         }
 
         public bool Exists => File.Exists(path);
@@ -141,7 +160,7 @@ namespace LethalFlowLauncher
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             string tmp = path + ".tmp";
-            File.WriteAllText(tmp, string.Join(Environment.NewLine, lines) + Environment.NewLine, new UTF8Encoding(false));
+            File.WriteAllText(tmp, string.Join(newline, lines) + newline, new UTF8Encoding(false));
             if (File.Exists(path)) File.Replace(tmp, path, null);
             else File.Move(tmp, path);
         }
