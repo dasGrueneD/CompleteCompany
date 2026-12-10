@@ -421,7 +421,7 @@ namespace LethalFlowLauncher
             foreach (var r in releaseCache)
             {
                 string tag = r.tag_name;
-                var item = new ToolStripMenuItem($"{r.CleanName}   ·   {r.When:dd.MM.yyyy}") { Checked = Pinned && tag == settings.pinnedTag };
+                var item = new ToolStripMenuItem($"{r.CleanName}   ·   {r.When:dd.MM.yyyy HH:mm}") { Checked = Pinned && tag == settings.pinnedTag };
                 item.Click += async (s, e) => await PinAsync(tag);
                 menu.Items.Add(item);
             }
