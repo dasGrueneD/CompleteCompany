@@ -472,3 +472,111 @@ namespace LethalFlowLauncher
         }
     }
 }
+
+namespace LethalFlowLauncher
+{
+    /// <summary>Senkrecht scrollbarer Bereich mit oranger Leiste (für Listen mit Eingabefeldern).</summary>
+    internal sealed class ScrollPanel : Control
+    {
+        public readonly Panel Inner = new Panel { Location = Point.Empty };
+        private readonly Bar bar;
+        private int scroll;
+        private const int BarW = 8;
+
+        public ScrollPanel()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            bar = new Bar(this) { Width = BarW + 8 };
+            Controls.Add(Inner);
+            Controls.Add(bar);
+            Inner.ControlAdded += (s, e) => HookWheel(e.Control);
+            HookWheel(Inner);
+        }
+
+        public int ContentHeight { get => Inner.Height; set { Inner.Height = value; Layout2(); } }
+        private int MaxScroll => Math.Max(0, Inner.Height - Height);
+
+        protected override void OnResize(EventArgs e) { base.OnResize(e); Layout2(); }
+        protected override void OnBackColorChanged(EventArgs e) { base.OnBackColorChanged(e); Inner.BackColor = BackColor; bar.BackColor = BackColor; }
+
+        private void Layout2()
+        {
+            Inner.Width = Width - BarW - 12;
+            bar.SetBounds(Width - BarW - 8, 0, BarW + 8, Height);
+            ScrollTo(scroll);
+        }
+
+        public void ScrollTo(int v)
+        {
+            scroll = Math.Max(0, Math.Min(MaxScroll, v));
+            Inner.Top = -scroll;
+            bar.Invalidate();
+        }
+
+        private void HookWheel(Control c)
+        {
+            c.MouseWheel += (s, e) => { ScrollTo(scroll - e.Delta / 120 * 48); if (e is HandledMouseEventArgs h) h.Handled = true; };
+            c.ControlAdded += (s, e) => HookWheel(e.Control);
+            foreach (Control k in c.Controls) HookWheel(k);
+        }
+
+        protected override void OnMouseWheel(MouseEventArgs e) => ScrollTo(scroll - e.Delta / 120 * 48);
+
+        private sealed class Bar : Control
+        {
+            private readonly ScrollPanel owner;
+            private int dragStart = -1, dragScroll;
+            private bool hot;
+
+            public Bar(ScrollPanel o)
+            {
+                owner = o;
+                SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer, true);
+            }
+
+            private Rectangle Thumb
+            {
+                get
+                {
+                    if (owner.MaxScroll == 0) return Rectangle.Empty;
+                    int track = Height - 8;
+                    int h = Math.Max(30, (int)(track * (owner.Height / (double)owner.Inner.Height)));
+                    int y = 4 + (int)((track - h) * (owner.scroll / (double)owner.MaxScroll));
+                    return new Rectangle(Width - BarW - 2, y, BarW, h);
+                }
+            }
+
+            protected override void OnMouseDown(MouseEventArgs e)
+            {
+                var th = Thumb;
+                if (th.IsEmpty) return;
+                if (th.Contains(e.Location)) { dragStart = e.Y; dragScroll = owner.scroll; Capture = true; }
+                else owner.ScrollTo(owner.scroll + (e.Y < th.Y ? -owner.Height : owner.Height) * 9 / 10);
+            }
+
+            protected override void OnMouseMove(MouseEventArgs e)
+            {
+                if (dragStart < 0) return;
+                int track = Height - 8 - Thumb.Height;
+                if (track > 0) owner.ScrollTo(dragScroll + (int)((e.Y - dragStart) * (owner.MaxScroll / (double)track)));
+            }
+
+            protected override void OnMouseUp(MouseEventArgs e) { dragStart = -1; Capture = false; }
+            protected override void OnMouseEnter(EventArgs e) { hot = true; Invalidate(); }
+            protected override void OnMouseLeave(EventArgs e) { hot = false; Invalidate(); }
+            protected override void OnMouseWheel(MouseEventArgs e) => owner.ScrollTo(owner.scroll - e.Delta / 120 * 48);
+
+            protected override void OnPaint(PaintEventArgs e)
+            {
+                var g = e.Graphics;
+                g.Clear(BackColor);
+                var th = Thumb;
+                if (th.IsEmpty) return;
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                using (var track = new SolidBrush(Color.FromArgb(40, 34, 28))) g.FillRectangle(track, th.X, 4, th.Width, Height - 8);
+                using (var path = Theme.Round(th, BarW / 2f - 0.5f))
+                using (var b = new SolidBrush(hot || dragStart >= 0 ? Theme.OrangeHot : Theme.Orange)) g.FillPath(b, path);
+            }
+        }
+    }
+}

@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.2.2";
+        public const string PluginVersion = "1.2.3";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -259,6 +259,7 @@ namespace LethalFlow
             if (Enabled("Mod-Menü", "Eigenes Einstellungsmenü „Modify Flow“ im Haupt- und Pausenmenü: LethalFlow, Jarvis, Mods an/aus und alle anderen Mods (ersetzt LethalConfig)."))
                 Run("Mod-Menü", Modules.Menu.FlowMenu.Install);
             Run("Host-Einstellungen", Modules.Menu.HostConfig.Install);   // 0.87: Werte der Host-Einstellungen gelten für alle
+            Run("Launcher-Export", Modules.Menu.LauncherExport.Install);   // 1.2.3: Host-Einstellungen mit Neustart für „Advanced Settings“ im Launcher
 
             Log.LogInfo($"{PluginName} {PluginVersion} geladen.");
         }

@@ -37,6 +37,7 @@ namespace LethalFlowLauncher
         private readonly Stage stage = new Stage();
         private readonly Panel pageSettings = new Panel { BackColor = Theme.Panel, Visible = false };
         private readonly Panel pageReadme = new Panel { BackColor = Theme.Panel, Visible = false };
+        private readonly Panel pageAdvanced = new Panel { BackColor = Theme.Panel, Visible = false };
 
         // Unten
         private readonly Label lblStatus = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Ui(10f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -48,6 +49,15 @@ namespace LethalFlowLauncher
         private readonly DarkCheck chkConsole = new DarkCheck(), chkJarvis = new DarkCheck(), chkLogFile = new DarkCheck();
         private readonly Button btnLogs = Theme.Btn("", 170), btnGameOpen = Theme.Btn("", 170), btnGameChange = Theme.Btn("", 170);
         private readonly Button btnRemove = Theme.Btn("", 200, danger: true);
+        private readonly Button btnAdvanced = Theme.Btn("Advanced Settings", 200);
+
+        // Advanced Settings (Host-Einstellungen mit Neustart)
+        private readonly Label lblAdvHint = new Label { AutoSize = false, ForeColor = Theme.Orange, Font = Theme.Ui(10f, FontStyle.Bold) };
+        private readonly ScrollPanel advList = new ScrollPanel { BackColor = Theme.Panel };
+        private readonly Button btnAdvSave = Theme.Btn("", 160), btnAdvDefault = Theme.Btn("", 220);
+        private readonly Label lblAdvStatus = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(9f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly List<(HostEntry e, Func<string> get, Action<string> set, Control box)> advRows = new List<(HostEntry, Func<string>, Action<string>, Control)>();
+        private HostExport advExport;
         private readonly Label lblGamePath = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f), AutoEllipsis = true };
         private readonly Label lblLauncher = new Label { AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f) };
         private readonly TextView readme = new TextView();
@@ -73,15 +83,16 @@ namespace LethalFlowLauncher
             lblSub.Location = new Point(lblTitle.Left + 4, 82);
             btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
             btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
-            stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = stageRect;
+            stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = pageAdvanced.Bounds = stageRect;
             bar.Height = 12;
             bar.Bounds = new Rectangle(21, stageRect.Bottom - 6, 920, 12);   // mittig auf der Unterkante des Bildes
             lblStatus.Bounds = new Rectangle(21, stageRect.Bottom + 12, 920, 26);
-            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, lblStatus, bar });
+            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, pageAdvanced, lblStatus, bar });
 
             bar.BringToFront();
             BuildSettingsPage();
             BuildReadmePage();
+            BuildAdvancedPage();
 
             chkJarvis.Checked = settings.jarvis;
             chkLogFile.Checked = settings.logFile;
@@ -94,7 +105,7 @@ namespace LethalFlowLauncher
             stage.PlayClicked += (s, e) => OnPlayButton();
             stage.RefreshClicked += async (s, e) => await CheckAsync();
             stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();
-            btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible ? null : pageSettings);
+            btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible ? null : pageSettings);
             btnLang.Click += (s, e) => ShowLangMenu();
             // Auf Unterseiten: Überschrift + Pfeil = zurück (Pfeil leuchtet beim Drüberfahren)
             foreach (var c in new Control[] { lblTitle, lblBack })
@@ -110,6 +121,9 @@ namespace LethalFlowLauncher
             btnGameOpen.Click += (s, e) => { if (gamePath != null) OpenFolder(gamePath); };
             btnGameChange.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
             btnRemove.Click += (s, e) => RemoveMods();
+            btnAdvanced.Click += (s, e) => { ShowPage(pageAdvanced); LoadAdvanced(); };
+            btnAdvSave.Click += (s, e) => SaveAdvanced();
+            btnAdvDefault.Click += (s, e) => { foreach (var r in advRows) r.set(r.e.@default); AdvStatus(L.S("Standardwerte eingetragen. Mit „Speichern“ übernehmen.", "Defaults filled in. Press \"Save\" to apply."), Theme.Dim); };
             watch.Tick += (s, e) => WatchTick();
 
             Shown += async (s, e) =>
@@ -136,8 +150,9 @@ namespace LethalFlowLauncher
             btnGameChange.Bounds = new Rectangle(18, 310, 220, 34);
             lblGamePath.Bounds = new Rectangle(20, 350, w - 40, 20);
             btnRemove.Location = new Point(18, pageSettings.Height - btnRemove.Height - 18);
-            lblLauncher.Location = new Point(w - 130, pageSettings.Height - 30);
-            pageSettings.Controls.AddRange(new Control[] { lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
+            btnAdvanced.Location = new Point(w - 18 - btnAdvanced.Width, btnRemove.Top);
+            lblLauncher.Location = new Point(w / 2 - 40, btnRemove.Top + 10);
+            pageSettings.Controls.AddRange(new Control[] { btnAdvanced, lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
         }
 
         private void BuildReadmePage()
@@ -146,10 +161,157 @@ namespace LethalFlowLauncher
             pageReadme.Controls.Add(readme);
         }
 
+        private void BuildAdvancedPage()
+        {
+            int w = pageAdvanced.Width, h = pageAdvanced.Height;
+            lblAdvHint.Bounds = new Rectangle(18, 14, w - 36, 44);
+            advList.Bounds = new Rectangle(18, 62, w - 36, h - 62 - 62);
+            btnAdvSave.Location = new Point(18, h - 18 - btnAdvSave.Height);
+            btnAdvDefault.Location = new Point(btnAdvSave.Right + 10, btnAdvSave.Top);
+            lblAdvStatus.Bounds = new Rectangle(btnAdvDefault.Right + 14, btnAdvSave.Top, w - btnAdvDefault.Right - 32, btnAdvSave.Height);
+            pageAdvanced.Controls.AddRange(new Control[] { lblAdvHint, advList, btnAdvSave, btnAdvDefault, lblAdvStatus });
+        }
+
+        private void AdvStatus(string text, Color c) { lblAdvStatus.Text = text; lblAdvStatus.ForeColor = c; }
+
+        /// <summary>Liste aus lethalflow.launcher.json, Werte aus lethalflow.cfg.</summary>
+        private void LoadAdvanced()
+        {
+            advList.Inner.SuspendLayout();
+            foreach (Control c in advList.Inner.Controls.Cast<Control>().ToList()) c.Dispose();
+            advList.Inner.Controls.Clear();
+            advRows.Clear();
+            AdvStatus("", Theme.Dim);
+            advExport = HostExport.Load();
+            int width = advList.Width - 24, y = 4;
+            if (advExport == null || advExport.entries.Count == 0)
+            {
+                advList.Inner.Controls.Add(new Label
+                {
+                    Bounds = new Rectangle(0, 8, width, 80), ForeColor = Theme.Text, Font = Theme.Ui(10f),
+                    Text = L.S("Hier stehen noch keine Einstellungen. Starte das Spiel einmal mit LethalFlow 1.2.3 oder neuer bis ins Hauptmenü, danach erscheinen hier alle Host-Einstellungen.",
+                               "No settings here yet. Start the game once with LethalFlow 1.2.3 or newer until the main menu, then all host settings appear here.")
+                });
+                advList.ContentHeight = 100;
+                btnAdvSave.Enabled = btnAdvDefault.Enabled = false;
+                advList.Inner.ResumeLayout();
+                return;
+            }
+            var cfg = new BepCfg(advExport.CfgPath);
+            string lastSec = null;
+            int ctlX = width - 210, textW = ctlX - 20;
+            foreach (var e in advExport.entries)
+            {
+                if (e.section != lastSec)
+                {
+                    lastSec = e.section;
+                    y += advRows.Count == 0 ? 0 : 14;
+                    advList.Inner.Controls.Add(new Label { Text = e.Section.ToUpperInvariant(), AutoSize = true, Location = new Point(0, y), ForeColor = Theme.Orange, Font = Theme.Mono(10.5f, FontStyle.Bold) });
+                    y += 26;
+                }
+                string cur = cfg.Get(e.section, e.key) ?? e.@default;
+                var lbl = new Label { Text = e.Label, AutoSize = false, Bounds = new Rectangle(0, y, textW, 20), ForeColor = Theme.Text, Font = Theme.Ui(10f) };
+                string info = (e.Desc ?? "").Trim();
+                string range = e.RangeText();
+                info += (info.Length > 0 ? "  " : "") + L.S("Standard: ", "Default: ") + Show(e, e.@default) + (range != null ? "  ·  " + L.S("Bereich: ", "Range: ") + range : "");
+                var descFont = Theme.Ui(8.5f);
+                int dh = TextRenderer.MeasureText(info, descFont, new Size(textW, 1000), TextFormatFlags.WordBreak).Height;
+                var desc = new Label { Text = info, AutoSize = false, Bounds = new Rectangle(0, y + 20, textW, dh + 2), ForeColor = Theme.Dim, Font = descFont };
+                Control box; Func<string> get; Action<string> set;
+                if (e.type == "bool")
+                {
+                    var chk = new DarkCheck { Bounds = new Rectangle(ctlX, y, 120, 28) };
+                    chk.CheckedChanged += (s2, a2) => chk.Text = chk.Checked ? L.S("an", "on") : L.S("aus", "off");
+                    set = v => { chk.Checked = string.Equals(v, "true", StringComparison.OrdinalIgnoreCase); chk.Text = chk.Checked ? L.S("an", "on") : L.S("aus", "off"); };
+                    get = () => chk.Checked ? "true" : "false";
+                    box = chk;
+                }
+                else if (e.options != null && e.options.Count > 0)
+                {
+                    var btn = Theme.Btn("", 200);
+                    btn.Location = new Point(ctlX, y - 2);
+                    btn.TextAlign = ContentAlignment.MiddleLeft;
+                    string value = cur;
+                    set = v => { value = v; btn.Text = v + "  ▾"; };
+                    get = () => value;
+                    btn.Click += (s2, a2) =>
+                    {
+                        var menu = DarkMenu.Create();
+                        foreach (var o in e.options) { string opt = o; var it = new ToolStripMenuItem(opt) { Checked = opt == value }; it.Click += (s3, a3) => set(opt); menu.Items.Add(it); }
+                        menu.Show(btn, new Point(0, btn.Height));
+                    };
+                    box = btn;
+                }
+                else
+                {
+                    var tb = new TextBox { Bounds = new Rectangle(ctlX, y, e.type == "string" ? 200 : 110, 24), BackColor = Theme.Back, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Ui(10f) };
+                    tb.TextChanged += (s2, a2) => tb.ForeColor = Theme.Text;
+                    set = v => tb.Text = v ?? "";
+                    get = () => tb.Text;
+                    box = tb;
+                }
+                set(cur);
+                advList.Inner.Controls.AddRange(new Control[] { lbl, desc, box });
+                advRows.Add((e, get, set, box));
+                y += 20 + dh + 14;
+            }
+            advList.ContentHeight = y + 8;
+            advList.ScrollTo(0);
+            btnAdvSave.Enabled = btnAdvDefault.Enabled = true;
+            advList.Inner.ResumeLayout();
+            if (!cfg.Exists) AdvStatus(L.S("lethalflow.cfg fehlt noch, wird beim Speichern angelegt.", "lethalflow.cfg is missing, it will be created on save."), Theme.Dim);
+        }
+
+        private static string Show(HostEntry e, string v) => e.type == "bool" ? (v == "true" ? L.S("an", "on") : L.S("aus", "off")) : string.IsNullOrEmpty(v) ? "–" : v;
+
+        private void SaveAdvanced()
+        {
+            if (advExport == null) return;
+            if (GameFiles.GameRunning() || game != GameState.Idle)
+            {
+                AdvStatus(L.S("Bitte zuerst Lethal Company schließen, dann speichern.", "Please close Lethal Company first, then save."), Theme.Red);
+                return;
+            }
+            var values = new List<(HostEntry e, string v)>();
+            foreach (var r in advRows)
+            {
+                string v = r.e.Normalize(r.get());
+                if (v == null)
+                {
+                    if (r.box is TextBox tb) { tb.ForeColor = Theme.Red; tb.Focus(); }
+                    AdvStatus(L.S($"Ungültiger Wert bei „{r.e.Label}“.", $"Invalid value for \"{r.e.Label}\".") + (r.e.RangeText() != null ? L.S(" Erlaubt: ", " Allowed: ") + r.e.RangeText() : ""), Theme.Red);
+                    return;
+                }
+                values.Add((r.e, v));
+            }
+            try
+            {
+                var cfg = new BepCfg(advExport.CfgPath);
+                int changed = 0;
+                foreach (var (e, v) in values)
+                {
+                    if ((cfg.Get(e.section, e.key) ?? e.@default) == v) continue;   // fehlt und Standard = nichts zu tun
+                    cfg.Set(e.section, e.key, v, e.type);
+                    changed++;
+                }
+                if (changed > 0) cfg.Save();
+                foreach (var r in advRows) r.set(values.First(x => x.e == r.e).v);
+                Log.Info($"Advanced Settings: {changed} Wert(e) gespeichert.");
+                AdvStatus(changed == 0 ? L.S("Nichts geändert.", "Nothing changed.")
+                                       : L.S($"Gespeichert ({changed}). Gilt beim nächsten Spielstart, wenn du Host bist.", $"Saved ({changed}). Applies at the next game start when you host."), Theme.Green);
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Advanced Settings speichern fehlgeschlagen", ex);
+                AdvStatus(L.S("Speichern fehlgeschlagen: ", "Saving failed: ") + ex.Message, Theme.Red);
+            }
+        }
+
         private void ShowPage(Panel p)
         {
             pageSettings.Visible = p == pageSettings;
             pageReadme.Visible = p == pageReadme;
+            pageAdvanced.Visible = p == pageAdvanced;
             stage.Visible = p == null;
             btnGear.Active = p != null;
             btnGear.Invalidate();
@@ -159,15 +321,15 @@ namespace LethalFlowLauncher
 
         private void GoBack()
         {
-            if (pageReadme.Visible) ShowPage(pageSettings);
+            if (pageReadme.Visible || pageAdvanced.Visible) ShowPage(pageSettings);
             else if (pageSettings.Visible) ShowPage(null);
         }
 
         /// <summary>Oben links: „LETHALFLOW“ auf der Startseite, sonst der Seitenname mit Zurück-Pfeil daneben.</summary>
         private void UpdateHeader()
         {
-            bool sub = pageSettings.Visible || pageReadme.Visible;
-            lblTitle.Text = pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
+            bool sub = pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible;
+            lblTitle.Text = pageAdvanced.Visible ? "ADVANCED SETTINGS" : pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
             lblTitle.Cursor = sub ? Cursors.Hand : Cursors.Default;
             lblSub.Visible = !sub;
             lblBack.Visible = sub;
@@ -188,6 +350,11 @@ namespace LethalFlowLauncher
             btnGameOpen.Text = L.S("Spiel-Ordner öffnen", "Open game folder");
             btnGameChange.Text = L.S("Spiel-Ordner ändern", "Change game folder");
             btnRemove.Text = L.S("Mods entfernen", "Remove mods");
+            lblAdvHint.Text = L.S("Diese Einstellungen gelten nur, wenn du der Lobby-Host bist. Sie wirken beim nächsten Spielstart.",
+                                  "These settings only apply when you are the lobby host. They take effect at the next game start.");
+            btnAdvSave.Text = L.S("Speichern", "Save");
+            btnAdvDefault.Text = L.S("Alle auf Standard", "Reset all to default");
+            if (pageAdvanced.Visible) LoadAdvanced();
             lblLauncher.Text = "Launcher " + Program.Version;
             UpdateSettingsTexts();
             UpdateHeader();
