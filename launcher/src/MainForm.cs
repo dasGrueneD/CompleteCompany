@@ -295,6 +295,7 @@ namespace LethalFlowLauncher
             {
                 SetStatus(L.S("Prüfe auf Updates ...", "Checking for updates ..."));
                 bar.Value = -1;
+                string withdrawn = await CheckPinnedStillActiveAsync();
                 var manifest = await updater.FetchManifestAsync(cts.Token);
                 latestVersion = manifest.version;
                 bar.Value = 0;
@@ -333,6 +334,14 @@ namespace LethalFlowLauncher
                     SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
                 canPlay = true;
                 _ = SyncImagesAsync(manifest);
+                if (withdrawn != null)
+                {
+                    SetStatus(L.S($"Die Version {withdrawn} wurde zurückgezogen. Du spielst jetzt wieder die neueste ({manifest.version}).",
+                                  $"Version {withdrawn} was withdrawn. You are back on the latest ({manifest.version})."), Theme.Orange);
+                    BeginInvoke(new Action(() => ChoiceDialog.Show(this,
+                        L.S($"Die festgehaltene Version {withdrawn} wurde zurückgezogen.\n\nDer Launcher hat dich deshalb wieder auf die neueste Version ({manifest.version}) gestellt.",
+                            $"The pinned version {withdrawn} was withdrawn.\n\nThe launcher has therefore switched you back to the latest version ({manifest.version})."), "OK", null)));
+                }
             }
             catch (OperationCanceledException) { SetStatus(L.S("Abgebrochen.", "Cancelled.")); }
             catch (OfflineException ex)
@@ -356,6 +365,28 @@ namespace LethalFlowLauncher
                 busy = false;
                 SetButtons(true);
             }
+        }
+
+        /// <summary>Festgehaltene Version zurückgezogen oder gelöscht? Dann zurück auf „Neueste“. Rückgabe: der alte Tag, sonst null.
+        /// Ohne Internet oder bei GitHub-Fehlern bleibt alles, wie es ist.</summary>
+        private async Task<string> CheckPinnedStillActiveAsync()
+        {
+            if (!Pinned || Program.ManifestOverride != null || !string.IsNullOrWhiteSpace(settings.manifestUrl)) return null;
+            string tag = settings.pinnedTag;
+            try
+            {
+                using (var c = new CancellationTokenSource(TimeSpan.FromSeconds(10)))
+                {
+                    var r = await Releases.GetByTagAsync(Updater.Http, tag, c.Token);
+                    if (r != null && r.IsActive) return null;
+                }
+            }
+            catch (Exception ex) { Log.Warn("Status der festgehaltenen Version nicht prüfbar: " + ex.Message); return null; }
+            Log.Info($"Festgehaltene Version {tag} wurde zurückgezogen, stelle auf Neueste.");
+            settings.pinnedTag = null;
+            settings.Save();
+            releaseCache = null;
+            return tag;
         }
 
         private async Task SyncImagesAsync(ReleaseManifest m)

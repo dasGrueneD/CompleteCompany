@@ -54,6 +54,21 @@ namespace LethalFlowLauncher
         public static List<GhRelease> Parse(string json) =>
             (Json.Read<List<GhRelease>>(json) ?? new List<GhRelease>()).OrderByDescending(r => r.When).ToList();
 
+        /// <summary>Ein Release über seinen Tag. null = gibt es nicht (mehr).</summary>
+        public static async Task<GhRelease> GetByTagAsync(HttpClient http, string tag, CancellationToken ct)
+        {
+            using (var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{Uri.EscapeDataString(tag)}"))
+            {
+                req.Headers.Accept.ParseAdd("application/vnd.github+json");
+                using (var r = await http.SendAsync(req, ct).ConfigureAwait(false))
+                {
+                    if (r.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
+                    r.EnsureSuccessStatusCode();
+                    return Json.Read<GhRelease>(await r.Content.ReadAsStringAsync().ConfigureAwait(false));
+                }
+            }
+        }
+
         /// <summary>Lädt die Liste (ohne Anmeldung reicht bei öffentlichem Repo; GitHub erlaubt 60 Abrufe pro Stunde).</summary>
         public static async Task<List<GhRelease>> FetchAsync(HttpClient http, CancellationToken ct)
         {
