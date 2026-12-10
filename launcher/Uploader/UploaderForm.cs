@@ -129,6 +129,8 @@ namespace LethalFlowLauncher
                 string launcherExe = Path.Combine(Home, "LethalFlowLauncher.exe");
                 version = PackageBuilder.ReadVersion(zip);
                 string tag = test ? $"test-{version}-{DateTime.Now:MMddHHmm}" : "v" + version;
+                // Gleiche LethalFlow-Version noch einmal (z. B. nur neuer Launcher): v1.2.2-2, v1.2.2-3, ...
+                for (int n = 2; await gh.TagExistsAsync(tag, CancellationToken.None); n++) tag = $"v{version}-{n}";
                 Log.Info($"Baue Pakete für {tag} ...");
                 await Task.Run(() => result = PackageBuilder.Build(zip, LibsDir, previous, outDir, GitHub.ReleaseDownloadBase(tag), notes,
                                                                    File.Exists(launcherExe) ? launcherExe : null, null));
@@ -136,7 +138,7 @@ namespace LethalFlowLauncher
                 foreach (var w in result.Warnings) Log.Warn("  " + w);
                 if (!File.Exists(launcherExe)) Log.Warn("LethalFlowLauncher.exe liegt nicht neben dem Upload-Werkzeug, Launcher-Datei wird nicht mitveröffentlicht.");
 
-                string title = test ? $"TEST LethalFlow {version}" : $"LethalFlow {version}";
+                string title = test ? $"TEST LethalFlow {version}" : $"LethalFlow {version}" + (tag.Contains("-") ? $" ({tag.Substring(tag.LastIndexOf('-') + 1)})" : "");
                 if (MessageBox.Show(this, $"{title} veröffentlichen?\n\n{string.Join("\n", result.Summary)}", Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 { Log.Info("Abgebrochen."); return; }
 

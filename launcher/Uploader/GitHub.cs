@@ -80,6 +80,13 @@ namespace LethalFlowLauncher
             }
         }
 
+        /// <summary>Gibt es schon ein Release mit diesem Tag (z. B. v1.2.2 bei einem reinen Launcher-Update)?</summary>
+        public async Task<bool> TagExistsAsync(string tag, CancellationToken ct)
+        {
+            using (var r = await http.GetAsync($"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{Uri.EscapeDataString(tag)}", ct))
+                return r.IsSuccessStatusCode;
+        }
+
         // ---------- Schreiben ----------
 
         public async Task<long> CreateReleaseAsync(string tag, string name, string body, bool prerelease, CancellationToken ct)
