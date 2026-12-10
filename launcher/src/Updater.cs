@@ -69,7 +69,10 @@ namespace LethalFlowLauncher
 
         public async Task<ReleaseManifest> FetchManifestAsync(CancellationToken ct)
         {
-            string url = Program.ManifestOverride ?? (string.IsNullOrWhiteSpace(settings.manifestUrl) ? DefaultManifestUrl : settings.manifestUrl);
+            string url = Program.ManifestOverride
+                         ?? (!string.IsNullOrWhiteSpace(settings.manifestUrl) ? settings.manifestUrl
+                         : !string.IsNullOrWhiteSpace(settings.pinnedTag) ? Releases.TagManifestUrl(settings.pinnedTag)
+                         : DefaultManifestUrl);
             Log.Info("Prüfe Updates: " + url);
             HttpResponseMessage resp;
             try
@@ -87,6 +90,9 @@ namespace LethalFlowLauncher
 
             using (resp)
             {
+                if (resp.StatusCode == HttpStatusCode.NotFound && !string.IsNullOrWhiteSpace(settings.pinnedTag) && Program.ManifestOverride == null && string.IsNullOrWhiteSpace(settings.manifestUrl))
+                    throw new RepoException(L.S($"Die gewählte Version ({settings.pinnedTag}) gibt es auf GitHub nicht mehr. Bitte über „Version ...“ eine andere wählen.",
+                                                $"The chosen version ({settings.pinnedTag}) no longer exists on GitHub. Please pick another one with \"Version ...\"."));
                 if (resp.StatusCode == HttpStatusCode.NotFound)
                     throw new RepoException(L.S("Auf GitHub gibt es kein Release mit version.json (404).", "There is no release with version.json on GitHub (404)."));
                 if (!resp.IsSuccessStatusCode)
@@ -95,6 +101,20 @@ namespace LethalFlowLauncher
                 try { return ReleaseManifest.Parse(json); }
                 catch (RepoException) { throw; }
                 catch (Exception ex) { throw new RepoException(L.S("version.json ist beschädigt und kann nicht gelesen werden.", "version.json is damaged and cannot be read."), ex); }
+            }
+        }
+
+        /// <summary>Alle Releases für die Versionsauswahl (nur auf Knopfdruck, damit der Launcher sonst nichts abfragt).</summary>
+        public static async Task<List<GhRelease>> ListReleasesAsync(CancellationToken ct)
+        {
+            using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+            {
+                cts.CancelAfter(TimeSpan.FromSeconds(20));
+                try { return await Releases.FetchAsync(Http, cts.Token).ConfigureAwait(false); }
+                catch (Exception ex) when (!(ex is RepoException) && !ct.IsCancellationRequested)
+                {
+                    throw await ClassifyAsync(ex, L.S("GitHub antwortet nicht", "GitHub does not respond")).ConfigureAwait(false);
+                }
             }
         }
 

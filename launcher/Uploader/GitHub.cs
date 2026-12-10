@@ -4,6 +4,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -85,6 +86,36 @@ namespace LethalFlowLauncher
         {
             using (var r = await http.GetAsync($"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{Uri.EscapeDataString(tag)}", ct))
                 return r.IsSuccessStatusCode;
+        }
+
+        /// <summary>Alle Releases, neueste zuerst (mit Schlüssel, also auch Entwürfe).</summary>
+        public Task<System.Collections.Generic.List<GhRelease>> ListReleasesAsync(CancellationToken ct) => Releases.FetchAsync(http, ct);
+
+        // ---------- Zurückziehen / Wiederherstellen ----------
+        // Zurückgezogen = als Pre-release markiert und mit Vermerk im Namen. Die Dateien bleiben liegen, denn spätere
+        // Releases verweisen evtl. auf sie und ältere Launcher dürfen die Version weiter festhalten.
+
+        public async Task SetWithdrawnAsync(GhRelease r, bool withdraw, CancellationToken ct)
+        {
+            string name = withdraw ? GhRelease.WithdrawnMark + r.CleanName : r.CleanName;
+            await PatchAsync(r.id, $"{{\"prerelease\":{(withdraw ? "true" : "false")},\"name\":{Q(name)}}}", ct);
+            Log.Info((withdraw ? "Zurückgezogen: " : "Wiederhergestellt: ") + r.tag_name);
+        }
+
+        /// <summary>Danach das neueste aktive Release ausdrücklich als „Latest“ markieren, damit alle Launcher es bekommen.</summary>
+        public async Task<GhRelease> FixLatestAsync(CancellationToken ct)
+        {
+            var newest = (await ListReleasesAsync(ct)).Where(x => x.IsActive).OrderByDescending(x => x.When).FirstOrDefault();
+            if (newest != null) await PatchAsync(newest.id, "{\"make_latest\":\"true\"}", ct);
+            return newest;
+        }
+
+        private async Task PatchAsync(long id, string json, CancellationToken ct)
+        {
+            var req = new HttpRequestMessage(new HttpMethod("PATCH"), $"https://api.github.com/repos/{Owner}/{Repo}/releases/{id}")
+            { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+            using (var r = await http.SendAsync(req, ct))
+                if (!r.IsSuccessStatusCode) throw new InvalidOperationException($"Release ändern fehlgeschlagen ({(int)r.StatusCode}): {Short(await r.Content.ReadAsStringAsync())}");
         }
 
         // ---------- Schreiben ----------

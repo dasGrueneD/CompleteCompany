@@ -1,9 +1,11 @@
 // Hauptfenster im Lethal-Company-Stil (dunkel, orange Schrift wie im Spielmenü), Deutsch/Englisch.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -109,6 +111,7 @@ namespace LethalFlowLauncher
         private readonly CheckBox chkLogConsole = Theme.Check("");
         private readonly Button btnPlay = Theme.Btn("", 170, primary: true);
         private readonly Button btnCheck = Theme.Btn("", 120);
+        private readonly Button btnVersion = Theme.Btn("", 100);
         private readonly Button btnLogs = Theme.Btn("", 130);
         private readonly Button btnGame = Theme.Btn("", 110);
         private readonly Button btnRemove = Theme.Btn("", 120);
@@ -120,8 +123,8 @@ namespace LethalFlowLauncher
             else if (settings.lang == "en") L.En = true;
 
             Text = "LethalFlow Launcher " + Program.Version;
-            ClientSize = new Size(700, 520);
-            MinimumSize = new Size(640, 480);
+            ClientSize = new Size(780, 520);
+            MinimumSize = new Size(780, 480);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Theme.Back;
             ForeColor = Theme.Text;
@@ -141,8 +144,8 @@ namespace LethalFlowLauncher
 
             var options = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 8, 0, 0) };
             options.Controls.AddRange(new Control[] { chkJarvis, chkLogFile, chkLogConsole });
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 6, 0, 0) };
-            buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnLogs, btnGame, btnRemove });
+            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 6, 0, 0) };
+            buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnVersion, btnLogs, btnGame, btnRemove });
 
             Controls.Add(notesPanel);
             Controls.Add(lblNotes);
@@ -166,6 +169,7 @@ namespace LethalFlowLauncher
             btnCheck.Click += async (s, e) => await CheckAsync();
             btnPlay.Click += (s, e) => Play();
             btnLogs.Click += (s, e) => OpenLogFolder();
+            btnVersion.Click += async (s, e) => await ChooseVersionAsync();
             btnGame.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
             btnRemove.Click += (s, e) => RemoveMods();
             btnLang.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); ApplyTexts(); };
@@ -184,6 +188,7 @@ namespace LethalFlowLauncher
             btnPlay.Text = L.S("SPIELEN", "PLAY");
             btnCheck.Text = L.S("Erneut prüfen", "Check again");
             btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
+            btnVersion.Text = L.S("Version ...", "Version ...");
             btnGame.Text = L.S("Spielordner ...", "Game folder ...");
             btnRemove.Text = L.S("Mods entfernen", "Remove mods");
             chkJarvis.Text = L.S("Jarvis-Sprachdateien laden", "Download Jarvis voice files");
@@ -295,7 +300,11 @@ namespace LethalFlowLauncher
                 }
                 ShowVersions(Updater.LoadInstalled().version, manifest.version);
                 bar.Value = 1;
-                SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
+                if (Pinned)
+                    SetStatus(L.S($"Ältere Version {manifest.version} festgehalten. Updates kommen erst wieder mit „Version ...“ → „Neueste“.",
+                                  $"Older version {manifest.version} is pinned. Updates resume with \"Version ...\" → \"Latest\"."), Theme.Orange);
+                else
+                    SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
                 btnPlay.Enabled = true;
             }
             catch (OperationCanceledException) { SetStatus(L.S("Abgebrochen.", "Cancelled.")); }
@@ -388,6 +397,34 @@ namespace LethalFlowLauncher
             }
         }
 
+        /// <summary>Ältere Version festhalten oder zurück auf „Neueste“. Die Liste wird nur hier von GitHub geholt.</summary>
+        private async Task ChooseVersionAsync()
+        {
+            if (busy) return;
+            List<GhRelease> list;
+            busy = true;
+            SetButtons(false);
+            SetStatus(L.S("Lade Versionsliste ...", "Loading version list ..."));
+            try { list = (await Updater.ListReleasesAsync(CancellationToken.None)).Where(r => r.IsActive).ToList(); }
+            catch (Exception ex)
+            {
+                Log.Warn("Versionsliste: " + ex.Message);
+                SetStatus(L.S("Versionsliste nicht abrufbar.", "Cannot load the version list."), Theme.Red);
+                MessageBox.Show(this, ex is OfflineException ? L.S("Keine Verbindung zum Internet.", "No internet connection.") : ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            finally { busy = false; SetButtons(true); }
+
+            string chosen;
+            if (!VersionDialog.Show(this, list, settings.pinnedTag, out chosen)) { SetStatus(""); return; }
+            // Die neueste Version festzuhalten wäre dasselbe wie „Neueste“, nur ohne künftige Updates. Das ist Absicht erlaubt.
+            if (string.Equals(chosen, settings.pinnedTag, StringComparison.Ordinal)) { SetStatus(""); return; }
+            settings.pinnedTag = chosen;
+            settings.Save();
+            Log.Info(chosen == null ? "Version: wieder immer die neueste." : "Version festgehalten: " + chosen);
+            await CheckAsync();
+        }
+
         private void OpenLogFolder()
         {
             Directory.CreateDirectory(Paths.Root);
@@ -396,8 +433,11 @@ namespace LethalFlowLauncher
 
         // ---------- Anzeige ----------
 
+        private bool Pinned => !string.IsNullOrWhiteSpace(settings.pinnedTag);
+
         private void ShowVersions(string installed, string latest) =>
-            lblVersion.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  {L.S("Neueste", "Latest")}: {latest ?? "?"}";
+            lblVersion.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  " +
+                              (Pinned ? $"{L.S("Festgehalten", "Pinned")}: {latest ?? settings.pinnedTag}" : $"{L.S("Neueste", "Latest")}: {latest ?? "?"}");
 
         private void SetStatus(string text, Color? color = null)
         {
@@ -409,9 +449,65 @@ namespace LethalFlowLauncher
         {
             btnCheck.Enabled = on;
             btnGame.Enabled = on;
+            btnVersion.Enabled = on;
             btnRemove.Enabled = on && (Updater.LoadInstalled().packages.Count > 0 || Directory.Exists(GameFiles.BackupDir));
             chkJarvis.Enabled = on;
             if (!on) btnPlay.Enabled = false;
+        }
+    }
+
+    /// <summary>Auswahl „Neueste“ oder eine ältere Version. Rückgabe false = abgebrochen; tag null = Neueste.</summary>
+    internal static class VersionDialog
+    {
+        public static bool Show(IWin32Window owner, List<GhRelease> releases, string current, out string tag)
+        {
+            tag = current;
+            using (var f = new Form
+            {
+                Text = "LethalFlow Launcher", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
+                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(500, 330), BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
+            })
+            {
+                var lbl = new Label
+                {
+                    Dock = DockStyle.Top, Height = 62, Padding = new Padding(14, 12, 14, 0), ForeColor = Theme.Text,
+                    Text = L.S("Welche Version möchtest du spielen? Eine ältere Version bleibt fest, bis du wieder „Neueste“ wählst.\nIn einer Lobby brauchen alle dieselbe Version.",
+                               "Which version do you want to play? An older version stays pinned until you choose \"Latest\" again.\nEveryone in a lobby needs the same version.")
+                };
+                var box = new ListBox
+                {
+                    Dock = DockStyle.Fill, BackColor = Theme.Panel, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Mono(10f), IntegralHeight = false
+                };
+                var holder = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 6, 14, 6) };
+                holder.Controls.Add(box);
+                var tags = new List<string> { null };
+                box.Items.Add(L.S("Neueste (automatisch, empfohlen)", "Latest (automatic, recommended)"));
+                foreach (var r in releases)
+                {
+                    tags.Add(r.tag_name);
+                    box.Items.Add($"{r.CleanName}  ·  {r.When:dd.MM.yyyy}  ({r.tag_name})");
+                }
+                int sel = tags.IndexOf(current);
+                if (sel < 0 && current != null) { tags.Add(current); box.Items.Add(current + L.S("  (nicht mehr in der Liste)", "  (no longer listed)")); sel = tags.Count - 1; }
+                box.SelectedIndex = Math.Max(0, sel);
+
+                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 6, 10, 6) };
+                var ok = Theme.Btn(L.S("Übernehmen", "Apply"), 130);
+                var cancel = Theme.Btn(L.S("Abbrechen", "Cancel"), 110);
+                bool result = false;
+                ok.Click += (s, e) => { result = true; f.Close(); };
+                cancel.Click += (s, e) => f.Close();
+                box.DoubleClick += (s, e) => { result = true; f.Close(); };
+                row.Controls.Add(ok);
+                row.Controls.Add(cancel);
+                f.Controls.Add(holder);
+                f.Controls.Add(lbl);
+                f.Controls.Add(row);
+                f.AcceptButton = ok;
+                f.ShowDialog(owner);
+                if (result) tag = tags[Math.Max(0, box.SelectedIndex)];
+                return result;
+            }
         }
     }
 

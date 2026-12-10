@@ -1,6 +1,7 @@
 // Upload-Werkzeug für den Mod-Verantwortlichen: neue LethalFlow-ZIP reinziehen, "Veröffentlichen" klicken.
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -35,6 +36,7 @@ namespace LethalFlowLauncher
         private readonly Button btnPublish = new Button { Text = "Veröffentlichen", Width = 140, Height = 34, Font = new Font("Segoe UI", 9.5f, FontStyle.Bold) };
         private readonly Button btnToken = new Button { Text = "GitHub-Schlüssel ...", Width = 140, Height = 34 };
         private readonly Button btnLibs = new Button { Text = "Bibliotheken-Ordner", Width = 140, Height = 34 };
+        private readonly Button btnWithdraw = new Button { Text = "Zurückziehen ...", Width = 140, Height = 34 };
         private bool busy;
 
         public UploaderForm()
@@ -59,7 +61,7 @@ namespace LethalFlowLauncher
             grid.Controls.Add(txtNotes, 1, 1);
             grid.Controls.Add(chkTest, 1, 2);
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            row.Controls.AddRange(new Control[] { btnPublish, btnToken, btnLibs });
+            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnToken, btnLibs });
             grid.Controls.Add(row, 0, 3);
             grid.SetColumnSpan(row, 2);
             grid.Controls.Add(txtLog, 0, 4);
@@ -75,6 +77,7 @@ namespace LethalFlowLauncher
             btnToken.Click += (s, e) => AskToken();
             btnLibs.Click += (s, e) => { Directory.CreateDirectory(LibsDir); Process.Start("explorer.exe", "\"" + LibsDir + "\""); };
             btnPublish.Click += async (s, e) => await PublishAsync();
+            btnWithdraw.Click += async (s, e) => await WithdrawAsync();
             Shown += async (s, e) => await CheckLibrariesAsync();
         }
 
@@ -165,6 +168,93 @@ namespace LethalFlowLauncher
                 try { if (Directory.Exists(outDir)) Directory.Delete(outDir, true); } catch { }
                 busy = false;
                 btnPublish.Enabled = true;
+            }
+        }
+
+        private async Task WithdrawAsync()
+        {
+            if (busy) return;
+            string token = GitHub.LoadToken();
+            if (token == null) { AskToken(); token = GitHub.LoadToken(); if (token == null) return; }
+            busy = true;
+            btnPublish.Enabled = btnWithdraw.Enabled = false;
+            try
+            {
+                var gh = new GitHub(token);
+                var list = (await gh.ListReleasesAsync(CancellationToken.None)).Where(r => !r.draft && !r.IsTest).ToList();
+                if (list.Count == 0) { MessageBox.Show(this, "Es gibt noch kein normales Release.", Text); return; }
+                bool withdraw;
+                var pick = WithdrawDialog.Show(this, list, out withdraw);
+                if (pick == null) return;
+                if (withdraw && list.Count(r => r.IsActive) <= 1)
+                {
+                    MessageBox.Show(this, "Das ist das einzige aktive Release. Ohne aktives Release finden die Launcher nichts mehr. Bitte zuerst ein anderes wiederherstellen oder ein neues hochladen.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                string q = withdraw
+                    ? $"„{pick.CleanName}“ ({pick.tag_name}) zurückziehen?\n\nAlle Launcher gehen beim nächsten Start auf das neueste übrige Release."
+                    : $"„{pick.CleanName}“ ({pick.tag_name}) wiederherstellen?\n\nIst es das neueste aktive Release, bekommen es alle Launcher beim nächsten Start.";
+                if (MessageBox.Show(this, q, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                await gh.SetWithdrawnAsync(pick, withdraw, CancellationToken.None);
+                var latest = await gh.FixLatestAsync(CancellationToken.None);
+                Log.Info("Launcher bekommen jetzt: " + (latest == null ? "nichts" : $"{latest.CleanName} ({latest.tag_name})"));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Zurückziehen fehlgeschlagen: " + ex.Message);
+                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                busy = false;
+                btnPublish.Enabled = btnWithdraw.Enabled = true;
+            }
+        }
+    }
+
+    internal static class WithdrawDialog
+    {
+        /// <summary>Liste der normalen Releases mit Status. Rückgabe: gewähltes Release + true = zurückziehen, false = wiederherstellen.</summary>
+        public static GhRelease Show(IWin32Window owner, List<GhRelease> list, out bool withdraw)
+        {
+            withdraw = false;
+            using (var f = new Form { Text = "Update zurückziehen oder wiederherstellen", ClientSize = new Size(560, 340), FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+            {
+                var lbl = new Label
+                {
+                    Dock = DockStyle.Top, Height = 58, Padding = new Padding(10, 10, 10, 0),
+                    Text = "Zurückgezogene Updates bekommen die Launcher nicht mehr. Alle gehen beim nächsten Start auf das neueste aktive Release. " +
+                           "Die Dateien bleiben auf GitHub, darum lässt sich alles wiederherstellen."
+                };
+                var box = new ListBox { Dock = DockStyle.Fill, Font = new Font("Consolas", 9.5f), IntegralHeight = false };
+                var holder = new Panel { Dock = DockStyle.Fill, Padding = new Padding(10, 4, 10, 4) };
+                holder.Controls.Add(box);
+                foreach (var r in list)
+                    box.Items.Add($"{(r.IsWithdrawn ? "ZURÜCKGEZOGEN" : "aktiv        ")}  {r.CleanName}  ·  {r.When:dd.MM.yyyy HH:mm}  ({r.tag_name})");
+                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 46, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(8, 6, 8, 6) };
+                var btnW = new Button { Text = "Zurückziehen", Width = 130, Height = 30 };
+                var btnR = new Button { Text = "Wiederherstellen", Width = 130, Height = 30 };
+                var btnC = new Button { Text = "Schließen", Width = 100, Height = 30 };
+                int result = 0;
+                btnW.Click += (s, e) => { result = 1; f.Close(); };
+                btnR.Click += (s, e) => { result = 2; f.Close(); };
+                btnC.Click += (s, e) => f.Close();
+                box.SelectedIndexChanged += (s, e) =>
+                {
+                    var r = box.SelectedIndex >= 0 ? list[box.SelectedIndex] : null;
+                    btnW.Enabled = r != null && r.IsActive;
+                    btnR.Enabled = r != null && r.IsWithdrawn;
+                };
+                btnW.Enabled = btnR.Enabled = false;
+                if (list.Count > 0) box.SelectedIndex = 0;
+                row.Controls.AddRange(new Control[] { btnC, btnR, btnW });
+                f.Controls.Add(holder);
+                f.Controls.Add(lbl);
+                f.Controls.Add(row);
+                f.ShowDialog(owner);
+                if (result == 0 || box.SelectedIndex < 0) return null;
+                withdraw = result == 1;
+                return list[box.SelectedIndex];
             }
         }
     }

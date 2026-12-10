@@ -99,8 +99,9 @@ namespace LethalFlowLauncher
         public bool jarvis { get; set; } = true;       // optionales Paket Jarvis (Sprachdateien) mitladen
         public bool logFile { get; set; } = true;      // BepInEx LogOutput.log
         public bool logConsole { get; set; } = false;  // BepInEx-Konsolenfenster
-        public string manifestUrl { get; set; }
-        public string lang { get; set; }               // null = Windows-Sprache, "de" oder "en"        // nur für Tests: andere version.json (z. B. Test-Release)
+        public string manifestUrl { get; set; }        // nur für Tests: andere version.json (z. B. Test-Release)
+        public string lang { get; set; }               // null = Windows-Sprache, "de" oder "en"
+        public string pinnedTag { get; set; }          // null = immer neueste Version, sonst festgehaltene ältere Version (Release-Tag)
 
         public static LauncherSettings Load()
         {

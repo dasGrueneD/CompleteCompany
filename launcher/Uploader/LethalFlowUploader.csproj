@@ -5,7 +5,7 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>LethalFlowUploader</AssemblyName>
     <RootNamespace>LethalFlowLauncher</RootNamespace>
-    <Version>0.2.3</Version>
+    <Version>0.3.0</Version>
     <Product>LethalFlow Upload-Werkzeug</Product>
     <ApplicationManifest>../app.manifest</ApplicationManifest>
     <DebugType>embedded</DebugType>
@@ -14,7 +14,7 @@
     <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../src/Manifest.cs;../src/Common.cs;../src/Lang.cs" />
+    <Compile Include="../src/Manifest.cs;../src/Common.cs;../src/Lang.cs;../src/Releases.cs" />
     <EmbeddedResource Include="lizenzen/*.txt" LogicalName="lizenzen/%(Filename)%(Extension)" />
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
