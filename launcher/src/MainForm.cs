@@ -43,8 +43,7 @@ namespace LethalFlowLauncher
         private readonly OrangeBar bar = new OrangeBar();
 
         // Einstellungen
-        private readonly Label lnkBack1 = BackLink(), lnkBack2 = BackLink();
-        private readonly Label lblSetTitle = PageTitle(), lblReadTitle = PageTitle();
+        private readonly Label lblBack = new Label { Text = "<", AutoSize = true, ForeColor = Theme.OrangeDim, Font = Theme.Mono(24f, FontStyle.Bold), Cursor = Cursors.Hand, Visible = false };
         private readonly Label lblVersions = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Mono(12f, FontStyle.Bold), Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0), BackColor = Theme.Back };
         private readonly DarkCheck chkConsole = new DarkCheck(), chkJarvis = new DarkCheck(), chkLogFile = new DarkCheck();
         private readonly Button btnLogs = Theme.Btn("", 170), btnGameOpen = Theme.Btn("", 170), btnGameChange = Theme.Btn("", 170);
@@ -77,7 +76,7 @@ namespace LethalFlowLauncher
             stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = stageRect;
             lblStatus.Bounds = new Rectangle(21, 626, 920, 26);
             bar.Bounds = new Rectangle(21, 658, 920, 8);
-            Controls.AddRange(new Control[] { lblTitle, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, lblStatus, bar });
+            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, lblStatus, bar });
 
             BuildSettingsPage();
             BuildReadmePage();
@@ -95,8 +94,13 @@ namespace LethalFlowLauncher
             stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();
             btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible ? null : pageSettings);
             btnLang.Click += (s, e) => ShowLangMenu();
-            lnkBack1.Click += (s, e) => ShowPage(null);
-            lnkBack2.Click += (s, e) => ShowPage(pageSettings);
+            // Auf Unterseiten: Überschrift + Pfeil = zurück (Pfeil leuchtet beim Drüberfahren)
+            foreach (var c in new Control[] { lblTitle, lblBack })
+            {
+                c.Click += (s, e) => GoBack();
+                c.MouseEnter += (s, e) => { if (lblBack.Visible) lblBack.ForeColor = Theme.OrangeHot; };
+                c.MouseLeave += (s, e) => lblBack.ForeColor = Theme.OrangeDim;
+            }
             lblVersions.Click += async (s, e) => { ShowPage(pageReadme); await LoadReadmeAsync(); };
             lblVersions.MouseEnter += (s, e) => { lblVersions.ForeColor = Theme.OrangeHot; lblVersions.BackColor = Theme.Hover; };
             lblVersions.MouseLeave += (s, e) => { lblVersions.ForeColor = Theme.Text; lblVersions.BackColor = Theme.Back; };
@@ -118,36 +122,25 @@ namespace LethalFlowLauncher
 
         // ---------- Aufbau ----------
 
-        private static Label BackLink()
-        {
-            var l = new Label { AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Ui(10f), Cursor = Cursors.Hand, Location = new Point(14, 12) };
-            l.MouseEnter += (s, e) => l.ForeColor = Theme.OrangeHot;
-            l.MouseLeave += (s, e) => l.ForeColor = Theme.Orange;
-            return l;
-        }
-
-        private static Label PageTitle() => new Label { AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Mono(13f, FontStyle.Bold), Location = new Point(14, 40) };
-
         private void BuildSettingsPage()
         {
             int w = pageSettings.Width;
-            lblVersions.Bounds = new Rectangle(14, 78, w - 28, 44);
-            chkConsole.Bounds = new Rectangle(16, 140, 420, 30);
-            chkJarvis.Bounds = new Rectangle(16, 174, 420, 30);
-            chkLogFile.Bounds = new Rectangle(16, 208, 420, 30);
-            var row = new FlowLayoutPanel { Bounds = new Rectangle(14, 262, w - 28, 44), FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Panel };
+            lblVersions.Bounds = new Rectangle(18, 18, w - 36, 56);
+            chkConsole.Bounds = new Rectangle(20, 100, 420, 32);
+            chkJarvis.Bounds = new Rectangle(20, 138, 420, 32);
+            chkLogFile.Bounds = new Rectangle(20, 176, 420, 32);
+            var row = new FlowLayoutPanel { Bounds = new Rectangle(18, 236, w - 36, 44), FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Panel };
             row.Controls.AddRange(new Control[] { btnLogs, btnGameOpen, btnGameChange });
-            lblGamePath.Bounds = new Rectangle(16, 310, w - 32, 20);
-            btnRemove.Location = new Point(14, pageSettings.Height - btnRemove.Height - 16);
+            lblGamePath.Bounds = new Rectangle(20, 286, w - 40, 20);
+            btnRemove.Location = new Point(18, pageSettings.Height - btnRemove.Height - 18);
             lblLauncher.Location = new Point(w - 130, pageSettings.Height - 30);
-            pageSettings.Controls.AddRange(new Control[] { lnkBack1, lblSetTitle, lblVersions, chkConsole, chkJarvis, chkLogFile, row, lblGamePath, btnRemove, lblLauncher });
+            pageSettings.Controls.AddRange(new Control[] { lblVersions, chkConsole, chkJarvis, chkLogFile, row, lblGamePath, btnRemove, lblLauncher });
         }
 
         private void BuildReadmePage()
         {
-            readme.Bounds = new Rectangle(14, 76, pageReadme.Width - 28, pageReadme.Height - 90);
-            readme.BackColor = Theme.Back;
-            pageReadme.Controls.AddRange(new Control[] { lnkBack2, lblReadTitle, readme });
+            readme.Bounds = new Rectangle(0, 0, pageReadme.Width, pageReadme.Height);
+            pageReadme.Controls.Add(readme);
         }
 
         private void ShowPage(Panel p)
@@ -158,15 +151,31 @@ namespace LethalFlowLauncher
             btnGear.Active = p != null;
             btnGear.Invalidate();
             if (p == pageSettings) UpdateSettingsTexts();
+            UpdateHeader();
+        }
+
+        private void GoBack()
+        {
+            if (pageReadme.Visible) ShowPage(pageSettings);
+            else if (pageSettings.Visible) ShowPage(null);
+        }
+
+        /// <summary>Oben links: „LETHALFLOW“ auf der Startseite, sonst der Seitenname mit Zurück-Pfeil daneben.</summary>
+        private void UpdateHeader()
+        {
+            bool sub = pageSettings.Visible || pageReadme.Visible;
+            lblTitle.Text = pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
+            lblTitle.Cursor = sub ? Cursors.Hand : Cursors.Default;
+            lblSub.Visible = !sub;
+            lblBack.Visible = sub;
+            lblBack.ForeColor = Theme.OrangeDim;
+            lblBack.Location = new Point(lblTitle.Right + 6, lblTitle.Top);
         }
 
         private void ApplyTexts()
         {
             stage.SetTexts(L.S("SPIELEN", "PLAY"), L.S("STOPPEN", "STOP"));
             btnLang.Text = L.En ? "EN" : "DE";
-            lnkBack1.Text = lnkBack2.Text = L.S("‹  Zurück", "‹  Back");
-            lblSetTitle.Text = L.S("EINSTELLUNGEN", "SETTINGS");
-            lblReadTitle.Text = L.S("WAS IST NEU", "WHAT'S NEW");
             chkConsole.Text = L.S("Konsolenfenster", "Console window");
             chkJarvis.Text = L.S("Jarvis-Sprachdateien laden", "Download Jarvis voice files");
             chkLogFile.Text = L.S("Log-Datei", "Log file");
@@ -176,6 +185,7 @@ namespace LethalFlowLauncher
             btnRemove.Text = L.S("Mods entfernen", "Remove mods");
             lblLauncher.Text = "Launcher " + Program.Version;
             UpdateSettingsTexts();
+            UpdateHeader();
         }
 
         private void UpdateSettingsTexts()

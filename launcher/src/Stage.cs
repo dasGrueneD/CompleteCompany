@@ -30,7 +30,7 @@ namespace LethalFlowLauncher
         private PlayState play = PlayState.Disabled;
         private string versionText = "", playText = "SPIELEN", stopText = "STOPPEN";
         private bool versionEnabled = true, refreshEnabled = true, refreshBusy;
-        private const int ZoneW = 76, Strip = 96;
+        private const int ZoneW = 76, Strip = 96, Edge = 24;
 
         public Stage()
         {
@@ -49,8 +49,8 @@ namespace LethalFlowLauncher
         public bool RefreshBusy { get => refreshBusy; set { refreshBusy = value; UpdateTimer(); Invalidate(); } }
         public void SetTexts(string playT, string stopT) { playText = playT; stopText = stopT; Invalidate(); }
 
-        public Rectangle VersionRect => new Rectangle(Width - 18 - 44 - 10 - 210, Height - 30 - 44, 210, 44);
-        private Rectangle RefreshRect => new Rectangle(Width - 18 - 44, Height - 30 - 44, 44, 44);
+        public Rectangle VersionRect => new Rectangle(Width - Edge - 230, Height - 30 - 44, 230, 44);
+        private Rectangle RefreshRect => new Rectangle(Edge, Height - 30 - 44, 44, 44);   // links, gleicher Randabstand wie Versionen rechts
         private Rectangle PlayRect => new Rectangle(Width / 2 - 120, Height - 30 - 54, 240, 54);
         private Rectangle LeftZone => new Rectangle(0, 0, ZoneW, Height - Strip);
         private Rectangle RightZone => new Rectangle(Width - ZoneW, 0, ZoneW, Height - Strip);
