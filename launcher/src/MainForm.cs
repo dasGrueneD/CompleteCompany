@@ -1,4 +1,5 @@
-// Hauptfenster im Lethal-Company-Stil (dunkel, orange Schrift wie im Spielmenü), Deutsch/Englisch.
+// Hauptfenster im Lethal-Company-Stil: schwarze Titelleiste, Bilder (16:9) mit SPIELEN/STOPPEN, Versionen und
+// Aktualisieren darüber, orange Leiste unten (Update- und Startfortschritt), Zahnrad = Einstellungen.
 
 using System;
 using System.Collections.Generic;
@@ -6,116 +7,58 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace LethalFlowLauncher
 {
-    internal static class Theme
+    internal sealed class MainForm : DarkForm
     {
-        public static readonly Color Back = Color.FromArgb(12, 11, 10);
-        public static readonly Color Panel = Color.FromArgb(24, 21, 18);
-        public static readonly Color Orange = Color.FromArgb(255, 106, 19);
-        public static readonly Color OrangeDim = Color.FromArgb(150, 66, 18);
-        public static readonly Color Text = Color.FromArgb(232, 226, 214);
-        public static readonly Color Dim = Color.FromArgb(140, 133, 120);
-        public static readonly Color Red = Color.FromArgb(224, 64, 47);
-        public static readonly Color Green = Color.FromArgb(120, 200, 90);
+        private const string ReadmeUrl = "https://raw.githubusercontent.com/dasGrueneD/CompleteCompany/main/README.md";
+        private static string ReadmeCache => Path.Combine(Paths.Root, "readme.md");
 
-        public static Font Mono(float size, FontStyle st = FontStyle.Regular) => new Font("Consolas", size, st);
-        public static Font Ui(float size, FontStyle st = FontStyle.Regular) => new Font("Segoe UI", size, st);
-
-        public static Button Btn(string text, int width, bool primary = false)
-        {
-            var b = new Button
-            {
-                Text = text, Width = width, Height = primary ? 44 : 34, FlatStyle = FlatStyle.Flat, Cursor = Cursors.Hand,
-                BackColor = primary ? Orange : Panel, ForeColor = primary ? Back : Orange,
-                Font = primary ? Mono(13f, FontStyle.Bold) : Ui(9f), Margin = new Padding(6, 4, 0, 4), UseVisualStyleBackColor = false
-            };
-            b.FlatAppearance.BorderColor = Orange;
-            b.FlatAppearance.BorderSize = 1;
-            b.FlatAppearance.MouseOverBackColor = primary ? Color.FromArgb(255, 140, 60) : Color.FromArgb(52, 34, 20);
-            b.FlatAppearance.MouseDownBackColor = OrangeDim;
-            b.EnabledChanged += (s, e) =>
-            {
-                b.BackColor = primary ? (b.Enabled ? Orange : OrangeDim) : Panel;
-                b.ForeColor = primary ? Back : (b.Enabled ? Orange : Dim);
-            };
-            return b;
-        }
-
-        public static CheckBox Check(string text) => new CheckBox
-        {
-            Text = text, AutoSize = true, ForeColor = Text, FlatStyle = FlatStyle.Flat, Font = Ui(9f), Margin = new Padding(0, 2, 18, 2)
-        };
-    }
-
-    /// <summary>Orangefarbener Fortschrittsbalken (der Windows-Balken lässt sich nicht färben). Value -1 = Lauflicht.</summary>
-    internal sealed class OrangeBar : Control
-    {
-        private double value;
-        private int marquee;
-        private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer { Interval = 30 };
-
-        public OrangeBar()
-        {
-            DoubleBuffered = true;
-            Height = 10;
-            timer.Tick += (s, e) => { marquee = (marquee + 6) % Math.Max(1, Width + 120); Invalidate(); };
-        }
-
-        public double Value
-        {
-            get => value;
-            set { this.value = value; timer.Enabled = value < 0; Invalidate(); }
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            e.Graphics.Clear(Theme.Panel);
-            using (var b = new SolidBrush(Theme.Orange))
-            {
-                if (value < 0) e.Graphics.FillRectangle(b, marquee - 120, 0, 120, Height);
-                else e.Graphics.FillRectangle(b, 0, 0, (int)(Width * Math.Min(1, value)), Height);
-            }
-            using (var p = new Pen(Theme.OrangeDim)) e.Graphics.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
-        }
-
-        protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
-    }
-
-    public sealed class MainForm : Form
-    {
         private readonly LauncherSettings settings = LauncherSettings.Load();
         private string gamePath;
         private string latestVersion;
         private CancellationTokenSource cts;
-        private bool busy;
+        private bool busy, canPlay, checkAfterGame;
+        private List<GhRelease> releaseCache;
+        private DateTime releaseCacheAt;
 
-        private readonly Label lblTitle = new Label { Text = "LETHALFLOW", AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Mono(26f, FontStyle.Bold) };
+        // Kopf
+        private readonly Label lblTitle = new Label { Text = "LETHALFLOW", AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Mono(24f, FontStyle.Bold), Location = new Point(18, 44) };
         private readonly Label lblSub = new Label { Text = "LAUNCHER", AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Mono(10f) };
-        private readonly Label lblVersion = new Label { AutoSize = true, ForeColor = Theme.Text, Font = Theme.Mono(11f, FontStyle.Bold) };
-        private readonly Label lblGame = new Label { AutoSize = false, Height = 18, Dock = DockStyle.Top, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f) };
-        private readonly Label lblStatus = new Label { AutoSize = false, Height = 24, Dock = DockStyle.Top, ForeColor = Theme.Text, Font = Theme.Ui(10f) };
-        private readonly OrangeBar bar = new OrangeBar { Dock = DockStyle.Top };
-        private readonly Label lblNotes = new Label { AutoSize = false, Height = 26, Dock = DockStyle.Top, ForeColor = Theme.Orange, Font = Theme.Mono(10f, FontStyle.Bold), Padding = new Padding(0, 8, 0, 0) };
-        private readonly TextBox txtNotes = new TextBox
-        {
-            Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BorderStyle = BorderStyle.None,
-            BackColor = Theme.Panel, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
-        };
-        private readonly CheckBox chkJarvis = Theme.Check("");
-        private readonly CheckBox chkLogFile = Theme.Check("");
-        private readonly CheckBox chkLogConsole = Theme.Check("");
-        private readonly Button btnPlay = Theme.Btn("", 170, primary: true);
-        private readonly Button btnCheck = Theme.Btn("", 120);
-        private readonly Button btnVersion = Theme.Btn("", 100);
-        private readonly Button btnLogs = Theme.Btn("", 130);
-        private readonly Button btnGame = Theme.Btn("", 110);
-        private readonly Button btnRemove = Theme.Btn("", 120);
-        private readonly Button btnLang = Theme.Btn("DE | EN", 70);
+        private readonly IconButton btnGear = new IconButton(IconButton.Kind.Gear) { Size = new Size(36, 32) };
+        private readonly IconButton btnLang = new IconButton(IconButton.Kind.Text) { Size = new Size(50, 32) };
+
+        // Seiten
+        private readonly Stage stage = new Stage();
+        private readonly Panel pageSettings = new Panel { BackColor = Theme.Panel, Visible = false };
+        private readonly Panel pageReadme = new Panel { BackColor = Theme.Panel, Visible = false };
+
+        // Unten
+        private readonly Label lblStatus = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Ui(10f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
+        private readonly OrangeBar bar = new OrangeBar();
+
+        // Einstellungen
+        private readonly Label lnkBack1 = BackLink(), lnkBack2 = BackLink();
+        private readonly Label lblSetTitle = PageTitle(), lblReadTitle = PageTitle();
+        private readonly Label lblVersions = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Mono(12f, FontStyle.Bold), Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0), BackColor = Theme.Back };
+        private readonly DarkCheck chkConsole = new DarkCheck(), chkJarvis = new DarkCheck(), chkLogFile = new DarkCheck();
+        private readonly Button btnLogs = Theme.Btn("", 170), btnGameOpen = Theme.Btn("", 170), btnGameChange = Theme.Btn("", 170);
+        private readonly Button btnRemove = Theme.Btn("", 200, danger: true);
+        private readonly Label lblGamePath = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f), AutoEllipsis = true };
+        private readonly Label lblLauncher = new Label { AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f) };
+        private readonly TextView readme = new TextView();
+
+        // Spielstart beobachten
+        private enum GameState { Idle, Starting, Running }
+        private GameState game = GameState.Idle;
+        private readonly System.Windows.Forms.Timer watch = new System.Windows.Forms.Timer { Interval = 250 };
+        private DateTime launchAt, phaseAt;
+        private int phase, watchTicks;
 
         public MainForm()
         {
@@ -123,100 +66,176 @@ namespace LethalFlowLauncher
             else if (settings.lang == "en") L.En = true;
 
             Text = "LethalFlow Launcher " + Program.Version;
-            ClientSize = new Size(780, 520);
-            MinimumSize = new Size(780, 480);
+            ClientSize = new Size(962, 682);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Theme.Back;
-            ForeColor = Theme.Text;
-            Font = Theme.Ui(9f);
-            Padding = new Padding(18, 12, 18, 12);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
-            var header = new Panel { Dock = DockStyle.Top, Height = 78 };
-            lblTitle.Location = new Point(0, 0);
-            lblSub.Location = new Point(4, 44);
-            header.Controls.AddRange(new Control[] { lblTitle, lblSub, lblVersion, btnLang });
-            header.Resize += (s, e) => LayoutHeader(header);
-            lblVersion.TextChanged += (s, e) => LayoutHeader(header);
+            var stageRect = new Rectangle(21, 100, 920, 518);   // 16:9
+            lblSub.Location = new Point(lblTitle.Left + 4, 82);
+            btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
+            btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
+            stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = stageRect;
+            lblStatus.Bounds = new Rectangle(21, 626, 920, 26);
+            bar.Bounds = new Rectangle(21, 658, 920, 8);
+            Controls.AddRange(new Control[] { lblTitle, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, lblStatus, bar });
 
-            var notesPanel = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Padding = new Padding(10) };
-            notesPanel.Controls.Add(txtNotes);
-
-            var options = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 34, Padding = new Padding(0, 8, 0, 0) };
-            options.Controls.AddRange(new Control[] { chkJarvis, chkLogFile, chkLogConsole });
-            var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, WrapContents = false, Padding = new Padding(0, 6, 0, 0) };
-            buttons.Controls.AddRange(new Control[] { btnPlay, btnCheck, btnVersion, btnLogs, btnGame, btnRemove });
-
-            Controls.Add(notesPanel);
-            Controls.Add(lblNotes);
-            Controls.Add(new Panel { Dock = DockStyle.Top, Height = 6 });
-            Controls.Add(bar);
-            Controls.Add(lblStatus);
-            Controls.Add(lblGame);
-            Controls.Add(header);
-            Controls.Add(options);
-            Controls.Add(buttons);
+            BuildSettingsPage();
+            BuildReadmePage();
 
             chkJarvis.Checked = settings.jarvis;
             chkLogFile.Checked = settings.logFile;
-            chkLogConsole.Checked = settings.logConsole;
-            btnPlay.Enabled = false;
+            chkConsole.Checked = settings.logConsole;
             ApplyTexts();
 
             chkJarvis.CheckedChanged += async (s, e) => { settings.jarvis = chkJarvis.Checked; settings.Save(); await CheckAsync(); };
             chkLogFile.CheckedChanged += (s, e) => { settings.logFile = chkLogFile.Checked; settings.Save(); };
-            chkLogConsole.CheckedChanged += (s, e) => { settings.logConsole = chkLogConsole.Checked; settings.Save(); };
-            btnCheck.Click += async (s, e) => await CheckAsync();
-            btnPlay.Click += (s, e) => Play();
-            btnLogs.Click += (s, e) => OpenLogFolder();
-            btnVersion.Click += async (s, e) => await ChooseVersionAsync();
-            btnGame.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
+            chkConsole.CheckedChanged += (s, e) => { settings.logConsole = chkConsole.Checked; settings.Save(); };
+            stage.PlayClicked += (s, e) => OnPlayButton();
+            stage.RefreshClicked += async (s, e) => await CheckAsync();
+            stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();
+            btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible ? null : pageSettings);
+            btnLang.Click += (s, e) => ShowLangMenu();
+            lnkBack1.Click += (s, e) => ShowPage(null);
+            lnkBack2.Click += (s, e) => ShowPage(pageSettings);
+            lblVersions.Click += async (s, e) => { ShowPage(pageReadme); await LoadReadmeAsync(); };
+            lblVersions.MouseEnter += (s, e) => { lblVersions.ForeColor = Theme.OrangeHot; lblVersions.BackColor = Theme.Hover; };
+            lblVersions.MouseLeave += (s, e) => { lblVersions.ForeColor = Theme.Text; lblVersions.BackColor = Theme.Back; };
+            btnLogs.Click += (s, e) => OpenFolder(Paths.Root);
+            btnGameOpen.Click += (s, e) => { if (gamePath != null) OpenFolder(gamePath); };
+            btnGameChange.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
             btnRemove.Click += (s, e) => RemoveMods();
-            btnLang.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); ApplyTexts(); };
-            Shown += async (s, e) => await StartupAsync();
-            FormClosing += (s, e) => cts?.Cancel();
+            watch.Tick += (s, e) => WatchTick();
+
+            Shown += async (s, e) =>
+            {
+                stage.SetSlides(ImageCache.Cached());
+                WarnIfProtectedFolder();
+                if (GameFiles.GameRunning()) { game = GameState.Running; bar.Value = 1; watch.Start(); }
+                UpdatePlay();
+                await StartupAsync();
+            };
         }
 
-        private void LayoutHeader(Panel header)
+        // ---------- Aufbau ----------
+
+        private static Label BackLink()
         {
-            btnLang.Location = new Point(header.Width - btnLang.Width, 2);
-            lblVersion.Location = new Point(header.Width - lblVersion.Width, 48);
+            var l = new Label { AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Ui(10f), Cursor = Cursors.Hand, Location = new Point(14, 12) };
+            l.MouseEnter += (s, e) => l.ForeColor = Theme.OrangeHot;
+            l.MouseLeave += (s, e) => l.ForeColor = Theme.Orange;
+            return l;
+        }
+
+        private static Label PageTitle() => new Label { AutoSize = true, ForeColor = Theme.Orange, Font = Theme.Mono(13f, FontStyle.Bold), Location = new Point(14, 40) };
+
+        private void BuildSettingsPage()
+        {
+            int w = pageSettings.Width;
+            lblVersions.Bounds = new Rectangle(14, 78, w - 28, 44);
+            chkConsole.Bounds = new Rectangle(16, 140, 420, 30);
+            chkJarvis.Bounds = new Rectangle(16, 174, 420, 30);
+            chkLogFile.Bounds = new Rectangle(16, 208, 420, 30);
+            var row = new FlowLayoutPanel { Bounds = new Rectangle(14, 262, w - 28, 44), FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Panel };
+            row.Controls.AddRange(new Control[] { btnLogs, btnGameOpen, btnGameChange });
+            lblGamePath.Bounds = new Rectangle(16, 310, w - 32, 20);
+            btnRemove.Location = new Point(14, pageSettings.Height - btnRemove.Height - 16);
+            lblLauncher.Location = new Point(w - 130, pageSettings.Height - 30);
+            pageSettings.Controls.AddRange(new Control[] { lnkBack1, lblSetTitle, lblVersions, chkConsole, chkJarvis, chkLogFile, row, lblGamePath, btnRemove, lblLauncher });
+        }
+
+        private void BuildReadmePage()
+        {
+            readme.Bounds = new Rectangle(14, 76, pageReadme.Width - 28, pageReadme.Height - 90);
+            readme.BackColor = Theme.Back;
+            pageReadme.Controls.AddRange(new Control[] { lnkBack2, lblReadTitle, readme });
+        }
+
+        private void ShowPage(Panel p)
+        {
+            pageSettings.Visible = p == pageSettings;
+            pageReadme.Visible = p == pageReadme;
+            stage.Visible = p == null;
+            btnGear.Active = p != null;
+            btnGear.Invalidate();
+            if (p == pageSettings) UpdateSettingsTexts();
         }
 
         private void ApplyTexts()
         {
-            btnPlay.Text = L.S("SPIELEN", "PLAY");
-            btnCheck.Text = L.S("Erneut prüfen", "Check again");
-            btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
-            btnVersion.Text = L.S("Version ...", "Version ...");
-            btnGame.Text = L.S("Spielordner ...", "Game folder ...");
-            btnRemove.Text = L.S("Mods entfernen", "Remove mods");
+            stage.SetTexts(L.S("SPIELEN", "PLAY"), L.S("STOPPEN", "STOP"));
+            btnLang.Text = L.En ? "EN" : "DE";
+            lnkBack1.Text = lnkBack2.Text = L.S("‹  Zurück", "‹  Back");
+            lblSetTitle.Text = L.S("EINSTELLUNGEN", "SETTINGS");
+            lblReadTitle.Text = L.S("WAS IST NEU", "WHAT'S NEW");
+            chkConsole.Text = L.S("Konsolenfenster", "Console window");
             chkJarvis.Text = L.S("Jarvis-Sprachdateien laden", "Download Jarvis voice files");
             chkLogFile.Text = L.S("Log-Datei", "Log file");
-            chkLogConsole.Text = L.S("Konsolenfenster", "Console window");
-            lblNotes.Text = L.S("WAS IST NEU", "WHAT'S NEW");
-            if (gamePath != null) lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
-            ShowVersions(Updater.LoadInstalled().version, latestVersion);
+            btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
+            btnGameOpen.Text = L.S("Spiel-Ordner öffnen", "Open game folder");
+            btnGameChange.Text = L.S("Spiel-Ordner ändern ...", "Change game folder ...");
+            btnRemove.Text = L.S("Mods entfernen", "Remove mods");
+            lblLauncher.Text = "Launcher " + Program.Version;
+            UpdateSettingsTexts();
         }
+
+        private void UpdateSettingsTexts()
+        {
+            lblGamePath.Text = gamePath != null ? L.S("Spiel-Ordner: ", "Game folder: ") + gamePath : L.S("Spiel-Ordner nicht gefunden.", "Game folder not found.");
+            UpdateVersionTexts();
+        }
+
+        private bool Pinned => !string.IsNullOrWhiteSpace(settings.pinnedTag);
+
+        private void UpdateVersionTexts()
+        {
+            string installed = Updater.LoadInstalled().version;
+            lblVersions.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  " +
+                               (Pinned ? $"{L.S("Festgehalten", "Pinned")}: {latestVersion ?? settings.pinnedTag}" : $"{L.S("Neueste", "Latest")}: {latestVersion ?? "?"}") +
+                               "      " + L.S("Was ist neu  ›", "What's new  ›");
+            string v = latestVersion ?? installed ?? "?";
+            stage.VersionText = Pinned ? $"Version {v}  ·  {L.S("fest", "pinned")}" : $"Version {v}  ·  {L.S("neueste", "latest")}";
+        }
+
+        // ---------- Start ----------
 
         private async Task StartupAsync()
         {
             if (!ResolveGameFolder())
             {
-                SetStatus(L.S("Spielordner nicht gefunden. Bitte über „Spielordner ...“ auswählen.", "Game folder not found. Please choose it with \"Game folder ...\"."), Theme.Red);
+                SetStatus(L.S("Spiel-Ordner nicht gefunden. Bitte im Zahnrad unter „Spiel-Ordner ändern ...“ auswählen.", "Game folder not found. Please choose it in the settings (gear) with \"Change game folder ...\"."), Theme.Red);
                 return;
             }
             await CheckAsync();
         }
 
-        // ---------- Spielordner ----------
+        /// <summary>In geschützten Ordnern (z. B. C:\Programme) kann sich der Launcher nicht selbst aktualisieren.</summary>
+        private void WarnIfProtectedFolder()
+        {
+            string dir = Path.GetDirectoryName(Application.ExecutablePath);
+            try
+            {
+                string probe = Path.Combine(dir, ".lethalflow-schreibtest");
+                File.WriteAllText(probe, "");
+                File.Delete(probe);
+            }
+            catch
+            {
+                Log.Warn("Launcher liegt in einem schreibgeschützten Ordner: " + dir);
+                ChoiceDialog.Show(this,
+                    L.S($"Der Launcher liegt in einem geschützten Ordner:\n{dir}\n\nDort kann er sich nicht selbst aktualisieren. Bitte die Datei LethalFlowLauncher.exe zum Beispiel auf den Desktop oder in den Ordner Downloads verschieben und von dort starten.",
+                        $"The launcher is in a protected folder:\n{dir}\n\nIt cannot update itself there. Please move LethalFlowLauncher.exe to e.g. your Desktop or Downloads folder and start it from there."),
+                    "OK", null);
+            }
+        }
+
+        // ---------- Spiel-Ordner ----------
 
         private bool ResolveGameFolder()
         {
             if (SteamLocator.IsGameDir(settings.gamePath)) gamePath = settings.gamePath;
             else gamePath = SteamLocator.FindGame();
             if (gamePath == null && !AskGameFolder()) return false;
-            lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
+            UpdateSettingsTexts();
             if (GameFiles.HasManualBepInEx(gamePath))
                 Log.Warn("Im Spielordner liegt ein eigenes BepInEx. Über Steam gestartet lädt das Spiel dann trotzdem Mods.");
             return true;
@@ -236,7 +255,7 @@ namespace LethalFlowLauncher
                     {
                         gamePath = settings.gamePath = dlg.SelectedPath;
                         settings.Save();
-                        lblGame.Text = L.S("Spielordner: ", "Game folder: ") + gamePath;
+                        UpdateSettingsTexts();
                         Log.Info("Spielordner von Hand gewählt: " + gamePath);
                         return true;
                     }
@@ -251,24 +270,25 @@ namespace LethalFlowLauncher
         private async Task CheckAsync()
         {
             if (busy || gamePath == null) return;
+            if (game != GameState.Idle || GameFiles.GameRunning())
+            {
+                checkAfterGame = true;
+                SetStatus(L.S("Lethal Company läuft. Updates werden geprüft, sobald das Spiel beendet ist.", "Lethal Company is running. Updates are checked once the game is closed."));
+                return;
+            }
             busy = true;
+            canPlay = false;
             SetButtons(false);
             cts = new CancellationTokenSource();
             var updater = new Updater(settings, gamePath);
             try
             {
-                if (GameFiles.GameRunning())
-                {
-                    SetStatus(L.S("Lethal Company läuft noch. Bitte das Spiel schließen und „Erneut prüfen“ klicken.", "Lethal Company is still running. Please close the game and click \"Check again\"."), Theme.Red);
-                    return;
-                }
                 SetStatus(L.S("Prüfe auf Updates ...", "Checking for updates ..."));
                 bar.Value = -1;
                 var manifest = await updater.FetchManifestAsync(cts.Token);
                 latestVersion = manifest.version;
                 bar.Value = 0;
-                ShowVersions(Updater.LoadInstalled().version, manifest.version);
-                txtNotes.Text = (manifest.notes ?? "").Replace("\r", "").Replace("\n", Environment.NewLine);
+                UpdateVersionTexts();
 
                 bool tooOld = !string.IsNullOrEmpty(manifest.minLauncher) && VersionUtil.Compare(Program.Version, manifest.minLauncher) < 0;
                 if (SelfUpdate.IsNewer(manifest.launcher))
@@ -291,21 +311,18 @@ namespace LethalFlowLauncher
                 if (!plan.UpToDate)
                 {
                     Log.Info($"Update: {plan.Install.Count} Paket(e) laden ({plan.DownloadBytes / 1048576.0:0.0} MB), {plan.Remove.Count} entfernen.");
-                    var progress = new Progress<Progress>(p =>
-                    {
-                        SetStatus(p.Text);
-                        bar.Value = p.Fraction;
-                    });
+                    var progress = new Progress<Progress>(p => { SetStatus(p.Text); bar.Value = p.Fraction; });
                     await updater.ApplyAsync(plan, progress, cts.Token);
                 }
-                ShowVersions(Updater.LoadInstalled().version, manifest.version);
-                bar.Value = 1;
+                UpdateVersionTexts();
+                bar.Value = 0;
                 if (Pinned)
-                    SetStatus(L.S($"Ältere Version {manifest.version} festgehalten. Updates kommen erst wieder mit „Version ...“ → „Neueste“.",
-                                  $"Older version {manifest.version} is pinned. Updates resume with \"Version ...\" → \"Latest\"."), Theme.Orange);
+                    SetStatus(L.S($"Ältere Version {manifest.version} festgehalten. Neue Updates kommen erst wieder mit „Version“ → „Neueste“.",
+                                  $"Older version {manifest.version} is pinned. New updates resume with \"Version\" → \"Latest\"."), Theme.Orange);
                 else
                     SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
-                btnPlay.Enabled = true;
+                canPlay = true;
+                _ = SyncImagesAsync(manifest);
             }
             catch (OperationCanceledException) { SetStatus(L.S("Abgebrochen.", "Cancelled.")); }
             catch (OfflineException ex)
@@ -331,19 +348,29 @@ namespace LethalFlowLauncher
             }
         }
 
+        private async Task SyncImagesAsync(ReleaseManifest m)
+        {
+            try
+            {
+                var files = await ImageCache.SyncAsync(m.images, Updater.Http, CancellationToken.None);
+                if (!IsDisposed) BeginInvoke(new Action(() => stage.SetSlides(files)));
+            }
+            catch (Exception ex) { Log.Warn("Bilder: " + ex.Message); }
+        }
+
         /// <summary>Fehlerdialog mit „Erneut versuchen“ und „Mit vorhandenem Stand spielen“ (offline spielen ist erlaubt).</summary>
         private void OfferOffline(string message)
         {
-            bool canPlay = CanPlayOffline();
-            SetStatus(canPlay ? L.S("Update nicht möglich. Du kannst mit dem vorhandenen Stand spielen.", "Update not possible. You can play with the installed version.")
+            bool offline = CanPlayOffline();
+            SetStatus(offline ? L.S("Update nicht möglich. Du kannst mit dem vorhandenen Stand spielen.", "Update not possible. You can play with the installed version.")
                               : L.S("Update nicht möglich, noch nichts installiert.", "Update not possible, nothing installed yet."), Theme.Red);
             var choice = ChoiceDialog.Show(this,
-                message + (canPlay ? "" : "\n\n" + L.S("Es ist noch kein Stand installiert, darum geht Spielen erst nach einem erfolgreichen Update.",
+                message + (offline ? "" : "\n\n" + L.S("Es ist noch kein Stand installiert, darum geht Spielen erst nach einem erfolgreichen Update.",
                                                        "Nothing is installed yet, so you can only play after a successful update.")),
-                L.S("Erneut versuchen", "Try again"), canPlay ? L.S("Mit vorhandenem Stand spielen", "Play with installed version") : null);
+                L.S("Erneut versuchen", "Try again"), offline ? L.S("Mit vorhandenem Stand spielen", "Play with installed version") : null);
+            canPlay = offline;
             if (choice == 1) BeginInvoke(new Action(async () => await CheckAsync()));
-            else if (choice == 2) { btnPlay.Enabled = true; Play(); }
-            else btnPlay.Enabled = canPlay;
+            else if (choice == 2) BeginInvoke(new Action(Play));
         }
 
         private bool CanPlayOffline()
@@ -352,23 +379,221 @@ namespace LethalFlowLauncher
             return inst.packages.Count > 0 && File.Exists(Paths.Preloader) && gamePath != null && File.Exists(Path.Combine(gamePath, "winhttp.dll"));
         }
 
-        // ---------- Spielen ----------
+        // ---------- Versionen ----------
+
+        private async Task ShowVersionMenuAsync()
+        {
+            if (busy) return;
+            if (releaseCache == null || DateTime.UtcNow - releaseCacheAt > TimeSpan.FromMinutes(5))
+            {
+                stage.VersionEnabled = false;
+                SetStatus(L.S("Lade Versionen ...", "Loading versions ..."));
+                try
+                {
+                    releaseCache = (await Updater.ListReleasesAsync(CancellationToken.None)).Where(r => r.IsActive).ToList();
+                    releaseCacheAt = DateTime.UtcNow;
+                    SetStatus("");
+                }
+                catch (Exception ex)
+                {
+                    Log.Warn("Versionsliste: " + ex.Message);
+                    SetStatus(ex is OfflineException ? L.S("Keine Verbindung zum Internet.", "No internet connection.") : L.S("Versionsliste nicht abrufbar: ", "Cannot load the version list: ") + ex.Message, Theme.Red);
+                    return;
+                }
+                finally { UpdatePlay(); }
+            }
+
+            var menu = DarkMenu.Create();
+            var newest = new ToolStripMenuItem(L.S("Neueste (automatisch)", "Latest (automatic)")) { Checked = !Pinned };
+            newest.Click += async (s, e) => await PinAsync(null);
+            menu.Items.Add(newest);
+            if (releaseCache.Count > 0) menu.Items.Add(new ToolStripSeparator());
+            foreach (var r in releaseCache)
+            {
+                string tag = r.tag_name;
+                var item = new ToolStripMenuItem($"{r.CleanName}   ·   {r.When:dd.MM.yyyy}") { Checked = Pinned && tag == settings.pinnedTag };
+                item.Click += async (s, e) => await PinAsync(tag);
+                menu.Items.Add(item);
+            }
+            if (Pinned && !releaseCache.Any(r => r.tag_name == settings.pinnedTag))
+                menu.Items.Add(new ToolStripMenuItem(settings.pinnedTag + L.S("  (nicht mehr in der Liste)", "  (no longer listed)")) { Checked = true, Enabled = false });
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(new ToolStripMenuItem(L.S("In einer Lobby brauchen alle dieselbe Version.", "Everyone in a lobby needs the same version.")) { Enabled = false });
+            var vr = stage.VersionRect;
+            menu.Show(stage, new Point(vr.Right, vr.Top - 4), ToolStripDropDownDirection.AboveLeft);
+        }
+
+        private async Task PinAsync(string tag)
+        {
+            if (string.Equals(tag, settings.pinnedTag, StringComparison.Ordinal)) return;
+            settings.pinnedTag = tag;
+            settings.Save();
+            Log.Info(tag == null ? "Version: wieder immer die neueste." : "Version festgehalten: " + tag);
+            latestVersion = null;
+            UpdateVersionTexts();
+            await CheckAsync();
+        }
+
+        private void ShowLangMenu()
+        {
+            var menu = DarkMenu.Create();
+            menu.ShowImageMargin = false;
+            var other = new ToolStripMenuItem(L.En ? "DE   Deutsch" : "EN   English");
+            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); ApplyTexts(); };
+            menu.Items.Add(other);
+            menu.Show(btnLang, new Point(0, btnLang.Height + 2));
+        }
+
+        // ---------- Spielen / Stoppen ----------
+
+        private void OnPlayButton()
+        {
+            if (game == GameState.Idle) Play();
+            else StopGame();
+        }
 
         private void Play()
         {
             try
             {
-                if (GameFiles.GameRunning()) { MessageBox.Show(this, L.S("Lethal Company läuft schon.", "Lethal Company is already running."), Text); return; }
+                if (GameFiles.GameRunning()) { game = GameState.Running; watch.Start(); UpdatePlay(); return; }
                 GameFiles.Launch(gamePath, settings);
-                SetStatus(L.S("Spiel wird über Steam gestartet ...", "Starting the game through Steam ..."), Theme.Green);
-                var t = new System.Windows.Forms.Timer { Interval = 15000 };
-                t.Tick += (s, e) => { t.Dispose(); if (!busy) SetStatus(L.S("Bereit. Der Launcher kann offen bleiben oder geschlossen werden.", "Ready. You can keep the launcher open or close it.")); };
-                t.Start();
+                game = GameState.Starting;
+                phase = 0;
+                launchAt = phaseAt = DateTime.UtcNow;
+                bar.Value = 0.02;
+                SetStatus(L.S("Spiel wird über Steam gestartet ...", "Starting the game through Steam ..."));
+                watch.Start();
+                UpdatePlay();
             }
             catch (Exception ex)
             {
                 Log.Error("Spielstart fehlgeschlagen", ex);
                 MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void StopGame()
+        {
+            var choice = ChoiceDialog.Show(this,
+                L.S("Lethal Company beenden?\n\nNicht gespeicherter Fortschritt der laufenden Runde geht dabei verloren.",
+                    "Close Lethal Company?\n\nUnsaved progress of the current round will be lost."),
+                L.S("Spiel beenden", "Close game"), L.S("Weiterspielen", "Keep playing"));
+            if (choice != 1) return;
+            SetStatus(L.S("Spiel wird beendet ...", "Closing the game ..."));
+            Log.Info("Spiel wird über den Launcher beendet.");
+            Task.Run(() =>
+            {
+                foreach (var p in Process.GetProcessesByName("Lethal Company"))
+                    using (p)
+                    {
+                        try
+                        {
+                            p.CloseMainWindow();
+                            if (!p.WaitForExit(5000)) p.Kill();
+                        }
+                        catch (Exception ex) { Log.Warn("Beenden: " + ex.Message); }
+                    }
+            });
+        }
+
+        /// <summary>Fortschritt beim Start: Steam → Spielprozess → Fenster → BepInEx fertig. Die Leiste kriecht in jeder Stufe weiter, damit man sieht, dass etwas passiert.</summary>
+        private void WatchTick()
+        {
+            watchTicks++;
+            if (game == GameState.Running && watchTicks % 8 != 0) return;   // im Spiel nur alle 2 s nachsehen
+
+            bool running; IntPtr window = IntPtr.Zero;
+            var procs = Process.GetProcessesByName("Lethal Company");
+            running = procs.Length > 0;
+            try { if (running) window = procs[0].MainWindowHandle; } catch { }
+            foreach (var p in procs) p.Dispose();
+            var now = DateTime.UtcNow;
+
+            if (game == GameState.Starting)
+            {
+                if (phase == 0 && running) { phase = 1; phaseAt = now; SetStatus(L.S("Spiel startet ...", "Game is starting ...")); }
+                if (phase == 1 && window != IntPtr.Zero) { phase = 2; phaseAt = now; SetStatus(L.S("Mods werden geladen ...", "Loading mods ...")); }
+                if (phase == 0 && now - launchAt > TimeSpan.FromSeconds(90))
+                {
+                    GameEnded(L.S("Das Spiel ist nicht gestartet. Läuft Steam und bist du angemeldet?", "The game did not start. Is Steam running and are you logged in?"), Theme.Red);
+                    return;
+                }
+                if (phase >= 1 && !running && now - phaseAt > TimeSpan.FromSeconds(3))
+                {
+                    GameEnded(L.S("Das Spiel wurde beim Start beendet. Details im Log-Ordner.", "The game closed while starting. Details are in the log folder."), Theme.Red);
+                    return;
+                }
+                double dt = (now - phaseAt).TotalSeconds;
+                bool done = phase == 2 && (ChainloaderDone() || (!settings.logFile && dt > 25) || dt > 90);
+                if (done)
+                {
+                    game = GameState.Running;
+                    bar.Value = 1;
+                    SetStatus(L.S("Spiel läuft. Viel Spaß!", "Game is running. Have fun!"), Theme.Green);
+                    UpdatePlay();
+                    return;
+                }
+                double[] from = { 0.02, 0.25, 0.55 }, to = { 0.25, 0.55, 0.97 }, tau = { 6, 6, 14 };
+                double v = from[phase] + (to[phase] - from[phase]) * (1 - Math.Exp(-dt / tau[phase]));
+                if (v > bar.Value) bar.Value = v;
+            }
+            else if (game == GameState.Running && !running)
+                GameEnded(L.S("Spiel beendet.", "Game closed."), Theme.Text);
+        }
+
+        private void GameEnded(string status, Color c)
+        {
+            game = GameState.Idle;
+            watch.Stop();
+            bar.Value = 0;
+            SetStatus(status, c);
+            UpdatePlay();
+            if (checkAfterGame) { checkAfterGame = false; BeginInvoke(new Action(async () => await CheckAsync())); }
+        }
+
+        /// <summary>BepInEx schreibt „Chainloader startup complete“ ins LogOutput.log, wenn alle Mods geladen sind.</summary>
+        private bool ChainloaderDone()
+        {
+            try
+            {
+                string log = Path.Combine(Paths.BepInExLogDir, "LogOutput.log");
+                var fi = new FileInfo(log);
+                if (!fi.Exists || fi.LastWriteTimeUtc < launchAt) return false;
+                using (var fs = new FileStream(log, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    long start = Math.Max(0, fs.Length - 256 * 1024);
+                    fs.Seek(start, SeekOrigin.Begin);
+                    var buf = new byte[fs.Length - start];
+                    int n = fs.Read(buf, 0, buf.Length);
+                    return Encoding.UTF8.GetString(buf, 0, n).Contains("Chainloader startup complete");
+                }
+            }
+            catch { return false; }
+        }
+
+        // ---------- Einstellungen: Aktionen ----------
+
+        private async Task LoadReadmeAsync()
+        {
+            try { if (File.Exists(ReadmeCache)) readme.Markdown = File.ReadAllText(ReadmeCache); } catch { }
+            if (string.IsNullOrEmpty(readme.Markdown)) readme.Markdown = L.S("Lade ...", "Loading ...");
+            try
+            {
+                using (var c = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
+                using (var r = await Updater.Http.GetAsync(ReadmeUrl, c.Token))
+                {
+                    r.EnsureSuccessStatusCode();
+                    string text = await r.Content.ReadAsStringAsync();
+                    if (text != readme.Markdown) readme.Markdown = text;
+                    Directory.CreateDirectory(Paths.Root);
+                    File.WriteAllText(ReadmeCache, text, new UTF8Encoding(false));
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("README nicht geladen: " + ex.Message);
+                if (!File.Exists(ReadmeCache)) readme.Markdown = L.S("Konnte „Was ist neu“ nicht laden. Bitte später erneut versuchen.", "Could not load \"What's new\". Please try again later.");
             }
         }
 
@@ -385,10 +610,10 @@ namespace LethalFlowLauncher
             try
             {
                 GameFiles.Uninstall(gamePath, deleteMods: choice == 2);
-                ShowVersions(Updater.LoadInstalled().version, latestVersion);
-                btnPlay.Enabled = false;
-                SetStatus(L.S("Mods entfernt. Mit „Erneut prüfen“ wird alles wieder installiert.", "Mods removed. \"Check again\" installs everything again."), Theme.Red);
-                if (choice == 1) lblVersion.Text += L.S("  (Startdateien entfernt)", "  (start files removed)");
+                canPlay = false;
+                UpdateSettingsTexts();
+                UpdatePlay();
+                SetStatus(L.S("Mods entfernt. Mit dem Aktualisieren-Knopf wird alles wieder installiert.", "Mods removed. The refresh button installs everything again."), Theme.Red);
             }
             catch (Exception ex)
             {
@@ -397,47 +622,13 @@ namespace LethalFlowLauncher
             }
         }
 
-        /// <summary>Ältere Version festhalten oder zurück auf „Neueste“. Die Liste wird nur hier von GitHub geholt.</summary>
-        private async Task ChooseVersionAsync()
+        private static void OpenFolder(string dir)
         {
-            if (busy) return;
-            List<GhRelease> list;
-            busy = true;
-            SetButtons(false);
-            SetStatus(L.S("Lade Versionsliste ...", "Loading version list ..."));
-            try { list = (await Updater.ListReleasesAsync(CancellationToken.None)).Where(r => r.IsActive).ToList(); }
-            catch (Exception ex)
-            {
-                Log.Warn("Versionsliste: " + ex.Message);
-                SetStatus(L.S("Versionsliste nicht abrufbar.", "Cannot load the version list."), Theme.Red);
-                MessageBox.Show(this, ex is OfflineException ? L.S("Keine Verbindung zum Internet.", "No internet connection.") : ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-            finally { busy = false; SetButtons(true); }
-
-            string chosen;
-            if (!VersionDialog.Show(this, list, settings.pinnedTag, out chosen)) { SetStatus(""); return; }
-            // Die neueste Version festzuhalten wäre dasselbe wie „Neueste“, nur ohne künftige Updates. Das ist Absicht erlaubt.
-            if (string.Equals(chosen, settings.pinnedTag, StringComparison.Ordinal)) { SetStatus(""); return; }
-            settings.pinnedTag = chosen;
-            settings.Save();
-            Log.Info(chosen == null ? "Version: wieder immer die neueste." : "Version festgehalten: " + chosen);
-            await CheckAsync();
-        }
-
-        private void OpenLogFolder()
-        {
-            Directory.CreateDirectory(Paths.Root);
-            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + Paths.Root + "\"") { UseShellExecute = true });
+            Directory.CreateDirectory(dir);
+            Process.Start(new ProcessStartInfo("explorer.exe", "\"" + dir + "\"") { UseShellExecute = true });
         }
 
         // ---------- Anzeige ----------
-
-        private bool Pinned => !string.IsNullOrWhiteSpace(settings.pinnedTag);
-
-        private void ShowVersions(string installed, string latest) =>
-            lblVersion.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  " +
-                              (Pinned ? $"{L.S("Festgehalten", "Pinned")}: {latest ?? settings.pinnedTag}" : $"{L.S("Neueste", "Latest")}: {latest ?? "?"}");
 
         private void SetStatus(string text, Color? color = null)
         {
@@ -445,70 +636,26 @@ namespace LethalFlowLauncher
             lblStatus.ForeColor = color ?? Theme.Text;
         }
 
+        private void UpdatePlay()
+        {
+            stage.Play = game == GameState.Running ? Stage.PlayState.Running
+                       : game == GameState.Starting ? Stage.PlayState.Starting
+                       : canPlay && !busy ? Stage.PlayState.Play : Stage.PlayState.Disabled;
+            bool idle = !busy && game == GameState.Idle;
+            stage.VersionEnabled = idle;
+            stage.RefreshEnabled = idle;
+            chkJarvis.Enabled = idle;
+            btnGameChange.Enabled = idle;
+            btnRemove.Enabled = idle && (Updater.LoadInstalled().packages.Count > 0 || Directory.Exists(GameFiles.BackupDir));
+        }
+
         private void SetButtons(bool on)
         {
-            btnCheck.Enabled = on;
-            btnGame.Enabled = on;
-            btnVersion.Enabled = on;
-            btnRemove.Enabled = on && (Updater.LoadInstalled().packages.Count > 0 || Directory.Exists(GameFiles.BackupDir));
-            chkJarvis.Enabled = on;
-            if (!on) btnPlay.Enabled = false;
+            stage.RefreshBusy = !on;
+            UpdatePlay();
         }
-    }
 
-    /// <summary>Auswahl „Neueste“ oder eine ältere Version. Rückgabe false = abgebrochen; tag null = Neueste.</summary>
-    internal static class VersionDialog
-    {
-        public static bool Show(IWin32Window owner, List<GhRelease> releases, string current, out string tag)
-        {
-            tag = current;
-            using (var f = new Form
-            {
-                Text = "LethalFlow Launcher", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(500, 330), BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
-            })
-            {
-                var lbl = new Label
-                {
-                    Dock = DockStyle.Top, Height = 62, Padding = new Padding(14, 12, 14, 0), ForeColor = Theme.Text,
-                    Text = L.S("Welche Version möchtest du spielen? Eine ältere Version bleibt fest, bis du wieder „Neueste“ wählst.\nIn einer Lobby brauchen alle dieselbe Version.",
-                               "Which version do you want to play? An older version stays pinned until you choose \"Latest\" again.\nEveryone in a lobby needs the same version.")
-                };
-                var box = new ListBox
-                {
-                    Dock = DockStyle.Fill, BackColor = Theme.Panel, ForeColor = Theme.Text, BorderStyle = BorderStyle.None, Font = Theme.Mono(10f), IntegralHeight = false
-                };
-                var holder = new Panel { Dock = DockStyle.Fill, Padding = new Padding(14, 6, 14, 6) };
-                holder.Controls.Add(box);
-                var tags = new List<string> { null };
-                box.Items.Add(L.S("Neueste (automatisch, empfohlen)", "Latest (automatic, recommended)"));
-                foreach (var r in releases)
-                {
-                    tags.Add(r.tag_name);
-                    box.Items.Add($"{r.CleanName}  ·  {r.When:dd.MM.yyyy}  ({r.tag_name})");
-                }
-                int sel = tags.IndexOf(current);
-                if (sel < 0 && current != null) { tags.Add(current); box.Items.Add(current + L.S("  (nicht mehr in der Liste)", "  (no longer listed)")); sel = tags.Count - 1; }
-                box.SelectedIndex = Math.Max(0, sel);
-
-                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 6, 10, 6) };
-                var ok = Theme.Btn(L.S("Übernehmen", "Apply"), 130);
-                var cancel = Theme.Btn(L.S("Abbrechen", "Cancel"), 110);
-                bool result = false;
-                ok.Click += (s, e) => { result = true; f.Close(); };
-                cancel.Click += (s, e) => f.Close();
-                box.DoubleClick += (s, e) => { result = true; f.Close(); };
-                row.Controls.Add(ok);
-                row.Controls.Add(cancel);
-                f.Controls.Add(holder);
-                f.Controls.Add(lbl);
-                f.Controls.Add(row);
-                f.AcceptButton = ok;
-                f.ShowDialog(owner);
-                if (result) tag = tags[Math.Max(0, box.SelectedIndex)];
-                return result;
-            }
-        }
+        protected override void Dispose(bool disposing) { if (disposing) watch.Dispose(); base.Dispose(disposing); }
     }
 
     /// <summary>Dialog im Launcher-Stil mit bis zu zwei eigenen Knöpfen. Rückgabe 1, 2 oder 0 (geschlossen).</summary>
@@ -516,26 +663,23 @@ namespace LethalFlowLauncher
     {
         public static int Show(IWin32Window owner, string message, string first, string second)
         {
-            using (var f = new Form
+            using (var f = new DarkForm { Text = "LethalFlow Launcher", StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(540, 250), ShowInTaskbar = false })
             {
-                Text = "LethalFlow Launcher", FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false,
-                StartPosition = FormStartPosition.CenterParent, ClientSize = new Size(500, 200), BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(9.5f)
-            })
-            {
-                var lbl = new Label { Text = message, Dock = DockStyle.Fill, Padding = new Padding(16), ForeColor = Theme.Text };
-                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 54, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 6, 10, 6) };
+                var lbl = new Label { Text = message, Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 8), ForeColor = Theme.Text, Font = Theme.Ui(10f) };
+                var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 58, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(10, 8, 10, 8) };
                 int result = 0;
                 if (second != null)
                 {
-                    var b2 = Theme.Btn(second, 220);
+                    var b2 = Theme.Btn(second, 230);
                     b2.Click += (s, e) => { result = 2; f.Close(); };
                     row.Controls.Add(b2);
                 }
-                var b1 = Theme.Btn(first, 160);
+                var b1 = Theme.Btn(first, 170);
                 b1.Click += (s, e) => { result = 1; f.Close(); };
                 row.Controls.Add(b1);
                 f.Controls.Add(lbl);
                 f.Controls.Add(row);
+                lbl.BringToFront();
                 f.AcceptButton = b1;
                 f.ShowDialog(owner);
                 return result;

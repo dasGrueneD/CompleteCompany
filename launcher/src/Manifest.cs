@@ -7,6 +7,7 @@
 //   "version": "1.2.1",                     // LethalFlow-Version, wird oben im Launcher angezeigt
 //   "notes": "Was ist neu ...",
 //   "minLauncher": "0.1.0",                 // ältere Launcher müssen sich erst selbst aktualisieren
+//   "images": [ { "url": "...", "sha256": "...", "size": 123 } ],   // bis zu 5 Bilder für den Launcher (16:9)
 //   "launcher": { "version": "0.1.0", "url": "...", "sha256": "...", "size": 123 },
 //   "packages": [
 //     { "id": "bepinex", "name": "BepInEx", "version": "5.4.2305",
@@ -32,6 +33,7 @@ namespace LethalFlowLauncher
         public string minLauncher { get; set; }
         public LauncherInfo launcher { get; set; }
         public List<PackageInfo> packages { get; set; } = new List<PackageInfo>();
+        public List<ImageInfo> images { get; set; }      // Bilder für den Launcher (16:9), optional, ab Launcher 0.4.0
 
         public static ReleaseManifest Parse(string json)
         {
@@ -66,6 +68,10 @@ namespace LethalFlowLauncher
                     if (!Hash.IsSha256(kv.Value)) throw new RepoException($"version.json: Datei {kv.Key} hat keine gültige Prüfsumme.");
                 }
             }
+            if (images != null)
+                foreach (var im in images)
+                    if (im == null || !Hash.IsSha256(im.sha256) || !Uri.TryCreate(im.url, UriKind.Absolute, out var iu) || iu.Scheme != "https")
+                        throw new RepoException("version.json: Angaben zu einem Launcher-Bild sind unvollständig.");
             if (launcher != null && (!Hash.IsSha256(launcher.sha256) || string.IsNullOrWhiteSpace(launcher.url)))
                 throw new RepoException("version.json: Angaben zum Launcher sind unvollständig.");
         }
@@ -74,6 +80,13 @@ namespace LethalFlowLauncher
     public sealed class LauncherInfo
     {
         public string version { get; set; }
+        public string url { get; set; }
+        public string sha256 { get; set; }
+        public long size { get; set; }
+    }
+
+    public sealed class ImageInfo
+    {
         public string url { get; set; }
         public string sha256 { get; set; }
         public long size { get; set; }

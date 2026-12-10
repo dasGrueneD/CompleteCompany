@@ -35,7 +35,7 @@ namespace LethalFlowLauncher
     {
         public const string DefaultManifestUrl = "https://github.com/dasGrueneD/CompleteCompany/releases/latest/download/version.json";
 
-        private static readonly HttpClient Http;
+        internal static readonly HttpClient Http;
         private readonly LauncherSettings settings;
         private readonly string gamePath;
 

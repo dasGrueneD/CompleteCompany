@@ -46,7 +46,7 @@ namespace LethalFlowLauncher
         }
 
         public static BuildResult Build(string lethalFlowZip, string libsDir, ReleaseManifest previous, string outDir,
-                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl)
+                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null)
         {
             var r = new BuildResult();
             Directory.CreateDirectory(outDir);
@@ -142,12 +142,78 @@ namespace LethalFlowLauncher
             }
             else if (previous?.launcher != null) manifest.launcher = previous.launcher;
 
+            // 5. Bilder für den Launcher (Ordner "bilder", bis zu 5, werden auf 1280x720 zugeschnitten)
+            manifest.images = BuildImages(imagesDir, previous, outDir, releaseBaseUrl, r);
+
             manifest.Validate();
             string json = System.IO.Path.Combine(outDir, "version.json");
             File.WriteAllText(json, manifest.ToJson(), new UTF8Encoding(false));
             r.Uploads.Add(json);
             r.Manifest = manifest;
             return r;
+        }
+
+        public static readonly string[] ImageExts = { ".jpg", ".jpeg", ".png", ".bmp" };
+
+        /// <summary>Bilder nach Dateiname sortiert, mittig auf 16:9 zugeschnitten, 1280x720 JPEG. Leerer Ordner = Bilder vom letzten Release behalten.</summary>
+        private static List<ImageInfo> BuildImages(string dir, ReleaseManifest previous, string outDir, string releaseBaseUrl, BuildResult r)
+        {
+            var files = dir != null && Directory.Exists(dir)
+                ? Directory.GetFiles(dir).Where(f => ImageExts.Contains(System.IO.Path.GetExtension(f).ToLowerInvariant())).OrderBy(f => f, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<string>();
+            if (files.Count == 0)
+            {
+                if (previous?.images != null && previous.images.Count > 0) r.Summary.Add($"Launcher-Bilder: {previous.images.Count} vom letzten Release übernommen");
+                return previous?.images;
+            }
+            if (files.Count > 5) { r.Warnings.Add($"Im Bilder-Ordner liegen {files.Count} Bilder, genommen werden nur die ersten 5 (nach Name)."); files = files.Take(5).ToList(); }
+            var list = new List<ImageInfo>();
+            int nNew = 0;
+            foreach (var f in files)
+            {
+                byte[] jpg;
+                using (var src = System.Drawing.Image.FromFile(f))
+                {
+                    double ratio = src.Width / (double)src.Height;
+                    if (Math.Abs(ratio - 16 / 9.0) > 0.03) r.Warnings.Add($"{System.IO.Path.GetFileName(f)} ist nicht 16:9 ({src.Width}x{src.Height}), wird mittig zugeschnitten.");
+                    jpg = ToJpeg1280(src);
+                }
+                string sha = Sha(jpg);
+                var old = previous?.images?.FirstOrDefault(i => Hash.Equal(i.sha256, sha));
+                if (old != null) { list.Add(old); continue; }
+                string asset = "bild-" + sha.Substring(0, 12) + ".jpg";
+                string path = System.IO.Path.Combine(outDir, asset);
+                File.WriteAllBytes(path, jpg);
+                list.Add(new ImageInfo { url = releaseBaseUrl + asset, sha256 = sha, size = jpg.Length });
+                r.Uploads.Add(path);
+                nNew++;
+            }
+            r.Summary.Add($"Launcher-Bilder: {list.Count} ({(nNew == 0 ? "unverändert" : nNew + " neu")})");
+            return list;
+        }
+
+        private static byte[] ToJpeg1280(System.Drawing.Image src)
+        {
+            const int W = 1280, H = 720;
+            using (var bmp = new System.Drawing.Bitmap(W, H))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                    g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+                    double sc = Math.Max(W / (double)src.Width, H / (double)src.Height);
+                    int dw = (int)Math.Ceiling(src.Width * sc), dh = (int)Math.Ceiling(src.Height * sc);
+                    g.DrawImage(src, (W - dw) / 2, (H - dh) / 2, dw, dh);
+                }
+                var codec = System.Drawing.Imaging.ImageCodecInfo.GetImageEncoders().First(c => c.FormatID == System.Drawing.Imaging.ImageFormat.Jpeg.Guid);
+                using (var ep = new System.Drawing.Imaging.EncoderParameters(1))
+                using (var ms = new MemoryStream())
+                {
+                    ep.Param[0] = new System.Drawing.Imaging.EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 88L);
+                    bmp.Save(ms, codec, ep);
+                    return ms.ToArray();
+                }
+            }
         }
 
         // ---------- Thunderstore-Layouts ----------

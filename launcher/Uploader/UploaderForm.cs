@@ -28,6 +28,7 @@ namespace LethalFlowLauncher
     {
         private static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
         private string LibsDir => Path.Combine(Home, "bibliotheken");
+        private string ImagesDir => Path.Combine(Home, "bilder");
 
         private readonly TextBox txtZip = new TextBox { Dock = DockStyle.Fill, AllowDrop = true };
         private readonly TextBox txtNotes = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
@@ -37,12 +38,13 @@ namespace LethalFlowLauncher
         private readonly Button btnToken = new Button { Text = "GitHub-Schlüssel ...", Width = 140, Height = 34 };
         private readonly Button btnLibs = new Button { Text = "Bibliotheken-Ordner", Width = 140, Height = 34 };
         private readonly Button btnWithdraw = new Button { Text = "Zurückziehen ...", Width = 140, Height = 34 };
+        private readonly Button btnImages = new Button { Text = "Bilder-Ordner", Width = 120, Height = 34 };
         private bool busy;
 
         public UploaderForm()
         {
             Text = "LethalFlow Upload-Werkzeug";
-            ClientSize = new Size(720, 560);
+            ClientSize = new Size(820, 560);
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
@@ -61,7 +63,7 @@ namespace LethalFlowLauncher
             grid.Controls.Add(txtNotes, 1, 1);
             grid.Controls.Add(chkTest, 1, 2);
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnToken, btnLibs });
+            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnToken, btnLibs, btnImages });
             grid.Controls.Add(row, 0, 3);
             grid.SetColumnSpan(row, 2);
             grid.Controls.Add(txtLog, 0, 4);
@@ -76,6 +78,7 @@ namespace LethalFlowLauncher
 
             btnToken.Click += (s, e) => AskToken();
             btnLibs.Click += (s, e) => { Directory.CreateDirectory(LibsDir); Process.Start("explorer.exe", "\"" + LibsDir + "\""); };
+            btnImages.Click += (s, e) => { Directory.CreateDirectory(ImagesDir); Process.Start("explorer.exe", "\"" + ImagesDir + "\""); };
             btnPublish.Click += async (s, e) => await PublishAsync();
             btnWithdraw.Click += async (s, e) => await WithdrawAsync();
             Shown += async (s, e) => await CheckLibrariesAsync();
@@ -136,7 +139,7 @@ namespace LethalFlowLauncher
                 for (int n = 2; await gh.TagExistsAsync(tag, CancellationToken.None); n++) tag = $"v{version}-{n}";
                 Log.Info($"Baue Pakete für {tag} ...");
                 await Task.Run(() => result = PackageBuilder.Build(zip, LibsDir, previous, outDir, GitHub.ReleaseDownloadBase(tag), notes,
-                                                                   File.Exists(launcherExe) ? launcherExe : null, null));
+                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir));
                 foreach (var s in result.Summary) Log.Info("  " + s);
                 foreach (var w in result.Warnings) Log.Warn("  " + w);
                 if (!File.Exists(launcherExe)) Log.Warn("LethalFlowLauncher.exe liegt nicht neben dem Upload-Werkzeug, Launcher-Datei wird nicht mitveröffentlicht.");
