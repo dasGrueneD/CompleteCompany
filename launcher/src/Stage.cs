@@ -266,7 +266,7 @@ namespace LethalFlowLauncher
             }
             Color c = versionEnabled ? (h ? Theme.OrangeHot : Theme.Text) : Theme.Dim;
             using (var f = Theme.Ui(9.5f))
-                TextRenderer.DrawText(g, versionText, f, new Rectangle(r.X + 10, r.Y, r.Width - 30, r.Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.Left | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, versionText, f, new Rectangle(r.X + 10, r.Y, r.Width - 34, r.Height), c, TextFormatFlags.VerticalCenter | TextFormatFlags.Right | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
             Theme.Caret(g, versionEnabled ? Theme.Orange : Theme.Dim, r.Right - 15, r.Y + r.Height / 2f, 4.5f);
         }
 

@@ -65,7 +65,7 @@ namespace LethalFlowLauncher
             else if (settings.lang == "en") L.En = true;
 
             Text = "LethalFlow Launcher " + Program.Version;
-            ClientSize = new Size(962, 682);
+            ClientSize = new Size(962, 672);
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
@@ -74,10 +74,12 @@ namespace LethalFlowLauncher
             btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
             btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
             stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = stageRect;
-            lblStatus.Bounds = new Rectangle(21, 626, 920, 26);
-            bar.Bounds = new Rectangle(21, 658, 920, 8);
+            bar.Height = 12;
+            bar.Bounds = new Rectangle(21, stageRect.Bottom - 6, 920, 12);   // mittig auf der Unterkante des Bildes
+            lblStatus.Bounds = new Rectangle(21, stageRect.Bottom + 12, 920, 26);
             Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, lblStatus, bar });
 
+            bar.BringToFront();
             BuildSettingsPage();
             BuildReadmePage();
 
@@ -129,12 +131,13 @@ namespace LethalFlowLauncher
             chkConsole.Bounds = new Rectangle(20, 100, 420, 32);
             chkJarvis.Bounds = new Rectangle(20, 138, 420, 32);
             chkLogFile.Bounds = new Rectangle(20, 176, 420, 32);
-            var row = new FlowLayoutPanel { Bounds = new Rectangle(18, 236, w - 36, 44), FlowDirection = FlowDirection.LeftToRight, WrapContents = false, BackColor = Theme.Panel };
-            row.Controls.AddRange(new Control[] { btnLogs, btnGameOpen, btnGameChange });
-            lblGamePath.Bounds = new Rectangle(20, 286, w - 40, 20);
+            btnLogs.Bounds = new Rectangle(18, 226, 220, 34);
+            btnGameOpen.Bounds = new Rectangle(18, 268, 220, 34);
+            btnGameChange.Bounds = new Rectangle(18, 310, 220, 34);
+            lblGamePath.Bounds = new Rectangle(20, 350, w - 40, 20);
             btnRemove.Location = new Point(18, pageSettings.Height - btnRemove.Height - 18);
             lblLauncher.Location = new Point(w - 130, pageSettings.Height - 30);
-            pageSettings.Controls.AddRange(new Control[] { lblVersions, chkConsole, chkJarvis, chkLogFile, row, lblGamePath, btnRemove, lblLauncher });
+            pageSettings.Controls.AddRange(new Control[] { lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
         }
 
         private void BuildReadmePage()
@@ -169,7 +172,9 @@ namespace LethalFlowLauncher
             lblSub.Visible = !sub;
             lblBack.Visible = sub;
             lblBack.ForeColor = Theme.OrangeDim;
-            lblBack.Location = new Point(lblTitle.Right + 6, lblTitle.Top);
+            // Pfeil links neben der Überschrift, Überschrift rückt dafür nach rechts
+            lblBack.Location = new Point(14, 44);
+            lblTitle.Left = sub ? lblBack.Left + lblBack.PreferredWidth + 2 : 18;
         }
 
         private void ApplyTexts()
@@ -181,7 +186,7 @@ namespace LethalFlowLauncher
             chkLogFile.Text = L.S("Log-Datei", "Log file");
             btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
             btnGameOpen.Text = L.S("Spiel-Ordner öffnen", "Open game folder");
-            btnGameChange.Text = L.S("Spiel-Ordner ändern ...", "Change game folder ...");
+            btnGameChange.Text = L.S("Spiel-Ordner ändern", "Change game folder");
             btnRemove.Text = L.S("Mods entfernen", "Remove mods");
             lblLauncher.Text = "Launcher " + Program.Version;
             UpdateSettingsTexts();
@@ -212,7 +217,7 @@ namespace LethalFlowLauncher
         {
             if (!ResolveGameFolder())
             {
-                SetStatus(L.S("Spiel-Ordner nicht gefunden. Bitte im Zahnrad unter „Spiel-Ordner ändern ...“ auswählen.", "Game folder not found. Please choose it in the settings (gear) with \"Change game folder ...\"."), Theme.Red);
+                SetStatus(L.S("Spiel-Ordner nicht gefunden. Bitte im Zahnrad unter „Spiel-Ordner ändern“ auswählen.", "Game folder not found. Please choose it in the settings (gear) with \"Change game folder\"."), Theme.Red);
                 return;
             }
             await CheckAsync();
