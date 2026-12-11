@@ -47,7 +47,7 @@ namespace LethalFlowLauncher
         public UploaderForm()
         {
             Text = "LethalFlow Upload-Werkzeug";
-            ClientSize = new Size(820, 590);
+            ClientSize = new Size(900, 590);
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
