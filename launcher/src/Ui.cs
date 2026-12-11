@@ -238,9 +238,10 @@ namespace LethalFlowLauncher
 
     internal static class DarkMenu
     {
+        private static readonly Font MenuFont = Theme.Ui(10f);   // eine Schrift für alle Menüs, nicht pro Öffnen eine neue
         public static ContextMenuStrip Create()
         {
-            var m = new ContextMenuStrip { Renderer = new DarkMenuRenderer(), BackColor = Theme.Panel, ForeColor = Theme.Text, Font = Theme.Ui(10f), ShowImageMargin = true };
+            var m = new ContextMenuStrip { Renderer = new DarkMenuRenderer(), BackColor = Theme.Panel, ForeColor = Theme.Text, Font = MenuFont, ShowImageMargin = true };
             m.Closed += (s, e) => BeginDispose(m);
             return m;
         }

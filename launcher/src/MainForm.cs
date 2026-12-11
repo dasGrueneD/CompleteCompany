@@ -185,12 +185,26 @@ namespace LethalFlowLauncher
         private void AdvStatus(string text, Color c) { lblAdvStatus.Text = text; lblAdvStatus.ForeColor = c; }
 
         /// <summary>Liste aus lethalflow.launcher.json, Werte aus lethalflow.cfg.</summary>
-        private void LoadAdvanced()
+        // Schriften der Liste nur einmal anlegen: pro Zeile neue Schriften liefen bei jedem Öffnen voll (GDI-Handles),
+        // und das machte das ganze Fenster mit der Zeit träge.
+        private static readonly Font advFontSec = Theme.Mono(10.5f, FontStyle.Bold), advFontLabel = Theme.Ui(10f), advFontDesc = Theme.Ui(8.5f), advFontBtn = Theme.Ui(9f);
+
+        /// <summary>Liste ganz abbauen (beim Verlassen der Seite), damit im Hauptfenster keine hunderte versteckten Elemente hängen bleiben.</summary>
+        private void ClearAdvanced()
         {
+            if (advList.Inner.Controls.Count == 0) return;
             advList.Inner.SuspendLayout();
             foreach (Control c in advList.Inner.Controls.Cast<Control>().ToList()) c.Dispose();
             advList.Inner.Controls.Clear();
+            advList.Inner.ResumeLayout();
             advRows.Clear();
+            GC.Collect();
+        }
+
+        private void LoadAdvanced()
+        {
+            ClearAdvanced();
+            advList.Inner.SuspendLayout();
             AdvStatus("", Theme.Dim);
             advExport = HostExport.Load();
             int width = advList.Width - 24, y = 4;
@@ -198,7 +212,7 @@ namespace LethalFlowLauncher
             {
                 advList.Inner.Controls.Add(new Label
                 {
-                    Bounds = new Rectangle(0, 8, width, 80), ForeColor = Theme.Text, Font = Theme.Ui(10f),
+                    Bounds = new Rectangle(0, 8, width, 80), ForeColor = Theme.Text, Font = advFontLabel,
                     Text = L.S("Hier stehen noch keine Einstellungen. Starte das Spiel einmal mit LethalFlow 1.2.3 oder neuer bis ins Hauptmenü, danach erscheinen hier alle Host-Einstellungen.",
                                "No settings here yet. Start the game once with LethalFlow 1.2.3 or newer until the main menu, then all host settings appear here.")
                 });
@@ -216,21 +230,22 @@ namespace LethalFlowLauncher
                 {
                     lastSec = e.section;
                     y += advRows.Count == 0 ? 0 : 14;
-                    advList.Inner.Controls.Add(new Label { Text = e.Section.ToUpperInvariant(), AutoSize = true, Location = new Point(0, y), ForeColor = Theme.Orange, Font = Theme.Mono(10.5f, FontStyle.Bold) });
+                    advList.Inner.Controls.Add(new Label { Text = e.Section.ToUpperInvariant(), AutoSize = true, Location = new Point(0, y), ForeColor = Theme.Orange, Font = advFontSec });
                     y += 26;
                 }
                 string cur = cfg.Get(e.section, e.key) ?? e.@default;
-                var lbl = new Label { Text = e.Label, AutoSize = false, Bounds = new Rectangle(0, y, textW, 20), ForeColor = Theme.Text, Font = Theme.Ui(10f) };
+                var lbl = new Label { Text = e.Label, AutoSize = false, Bounds = new Rectangle(0, y, textW, 20), ForeColor = Theme.Text, Font = advFontLabel };
                 string info = (e.Desc ?? "").Trim();
                 string range = e.RangeText();
                 info += (info.Length > 0 ? "  " : "") + L.S("Standard: ", "Default: ") + Show(e, e.@default) + (range != null ? "  ·  " + L.S("Bereich: ", "Range: ") + range : "");
-                var descFont = Theme.Ui(8.5f);
+                var descFont = advFontDesc;
                 int dh = TextRenderer.MeasureText(info, descFont, new Size(textW, 1000), TextFormatFlags.WordBreak).Height;
                 var desc = new Label { Text = info, AutoSize = false, Bounds = new Rectangle(0, y + 20, textW, dh + 2), ForeColor = Theme.Dim, Font = descFont };
                 Control box; Func<string> get; Action<string> set;
                 if (e.type == "bool")
                 {
                     var chk = new DarkCheck { Bounds = new Rectangle(ctlX, y, 120, 28) };
+                    chk.Font.Dispose(); chk.Font = advFontLabel;
                     chk.CheckedChanged += (s2, a2) => chk.Text = chk.Checked ? L.S("an", "on") : L.S("aus", "off");
                     set = v => { chk.Checked = string.Equals(v, "true", StringComparison.OrdinalIgnoreCase); chk.Text = chk.Checked ? L.S("an", "on") : L.S("aus", "off"); };
                     get = () => chk.Checked ? "true" : "false";
@@ -239,6 +254,7 @@ namespace LethalFlowLauncher
                 else if (e.options != null && e.options.Count > 0)
                 {
                     var btn = Theme.Btn("", 200);
+                    btn.Font.Dispose(); btn.Font = advFontBtn;
                     btn.Location = new Point(ctlX, y - 2);
                     btn.TextAlign = ContentAlignment.MiddleLeft;
                     string value = cur;
@@ -254,7 +270,7 @@ namespace LethalFlowLauncher
                 }
                 else
                 {
-                    var tb = new TextBox { Bounds = new Rectangle(ctlX, y, e.type == "string" ? 200 : 110, 24), BackColor = Theme.Back, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = Theme.Ui(10f) };
+                    var tb = new TextBox { Bounds = new Rectangle(ctlX, y, e.type == "string" ? 200 : 110, 24), BackColor = Theme.Back, ForeColor = Theme.Text, BorderStyle = BorderStyle.FixedSingle, Font = advFontLabel };
                     tb.TextChanged += (s2, a2) => tb.ForeColor = Theme.Text;
                     set = v => tb.Text = v ?? "";
                     get = () => tb.Text;
@@ -322,6 +338,7 @@ namespace LethalFlowLauncher
             pageSettings.Visible = p == pageSettings;
             pageReadme.Visible = p == pageReadme;
             pageAdvanced.Visible = p == pageAdvanced;
+            if (p != pageAdvanced) ClearAdvanced();
             stage.Visible = p == null;
             btnGear.Active = p != null;
             btnGear.Invalidate();
