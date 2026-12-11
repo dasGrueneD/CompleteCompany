@@ -1,6 +1,6 @@
 // Bilderbereich (16:9) mit den Knöpfen darüber: Bilder laufen alle 10 Sekunden von rechts nach links weiter,
 // links/rechts große Klickflächen mit Pfeilen, Seitenpunkte oben mittig. Unten: Aktualisieren links, Versionen rechts,
-// SPIELEN/STOPPEN mittig zwischen beiden. Fährt die Maus über SPIELEN, schleicht ein Monster-Schatten durch den Knopf.
+// SPIELEN/STOPPEN mittig. Fährt die Maus über SPIELEN, wird er schwarz und rote Augen tauchen darin auf.
 // CPU-schonend: Bilder werden einmal auf Fenstergröße vorskaliert (Abdunklung schon eingebacken),
 // gezeichnet wird nur während einer Bewegung und nur der Bereich, der sich ändert. Beim Verschieben des Fensters ruht alles.
 
@@ -37,9 +37,10 @@ namespace LethalFlowLauncher
         private bool versionEnabled = true, refreshEnabled = true, refreshBusy;
         private const int ZoneW = 76, Strip = 96, Edge = 24, Radius = 10;
 
-        // Monster im SPIELEN-Knopf
-        private readonly Stopwatch monsterClock = new Stopwatch();
-        private int monster = -1;
+        // Augen im SPIELEN-Knopf
+        private readonly Stopwatch eyeClock = new Stopwatch();
+        private readonly List<EyePair> eyePairs = new List<EyePair>();
+        private double nextEyeAt;
         private static readonly Random rnd = new Random();
 
         // Schriften einmal anlegen statt bei jedem Bild
@@ -99,8 +100,8 @@ namespace LethalFlowLauncher
         {
             get
             {
-                int left = RefreshRect.Right, right = VersionRect.Left;   // mittig zwischen den beiden Nachbarn
-                return new Rectangle((left + right) / 2 - 120, Height - 30 - 54 + 5, 240, 54);
+                // waagerecht mittig im Bild, senkrecht mittig zu Aktualisieren und Version
+                return new Rectangle(Width / 2 - 120, Height - 30 - 54 + 5, 240, 54);
             }
         }
         private Rectangle LeftZone => new Rectangle(0, 0, ZoneW, Height - Strip);
@@ -174,11 +175,11 @@ namespace LethalFlowLauncher
             UpdateTimer();
         }
 
-        private bool MonsterActive => hot == "play" && play == PlayState.Play;
+        private bool EyesActive => hot == "play" && play == PlayState.Play;
 
         private void UpdateTimer()
         {
-            bool on = !paused && (next >= 0 || spinning || refreshBusy || MonsterActive);
+            bool on = !paused && (next >= 0 || spinning || refreshBusy || EyesActive);
             frame.Enabled = on;
             // Feinere Windows-Zeitscheibe nur solange etwas läuft: gleichmäßige Bildabstände statt 16/31-ms-Gestotter.
             if (on != fastTimer)
@@ -198,7 +199,11 @@ namespace LethalFlowLauncher
                 full = true;
             }
             if (spinning || refreshBusy) { spin = (spin + 4) % 360; if (!full) Invalidate(Grow(RefreshRect)); }
-            if (MonsterActive && !full) Invalidate(Grow(PlayRect));
+            if (EyesActive)
+            {
+                UpdateEyes(PlayRect, eyeClock.Elapsed.TotalSeconds);
+                if (!full) Invalidate(Grow(PlayRect));
+            }
             if (full) Invalidate();
             UpdateTimer();
         }
@@ -225,13 +230,7 @@ namespace LethalFlowLauncher
 
         private void SetHot(string h)
         {
-            if (h == "play" && hot != "play")
-            {
-                int m;
-                do m = rnd.Next(Monsters); while (m == monster);   // jedes Mal ein anderes
-                monster = m;
-                monsterClock.Restart();
-            }
+            if (h == "play" && hot != "play") { eyePairs.Clear(); eyeClock.Restart(); nextEyeAt = 0.15; }
             hot = h;
             Cursor = h != null ? Cursors.Hand : Cursors.Default;
             spinning = h == "refresh";
@@ -339,12 +338,12 @@ namespace LethalFlowLauncher
             var r = PlayRect;
             bool h = hot == "play";
             bool stop = play == PlayState.Running || play == PlayState.Starting;
-            bool beast = h && play == PlayState.Play && monster >= 0;
+            bool eyesOn = h && play == PlayState.Play;
             Color fill, border, text;
             if (stop) { fill = h ? Color.FromArgb(40, 20, 12) : Color.Black; border = Theme.Orange; text = h ? Theme.OrangeHot : Theme.Orange; }
             else if (play == PlayState.Play)
             {
-                if (h) { fill = Color.FromArgb(40, 40, 42); border = Theme.Orange; text = Theme.Orange; }
+                if (h) { fill = Color.Black; border = Theme.Orange; text = Theme.Orange; }
                 else { fill = Theme.Orange; border = fill; text = Color.Black; }
             }
             else { fill = Theme.OrangeDim; border = fill; text = Color.FromArgb(40, 20, 10); }
@@ -352,17 +351,10 @@ namespace LethalFlowLauncher
             using (var path = Theme.Round(r, Radius))
             {
                 using (var b = new SolidBrush(fill)) g.FillPath(b, path);
-                if (beast)
-                {
-                    var state = g.Save();
-                    g.SetClip(path, CombineMode.Intersect);
-                    DrawMonster(g, r, monster, monsterClock.Elapsed.TotalSeconds);
-                    g.Restore(state);
-                }
+                if (eyesOn) DrawEyes(g, r, eyeClock.Elapsed.TotalSeconds);
                 using (var p = new Pen(border, 1.5f)) g.DrawPath(p, path);
             }
-            var tr = r; if (beast) tr.Offset(0, 7);   // Text etwas tiefer, die Augen sitzen frei darüber
-            TextRenderer.DrawText(g, stop ? stopText : playText, fontPlay, tr, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, stop ? stopText : playText, fontPlay, r, text, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
         private void DrawVersion(Graphics g)
@@ -415,162 +407,52 @@ namespace LethalFlowLauncher
             g.Restore(state);
         }
 
-        // ---------- Monster ----------
-        // Fünf eigene Schatten-Kreaturen, schwarz auf Dunkelgrau, mit roten Augen im oberen Knopfteil (über dem Text).
-        // Koordinaten: Ursprung = Knopfmitte oben, y nach unten, Knopf 240 x 54.
+        // ---------- Augen im SPIELEN-Knopf ----------
+        // Schwarzer Knopf, in dem zufällig leuchtend rote Augenpaare auftauchen, blinzeln und wieder verschwinden.
+        // Der Schriftzug bleibt frei: Augen erscheinen nur links und rechts davon.
 
-        private const int Monsters = 5;
-        private static readonly Color Body = Color.FromArgb(6, 6, 7);
+        private sealed class EyePair { public float X, Y, Size, Gap; public double Born, Life, BlinkAt; }
 
-        private static void DrawMonster(Graphics g, Rectangle r, int which, double t)
+        private void UpdateEyes(Rectangle r, double now)
         {
-            double rise = Math.Min(1, t / 0.35);                  // kriecht von unten herein
-            rise = 1 - Math.Pow(1 - rise, 3);
-            var state = g.Save();
-            g.TranslateTransform(r.X + r.Width / 2f, r.Y + (float)((1 - rise) * r.Height));
-            var eyes = new List<PointF>();
-            float eyeW, eyeH;
-            using (var b = new SolidBrush(Body))
-            using (var p = new Pen(Body, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            eyePairs.RemoveAll(e => now - e.Born > e.Life);
+            if (now < nextEyeAt || eyePairs.Count >= 3) return;
+            nextEyeAt = now + 0.35 + rnd.NextDouble() * 0.8;
+            for (int tries = 0; tries < 12; tries++)
             {
-                switch (which)
+                float size = 2.6f + (float)rnd.NextDouble() * 2.2f, gap = size * (2.2f + (float)rnd.NextDouble() * 1.2f);
+                float x = 14 + gap + (float)rnd.NextDouble() * (r.Width - 28 - gap * 2);
+                float y = 9 + (float)rnd.NextDouble() * (r.Height - 18);
+                float cx = r.Width / 2f;
+                bool onText = Math.Abs(x - cx) < 60 + gap;   // nur links und rechts vom Schriftzug
+                bool crowded = eyePairs.Exists(e => Math.Abs(e.X - x) < 30 && Math.Abs(e.Y - y) < 14);
+                if (onText || crowded) continue;
+                double life = 1.3 + rnd.NextDouble() * 1.6;
+                eyePairs.Add(new EyePair { X = x, Y = y, Size = size, Gap = gap, Born = now, Life = life, BlinkAt = life * (0.35 + rnd.NextDouble() * 0.3) });
+                break;
+            }
+        }
+
+        private void DrawEyes(Graphics g, Rectangle r, double now)
+        {
+            using (var halo = new SolidBrush(Color.Black))
+            using (var core = new SolidBrush(Color.Black))
+                foreach (var e in eyePairs)
                 {
-                    case 0: Spider(g, b, p, t, eyes); eyeW = 3.2f; eyeH = 3.2f; break;
-                    case 1: Wraith(g, b, p, t, eyes); eyeW = 5f; eyeH = 2.4f; break;
-                    case 2: Blob(g, b, p, t, eyes); eyeW = 5f; eyeH = 5f; break;
-                    case 3: Crawler(g, b, p, t, eyes); eyeW = 4.8f; eyeH = 3.6f; break;
-                    default: Beetle(g, b, p, t, eyes); eyeW = 4f; eyeH = 3.4f; break;
+                    double age = now - e.Born;
+                    double fade = Math.Min(1, Math.Min(age / 0.35, (e.Life - age) / 0.45));
+                    if (fade <= 0) continue;
+                    float open = Math.Abs(age - e.BlinkAt) < 0.07 ? 0.15f : 1f;
+                    halo.Color = Color.FromArgb((int)(70 * fade), 255, 20, 10);
+                    core.Color = Color.FromArgb((int)(255 * fade), 240, 30, 20);
+                    for (int k = -1; k <= 1; k += 2)
+                    {
+                        float x = r.X + e.X + k * e.Gap / 2, y = r.Y + e.Y;
+                        float w = e.Size * 1.5f, h = e.Size * open;
+                        g.FillEllipse(halo, x - w * 1.2f, y - h * 1.2f - 1, w * 2.4f, h * 2.4f + 2);
+                        g.FillEllipse(core, x - w / 2, y - h / 2, w, Math.Max(0.6f, h));
+                    }
                 }
-            }
-            // Blinzeln: etwa alle 3,7 Sekunden kurz zu
-            double ph = (t + which * 0.9) % 3.7;
-            float open = ph > 3.57 ? 0.15f : 1f;
-            float glow = (float)(0.75 + 0.25 * Math.Sin(t * 3.1));
-            using (var halo = new SolidBrush(Color.FromArgb((int)(80 * glow * rise), 255, 20, 10)))
-            using (var core = new SolidBrush(Color.FromArgb((int)(255 * rise), 235, 28, 18)))
-            using (var hotB = new SolidBrush(Color.FromArgb((int)(230 * rise), 255, 160, 130)))
-                foreach (var e in eyes)
-                {
-                    float hw = eyeW * 1.45f, hh = eyeH * 1.45f * open + 1;
-                    g.FillEllipse(halo, e.X - hw, e.Y - hh, hw * 2, hh * 2);
-                    g.FillEllipse(core, e.X - eyeW / 2, e.Y - eyeH * open / 2, eyeW, Math.Max(0.6f, eyeH * open));
-                    if (open > 0.5f) g.FillEllipse(hotB, e.X - 0.8f, e.Y - 0.8f, 1.6f, 1.6f);
-                }
-            g.Restore(state);
-        }
-
-        private static float S(double v) => (float)Math.Sin(v);
-
-        // 1: Spinne mit acht trippelnden Beinen und vier Augen
-        private static void Spider(Graphics g, Brush b, Pen p, double t, List<PointF> eyes)
-        {
-            float bob = S(t * 5) * 1.2f;
-            p.Width = 2.6f;
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 4; i++)
-                {
-                    double ph = t * 7 + i * 1.4 + (side > 0 ? 0.7 : 0);
-                    var a = new PointF(side * 10, 22 + i * 4 + bob);
-                    var k = new PointF(side * (38 + i * 15), 3 + i * 5 + S(ph) * 4);
-                    var f = new PointF(side * (58 + i * 15 + S(ph + 1) * 4), 56);
-                    g.DrawLines(p, new[] { a, k, f });
-                }
-            g.FillEllipse(b, -30, 28 + bob, 60, 36);   // Hinterleib
-            g.FillEllipse(b, -16, 7 + bob, 32, 26);    // Kopf
-            eyes.Add(new PointF(-7.5f, 15 + bob)); eyes.Add(new PointF(-2.5f, 12.5f + bob));
-            eyes.Add(new PointF(2.5f, 12.5f + bob)); eyes.Add(new PointF(7.5f, 15 + bob));
-        }
-
-        // 2: Hagere Schattengestalt mit langen, schwankenden Armen
-        private static void Wraith(Graphics g, Brush b, Pen p, double t, List<PointF> eyes)
-        {
-            float sway = S(t * 1.3) * 4;
-            g.FillPolygon(b, new[] { new PointF(-5 + sway, 20), new PointF(5 + sway, 20), new PointF(16, 60), new PointF(-16, 60) });
-            g.FillEllipse(b, -9 + sway, 2, 18, 22);
-            for (int side = -1; side <= 1; side += 2)
-            {
-                double ph = t * 1.9 + (side > 0 ? 1.6 : 0);
-                var sh = new PointF(side * 9 + sway, 25);
-                var el = new PointF(side * 52, 18 + S(ph) * 9);
-                var ha = new PointF(side * 96, 30 + S(ph + 0.8) * 13);
-                p.Width = 3.2f; g.DrawCurve(p, new[] { sh, el, ha }, 0.5f);
-                p.Width = 1.6f;
-                for (int k = -1; k <= 1; k++)   // lange Finger
-                    g.DrawLine(p, ha, new PointF(ha.X + side * 13, ha.Y + k * 6 + S(ph * 2 + k) * 2));
-            }
-            eyes.Add(new PointF(-4 + sway, 12)); eyes.Add(new PointF(4 + sway, 12));
-        }
-
-        // 3: Wabbelnder Schleim-Klumpen mit wandernden Augen
-        private static void Blob(Graphics g, Brush b, Pen p, double t, List<PointF> eyes)
-        {
-            const int n = 56;
-            var pts = new PointF[n];
-            for (int i = 0; i < n; i++)
-            {
-                double a = Math.PI * 2 * i / n;
-                double w = 1 + 0.09 * Math.Sin(3 * a + t * 3) + 0.06 * Math.Sin(5 * a - t * 4.2) + 0.04 * Math.Sin(8 * a + t * 6);
-                pts[i] = new PointF((float)(Math.Cos(a) * 80 * w), (float)(38 + Math.Sin(a) * 31 * w));
-            }
-            g.FillClosedCurve(b, pts);
-            for (int k = 0; k < 3; k++)   // aufsteigende Blasen
-            {
-                double ph = (t * 0.6 + k * 0.33) % 1;
-                float bx = -50 + k * 48 + S(t + k) * 6, by = 10 - (float)ph * 14, rr = 3 + k;
-                g.FillEllipse(b, bx - rr, by - rr, rr * 2, rr * 2);
-            }
-            float dx = S(t * 0.9) * 14, dy = S(t * 1.7) * 1.5f;
-            eyes.Add(new PointF(-11 + dx, 15 + dy)); eyes.Add(new PointF(11 + dx, 14 - dy));
-        }
-
-        // 4: Flacher Kriecher, der den Kopf hin und her schwenkt
-        private static void Crawler(Graphics g, Brush b, Pen p, double t, List<PointF> eyes)
-        {
-            float hx = S(t * 1.5) * 62;
-            p.Width = 2.4f;
-            for (int i = 0; i < 6; i++)   // Beine
-            {
-                float x = -88 + i * 35;
-                double ph = t * 6 + i * 1.1;
-                g.DrawLines(p, new[] { new PointF(x, 44), new PointF(x + 8 + S(ph) * 5, 36), new PointF(x + 14 + S(ph) * 7, 58) });
-            }
-            g.FillEllipse(b, -105, 34, 210, 26);   // Rumpf
-            for (int i = 0; i < 7; i++)   // Stacheln
-            {
-                float x = -72 + i * 24;
-                g.FillPolygon(b, new[] { new PointF(x - 6, 38), new PointF(x + 2, 26 + S(t * 2 + i) * 2), new PointF(x + 6, 38) });
-            }
-            p.Width = 11f;
-            g.DrawCurve(p, new[] { new PointF(hx * 0.3f, 40), new PointF(hx * 0.75f, 28), new PointF(hx, 18) }, 0.5f);   // Hals
-            g.FillEllipse(b, hx - 15, 7, 30, 19);   // Kopf
-            eyes.Add(new PointF(hx - 6, 14)); eyes.Add(new PointF(hx + 6, 14));
-        }
-
-        // 5: Käfer mit schnappenden Zangen und tastenden Fühlern
-        private static void Beetle(Graphics g, Brush b, Pen p, double t, List<PointF> eyes)
-        {
-            float open = 0.25f + 0.25f * (1 + S(t * 5)) / 2;
-            p.Width = 2.6f;
-            for (int side = -1; side <= 1; side += 2)
-                for (int i = 0; i < 3; i++)
-                {
-                    double ph = t * 6 + i * 2.1 + side;
-                    g.DrawLines(p, new[] { new PointF(side * 30, 36 + i * 7), new PointF(side * (56 + i * 6), 30 + i * 8 + S(ph) * 3), new PointF(side * (70 + i * 8), 58) });
-                }
-            g.FillEllipse(b, -48, 24, 96, 50);   // Panzer
-            g.FillEllipse(b, -15, 8, 30, 22);    // Kopf
-            for (int side = -1; side <= 1; side += 2)
-            {
-                // Zangen
-                var root = new PointF(side * 9, 14);
-                var tip = new PointF(root.X + side * 20 * (float)Math.Cos(open * 2.2), root.Y - 12 + 14 * (float)Math.Sin(open));
-                g.FillPolygon(b, new[] { new PointF(root.X - 3, root.Y + 3), new PointF(root.X + 3 * side, root.Y - 4), tip, new PointF(root.X + side * 8, root.Y + 2) });
-                // Fühler
-                double ph = t * 2.4 + (side > 0 ? 1 : 0);
-                p.Width = 1.6f;
-                g.DrawCurve(p, new[] { new PointF(side * 5, 9), new PointF(side * (18 + S(ph) * 4), -4), new PointF(side * (40 + S(ph + 0.6) * 8), -8 + S(ph * 1.3) * 4) }, 0.5f);
-            }
-            eyes.Add(new PointF(-6, 14)); eyes.Add(new PointF(6, 14));
         }
 
         protected override void Dispose(bool disposing)
