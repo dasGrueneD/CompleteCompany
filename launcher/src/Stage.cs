@@ -350,8 +350,8 @@ namespace LethalFlowLauncher
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (slides.Count > 1)
             {
-                DrawArrow(g, LeftZone, -1, hot == "left");
-                DrawArrow(g, RightZone, 1, hot == "right");
+                DrawArrow(g, LeftZone, -1, hot == "left", Height);
+                DrawArrow(g, RightZone, 1, hot == "right", Height);
                 DrawDots(g);
             }
             DrawPlay(g);
@@ -366,11 +366,16 @@ namespace LethalFlowLauncher
             TextRenderer.DrawText(g, "LETHALFLOW", fontPlaceholder, new Rectangle(0, 0, Width, Height - 110), Theme.Orange, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
 
-        private static void DrawArrow(Graphics g, Rectangle zone, int d, bool isHot)
+        private static void DrawArrow(Graphics g, Rectangle zone, int d, bool isHot, int fullH)
         {
             if (isHot)
-                using (var b = new LinearGradientBrush(zone, Color.FromArgb(d < 0 ? 120 : 0, 0, 0, 0), Color.FromArgb(d < 0 ? 0 : 120, 0, 0, 0), LinearGradientMode.Horizontal))
-                    g.FillRectangle(b, zone);
+            {
+                // Schatten über die ganze Bildhöhe; Pinsel etwas breiter, sonst zeichnet GDI+ am Rand eine Linie (Kachel-Effekt)
+                var shade = new Rectangle(zone.X, 0, zone.Width, fullH);
+                var brushRect = new RectangleF(shade.X - 2, 0, shade.Width + 4, shade.Height);
+                using (var b = new LinearGradientBrush(brushRect, Color.FromArgb(d < 0 ? 120 : 0, 0, 0, 0), Color.FromArgb(d < 0 ? 0 : 120, 0, 0, 0), LinearGradientMode.Horizontal) { WrapMode = WrapMode.TileFlipX })
+                    g.FillRectangle(b, shade);
+            }
             float cx = zone.X + zone.Width / 2f, cy = zone.Y + zone.Height / 2f, s = isHot ? 15 : 13;
             var pts = new[] { new PointF(cx - d * s * 0.5f, cy - s), new PointF(cx + d * s * 0.5f, cy), new PointF(cx - d * s * 0.5f, cy + s) };
             using (var glow = new Pen(Color.FromArgb(isHot ? 0 : 70, 255, 255, 255), 6.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
