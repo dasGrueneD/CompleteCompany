@@ -102,6 +102,7 @@ namespace LethalFlowLauncher
             chkJarvis.CheckedChanged += async (s, e) => { settings.jarvis = chkJarvis.Checked; settings.Save(); await CheckAsync(); };
             chkLogFile.CheckedChanged += (s, e) => { settings.logFile = chkLogFile.Checked; settings.Save(); };
             chkConsole.CheckedChanged += (s, e) => { settings.logConsole = chkConsole.Checked; settings.Save(); };
+            MovingChanged += moving => stage.Paused = moving;
             stage.PlayClicked += (s, e) => OnPlayButton();
             stage.RefreshClicked += async (s, e) => await CheckAsync();
             stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();

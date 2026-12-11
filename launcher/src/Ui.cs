@@ -144,6 +144,16 @@ namespace LethalFlowLauncher
             SendMessage(Handle, 0xA1 /* WM_NCLBUTTONDOWN */, (IntPtr)2 /* HTCAPTION */, IntPtr.Zero);
         }
 
+        /// <summary>true während das Fenster mit der Maus verschoben wird (Animationen pausieren dann).</summary>
+        public event Action<bool> MovingChanged;
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 0x231 /* WM_ENTERSIZEMOVE */) MovingChanged?.Invoke(true);
+            else if (m.Msg == 0x232 /* WM_EXITSIZEMOVE */) MovingChanged?.Invoke(false);
+            base.WndProc(ref m);
+        }
+
         protected override CreateParams CreateParams
         {
             get
@@ -265,10 +275,14 @@ namespace LethalFlowLauncher
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
-            g.Clear(hot || Active ? Theme.Hover : Theme.Back);
+            g.Clear(Parent?.BackColor ?? Theme.Back);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Color c = hot || Active ? Theme.OrangeHot : Theme.Orange;
-            using (var p = new Pen(hot || Active ? Theme.Orange : Theme.OrangeDim)) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f), 7))
+            {
+                using (var b = new SolidBrush(hot || Active ? Theme.Hover : Theme.Back)) g.FillPath(b, path);
+                using (var p = new Pen(hot || Active ? Theme.Orange : Theme.OrangeDim)) g.DrawPath(p, path);
+            }
             if (Glyph == Kind.Gear) DrawGear(g, c, Width / 2f, Height / 2f, 9f);
             else
             {
