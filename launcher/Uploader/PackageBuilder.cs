@@ -414,7 +414,8 @@ namespace LethalFlowLauncher
             "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentUnlocks = true\r\n" +
             "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentUnlocksGlobal = true\r\n" +
             "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentEmoteCredits = true\r\n" +
-            "FlipMods.TooManyEmotes.cfg | Emote Audio | DisableBoomboxRequirement = true\r\n";
+            "FlipMods.TooManyEmotes.cfg | Emote Audio | DisableBoomboxRequirement = true\r\n" +
+            "me.swipez.melonloader.morecompany.cfg | General | Player Count = 12\r\n";
 
         public static List<ConfigValue> Load(string path)
         {
