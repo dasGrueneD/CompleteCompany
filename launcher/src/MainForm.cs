@@ -74,7 +74,8 @@ namespace LethalFlowLauncher
         public MainForm()
         {
             if (settings.lang == "de") L.En = false;
-            else if (settings.lang == "en") L.En = true;
+            else if (settings.lang == "en") L.En = true;   // sonst Windows-Sprache (Deutsch bei deutschem Windows, sonst Englisch)
+            GameLanguage.Sync(L.En, true);   // LethalFlow startet in derselben Sprache, solange dort noch keine gewählt ist
 
             Text = "LethalFlow Launcher " + Program.Version;
 #if NOSHADOW
@@ -586,7 +587,7 @@ namespace LethalFlowLauncher
             foreach (var r in releaseCache)
             {
                 string tag = r.tag_name;
-                var item = new ToolStripMenuItem($"{r.CleanName}   ·   {r.When:dd.MM.yyyy HH:mm}") { Checked = Pinned && tag == settings.pinnedTag };
+                var item = new ToolStripMenuItem($"{r.CleanName}   ·   " + (L.En ? r.When.ToString("MM/dd/yyyy h:mm tt", System.Globalization.CultureInfo.GetCultureInfo("en-US")) : r.When.ToString("dd.MM.yyyy HH:mm"))) { Checked = Pinned && tag == settings.pinnedTag };
                 item.Click += async (s, e) => await PinAsync(tag);
                 menu.Items.Add(item);
             }
@@ -614,7 +615,7 @@ namespace LethalFlowLauncher
             var menu = DarkMenu.Create();
             menu.ShowImageMargin = false;
             var other = new ToolStripMenuItem(L.En ? "DE   Deutsch" : "EN   English");
-            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); ApplyTexts(); };
+            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); GameLanguage.Sync(L.En, false); ApplyTexts(); };
             menu.Items.Add(other);
             menu.Show(btnLang, new Point(0, btnLang.Height + 2));
         }

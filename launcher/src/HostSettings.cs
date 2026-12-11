@@ -182,3 +182,42 @@ namespace LethalFlowLauncher
         }
     }
 }
+
+namespace LethalFlowLauncher
+{
+    /// <summary>
+    /// LethalFlows eigene Sprache (Schrift + Jarvis) steht pro PC in LocalLow\ZeekerssRBLX\Lethal Company\lethalflow.persoenlich.cfg,
+    /// [Sprache] Sprache = Deutsch/English. Der Launcher stellt sie passend zu seiner eigenen Sprache ein.
+    /// </summary>
+    public static class GameLanguage
+    {
+        public static string CfgPath
+        {
+            get
+            {
+                string local = System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData);
+                string root = System.IO.Directory.GetParent(local)?.FullName ?? local;
+                return System.IO.Path.Combine(root, "LocalLow", "ZeekerssRBLX", "Lethal Company", "lethalflow.persoenlich.cfg");
+            }
+        }
+
+        /// <summary>Sprache eintragen. onlyIfMissing = nur, wenn dort noch keine steht (erster Start), damit eine im Spiel gewählte Sprache bleibt.</summary>
+        public static void Sync(bool en, bool onlyIfMissing)
+        {
+            try
+            {
+                if (GameFiles.GameRunning()) return;   // das Spiel würde die Datei beim Beenden wieder überschreiben
+                string path = CfgPath;
+                if (!System.IO.Directory.Exists(System.IO.Path.GetDirectoryName(path))) return;   // Spiel noch nie gestartet
+                var cfg = new BepCfg(path);
+                string cur = cfg.Get("Sprache", "Sprache");
+                string want = en ? "English" : "Deutsch";
+                if (cur == want || (onlyIfMissing && cur != null)) return;
+                cfg.Set("Sprache", "Sprache", want, "enum");
+                cfg.Save();
+                Log.Info("LethalFlow-Sprache auf " + want + " gestellt.");
+            }
+            catch (System.Exception ex) { Log.Warn("LethalFlow-Sprache nicht gesetzt: " + ex.Message); }
+        }
+    }
+}
