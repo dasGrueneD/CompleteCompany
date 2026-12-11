@@ -75,6 +75,15 @@ namespace LethalFlowLauncher
             else if (settings.lang == "en") L.En = true;
 
             Text = "LethalFlow Launcher " + Program.Version;
+#if NOSHADOW
+            Text += "  [Test: ohne Schatten]";
+#endif
+#if NOGDI
+            Text += "  [Test: ohne GDI-Skalierung]";
+#endif
+#if NOIMAGES
+            Text += "  [Test: ohne Bilder]";
+#endif
             ClientSize = new Size(962, 672);
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }

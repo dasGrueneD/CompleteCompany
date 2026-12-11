@@ -23,4 +23,8 @@
     <Reference Include="System.Runtime.Serialization" />
     <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
   </ItemGroup>
+  <!-- Nur für Ruckel-Testreihe: einzelne Verdächtige abschalten (dotnet build -p:NoShadow=true usw.) -->
+  <PropertyGroup Condition="'$(NoShadow)'=='true'"><DefineConstants>$(DefineConstants);NOSHADOW</DefineConstants></PropertyGroup>
+  <PropertyGroup Condition="'$(NoImages)'=='true'"><DefineConstants>$(DefineConstants);NOIMAGES</DefineConstants></PropertyGroup>
+  <PropertyGroup Condition="'$(NoGdi)'=='true'"><DefineConstants>$(DefineConstants);NOGDI</DefineConstants><ApplicationManifest>app-dpiaware.manifest</ApplicationManifest></PropertyGroup>
 </Project>

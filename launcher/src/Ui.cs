@@ -159,7 +159,9 @@ namespace LethalFlowLauncher
             get
             {
                 var cp = base.CreateParams;
+#if !NOSHADOW
                 cp.ClassStyle |= 0x20000;   // CS_DROPSHADOW
+#endif
                 cp.Style |= 0x20000;        // WS_MINIMIZEBOX: Klick in der Taskleiste minimiert trotzdem
                 return cp;
             }

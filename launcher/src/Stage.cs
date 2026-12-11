@@ -110,6 +110,9 @@ namespace LethalFlowLauncher
         /// <summary>Neue Bilder (Dateipfade). Gleiche Liste = nichts tun.</summary>
         public void SetSlides(IList<string> files)
         {
+#if NOIMAGES
+            return;
+#endif
             if (files.Count == slideFiles.Count)
             {
                 bool same = true;
