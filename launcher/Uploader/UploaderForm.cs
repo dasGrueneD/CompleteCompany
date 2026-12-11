@@ -40,6 +40,7 @@ namespace LethalFlowLauncher
         private readonly Button btnToken = new Button { Text = "GitHub-Schlüssel ...", Width = 140, Height = 34 };
         private readonly Button btnLibs = new Button { Text = "Bibliotheken-Ordner", Width = 140, Height = 34 };
         private readonly Button btnWithdraw = new Button { Text = "Zurückziehen ...", Width = 140, Height = 34 };
+        private readonly Button btnStats = new Button { Text = "Statistik", Width = 100, Height = 34 };
         private readonly Button btnImages = new Button { Text = "Bilder-Ordner", Width = 120, Height = 34 };
         private bool busy;
 
@@ -68,7 +69,7 @@ namespace LethalFlowLauncher
             grid.Controls.Add(txtImageText, 1, 2);
             grid.Controls.Add(chkTest, 1, 3);
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnToken, btnLibs, btnImages });
+            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnStats, btnToken, btnLibs, btnImages });
             grid.Controls.Add(row, 0, 4);
             grid.SetColumnSpan(row, 2);
             grid.Controls.Add(txtLog, 0, 5);
@@ -89,7 +90,41 @@ namespace LethalFlowLauncher
             btnImages.Click += (s, e) => { Directory.CreateDirectory(ImagesDir); Process.Start("explorer.exe", "\"" + ImagesDir + "\""); };
             btnPublish.Click += async (s, e) => await PublishAsync();
             btnWithdraw.Click += async (s, e) => await WithdrawAsync();
+            btnStats.Click += async (s, e) => await StatsAsync();
             Shown += async (s, e) => await CheckLibrariesAsync();
+        }
+
+        /// <summary>Wie oft wurde was heruntergeladen? GitHub zählt jeden Download mit, ein eigener Server ist dafür nicht nötig.</summary>
+        private async Task StatsAsync()
+        {
+            if (busy) return;
+            busy = true;
+            btnStats.Enabled = false;
+            try
+            {
+                string token = GitHub.LoadToken();
+                var list = token != null ? await new GitHub(token).ListReleasesAsync(CancellationToken.None)
+                                         : await Releases.FetchAsync(new System.Net.Http.HttpClient(), CancellationToken.None);
+                Log.Info("");
+                Log.Info("STATISTIK (Downloads laut GitHub, neueste zuerst)");
+                Log.Info("  Starts = Launcher-Abfragen von version.json (jeder Start und jedes Aktualisieren, solange diese Version die neueste oder festgehaltene war)");
+                Log.Info("  Installiert = Downloads des LethalFlow-Pakets (Update auf genau diese Version; unverändertes Paket zählt beim älteren Release)");
+                Log.Info("  Launcher = Downloads der Launcher-exe (Selbst-Update)");
+                long sumStarts = 0, sumInst = 0;
+                foreach (var r in list.Where(x => !x.draft))
+                {
+                    var a = r.assets ?? new List<GhAsset>();
+                    long starts = a.Where(x => x.name == "version.json").Sum(x => x.download_count);
+                    long inst = a.Where(x => x.name.StartsWith("lethalflow-", StringComparison.OrdinalIgnoreCase)).Sum(x => x.download_count);
+                    long launcher = a.Where(x => x.name == "LethalFlowLauncher.exe").Sum(x => x.download_count);
+                    string kind = r.IsTest ? "  [Test]" : r.IsWithdrawn ? "  [zurückgezogen]" : "";
+                    Log.Info($"  {r.tag_name,-22} {r.When:dd.MM. HH:mm}   Starts {starts,5}   Installiert {inst,4}   Launcher {launcher,4}{kind}");
+                    if (!r.IsTest) { sumStarts += starts; sumInst += inst; }
+                }
+                Log.Info($"  Summe ohne Test-Releases: Starts {sumStarts}, Installationen {sumInst}. Deine eigenen Starts sind mitgezählt.");
+            }
+            catch (Exception ex) { Log.Warn("Statistik nicht abrufbar: " + ex.Message); }
+            finally { busy = false; btnStats.Enabled = true; }
         }
 
         private void AskToken()

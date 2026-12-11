@@ -23,6 +23,7 @@ namespace LethalFlowLauncher
         [DataMember] public bool draft { get; set; }
         [DataMember] public string published_at { get; set; }
         [DataMember] public string created_at { get; set; }
+        [DataMember] public List<GhAsset> assets { get; set; }   // nur fürs Upload-Werkzeug (Statistik)
 
         public const string WithdrawnMark = "[Zurückgezogen] ";
         public bool IsTest => (tag_name ?? "").StartsWith("test-", StringComparison.OrdinalIgnoreCase);
@@ -42,6 +43,13 @@ namespace LethalFlowLauncher
         }
 
         public string ManifestUrl => $"https://github.com/{Releases.Owner}/{Releases.Repo}/releases/download/{Uri.EscapeDataString(tag_name)}/version.json";
+    }
+
+    [DataContract]
+    public sealed class GhAsset
+    {
+        [DataMember] public string name { get; set; }
+        [DataMember] public long download_count { get; set; }
     }
 
     public static class Releases
