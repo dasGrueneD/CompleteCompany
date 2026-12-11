@@ -147,11 +147,57 @@ namespace LethalFlowLauncher
         /// <summary>true während das Fenster mit der Maus verschoben wird (Animationen pausieren dann).</summary>
         public event Action<bool> MovingChanged;
 
+        // ---- Messung beim Verschieben (Fehlersuche Ruckeln): eine Zeile pro Verschiebung in launcher.log ----
+        [DllImport("user32.dll")] private static extern uint GetGuiResources(IntPtr process, uint flags);
+        private readonly System.Diagnostics.Stopwatch moveClock = new System.Diagnostics.Stopwatch();
+        private bool moving;
+        private int moveSteps, slowMsg;
+        private double lastStep, maxGap, ownMs, maxOwn;
+        private string startInfo;
+
+        internal static string Resources()
+        {
+            try
+            {
+                using (var p = System.Diagnostics.Process.GetCurrentProcess())
+                {
+                    IntPtr h = p.Handle;
+                    return $"GDI {GetGuiResources(h, 0)}, USER {GetGuiResources(h, 1)}, Handles {p.HandleCount}, RAM {p.PrivateMemorySize64 / 1048576} MB, CPU {p.TotalProcessorTime.TotalSeconds:0.0} s";
+                }
+            }
+            catch (Exception ex) { return "Ressourcen unbekannt (" + ex.Message + ")"; }
+        }
+
         protected override void WndProc(ref Message m)
         {
-            if (m.Msg == 0x231 /* WM_ENTERSIZEMOVE */) MovingChanged?.Invoke(true);
-            else if (m.Msg == 0x232 /* WM_EXITSIZEMOVE */) MovingChanged?.Invoke(false);
+            if (m.Msg == 0x231 /* WM_ENTERSIZEMOVE */)
+            {
+                moving = true; moveSteps = 0; maxGap = 0; ownMs = 0; maxOwn = 0; slowMsg = 0; lastStep = 0;
+                startInfo = Resources();
+                moveClock.Restart();
+                MovingChanged?.Invoke(true);
+            }
+            else if (m.Msg == 0x232 /* WM_EXITSIZEMOVE */ && moving)
+            {
+                moving = false;
+                double total = moveClock.Elapsed.TotalMilliseconds;
+                MovingChanged?.Invoke(false);
+                if (total > 300)
+                    Log.Info($"Verschieben: {total:0} ms, {moveSteps} Schritte, größte Lücke {maxGap:0} ms, eigene Arbeit {ownMs:0} ms (max {maxOwn:0} ms bei 0x{slowMsg:X}) | Start: {startInfo} | Ende: {Resources()}");
+            }
+            if (!moving) { base.WndProc(ref m); return; }
+
+            double t0 = moveClock.Elapsed.TotalMilliseconds;
+            if (m.Msg == 0x216 /* WM_MOVING */)
+            {
+                moveSteps++;
+                if (lastStep > 0) maxGap = Math.Max(maxGap, t0 - lastStep);
+                lastStep = t0;
+            }
             base.WndProc(ref m);
+            double d = moveClock.Elapsed.TotalMilliseconds - t0;
+            ownMs += d;
+            if (d > maxOwn) { maxOwn = d; slowMsg = m.Msg; }
         }
 
         protected override CreateParams CreateParams

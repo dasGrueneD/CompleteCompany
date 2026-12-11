@@ -339,6 +339,7 @@ namespace LethalFlowLauncher
             pageReadme.Visible = p == pageReadme;
             pageAdvanced.Visible = p == pageAdvanced;
             if (p != pageAdvanced) ClearAdvanced();
+            Log.Info("Seite: " + (p == pageSettings ? "Einstellungen" : p == pageReadme ? "Was ist neu" : p == pageAdvanced ? "Advanced" : "Spielen") + " | " + Resources());
             stage.Visible = p == null;
             btnGear.Active = p != null;
             btnGear.Invalidate();
