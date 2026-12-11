@@ -28,17 +28,14 @@ public static class ItemCategory
 		{
 			return mattyFixes_Path;
 		}
-		ItemType itemType = ItemType.Unknown;
-		mattyFixes_Path = item.ComputePath("Unknown");
-		if (DawnLibProxy.Enabled)
+		// 1.2.1: ohne DawnLib. Was LethalLib registriert hat, ist "Modded", alles andere gilt als Spiel-Gegenstand ("Vanilla"),
+		// damit die eingebauten Drehungen (PluginResources, Schlüssel "Vanilla/...") weiter greifen.
+		ItemType itemType = ItemType.Vanilla;
+		mattyFixes_Path = item.ComputePath("Vanilla");
+		if (LethalLibProxy.Enabled && LethalLibProxy.TryGetModName(item, out string modName))
 		{
-			string path;
-			ItemType itemType2 = DawnLibProxy.DefineItem(item, out path);
-			if (itemType <= itemType2)
-			{
-				itemType = itemType2;
-				mattyFixes_Path = path;
-			}
+			itemType = ItemType.Modded;
+			mattyFixes_Path = item.ComputePath("LethalLib", modName);
 		}
 		ItemExt.Of(item).MattyFixes_ItemType = itemType;
 		ItemExt.Of(item).MattyFixes_Path = mattyFixes_Path;

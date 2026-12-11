@@ -1,12 +1,11 @@
 {
   "name": "LethalFlow",
-  "version_number": "1.1.0",
+  "version_number": "1.2.4",
   "website_url": "https://github.com/dasGrueneD/CompleteCompany",
   "description": "Many small mods merged into one refined, multiplayer-ready mod: Jarvis voice companion, skill tree, Modify Flow settings menu, ship windows, space sky, drone, fairer late game and many fixes.",
   "dependencies": [
     "BepInEx-BepInExPack-5.4.2305",
     "Evaisa-LethalLib-1.2.0",
-    "TeamXiaolan-DawnLib-0.9.25",
     "notnotnotswipez-MoreCompany-1.14.0",
     "FlipMods-TooManyEmotes-2.3.17"
   ]

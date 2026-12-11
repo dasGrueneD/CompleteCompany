@@ -30,7 +30,10 @@ namespace LethalFlow.Modules
         }
 
         internal static Language Current => Entry.Value;
-        internal static bool En => Current == Language.English;
+        internal static bool En => ForceEn ?? Current == Language.English;
+
+        /// <summary>1.2.3: nur für den Launcher-Export (englische Texte holen, ohne die Sprache umzustellen).</summary>
+        internal static bool? ForceEn;
 
         /// <summary>Text in der eingestellten Sprache.</summary>
         /// <summary>0.75: Sprache von Jarvis (Stimme, Erkennung, Antworten). Wird beim Start festgelegt, weil Stimme und

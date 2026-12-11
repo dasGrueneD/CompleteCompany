@@ -115,17 +115,13 @@ internal class StartOfRoundPatch
 	}
 
 	[HarmonyPrefix]
-	[HarmonyAfter(new string[] { "evaisa.lethallib", "imabatby.lethallevelloader", "com.github.teamxiaolan.dawnlib" })]
+	[HarmonyAfter(new string[] { "evaisa.lethallib", "imabatby.lethallevelloader" })]
 	[HarmonyPatch(typeof(StartOfRound), "Start")]
 	private static void PopulateModdedCache(StartOfRound __instance, bool __runOriginal)
 	{
 		if (LethalLibProxy.Enabled)
 		{
 			LethalLibProxy.PopulateModdedItems();
-		}
-		if (DawnLibProxy.Enabled)
-		{
-			DawnLibProxy.PopulateModdedItems();
 		}
 		if (!MattyFixes.PluginConfig.ItemClipping.Enabled.Value || !__runOriginal)
 		{
