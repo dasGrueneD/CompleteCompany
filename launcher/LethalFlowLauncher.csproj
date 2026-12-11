@@ -5,9 +5,10 @@
     <LangVersion>latest</LangVersion>
     <AssemblyName>LethalFlowLauncher</AssemblyName>
     <RootNamespace>LethalFlowLauncher</RootNamespace>
-    <Version>0.7.4</Version>
+    <Version>0.7.5</Version>
     <Product>LethalFlow Launcher</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
     <DebugType>embedded</DebugType>
     <Nullable>disable</Nullable>
   </PropertyGroup>
