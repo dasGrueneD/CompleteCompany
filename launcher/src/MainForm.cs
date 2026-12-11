@@ -55,9 +55,11 @@ namespace LethalFlowLauncher
         private readonly Label lblAdvHint = new Label { AutoSize = false, ForeColor = Theme.Orange, Font = Theme.Ui(10f, FontStyle.Bold) };
         private readonly HostList advList = new HostList();
         private readonly Button btnAdvSave = Theme.Btn("", 160), btnAdvDefault = Theme.Btn("", 220);
-        private readonly Label lblAdvStatus = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(9f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
         private readonly List<HostEntry> advRows = new List<HostEntry>();
         private HostExport advExport;
+
+        // Unten auf den Seiten: Abstand nach unten = Abstand zur Seite. Der Ladebalken deckt die unteren 6 Pixel der Seite ab.
+        private const int Side = 18, BarOverlap = 6, Bottom = Side + BarOverlap;
         private readonly Label lblGamePath = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f), AutoEllipsis = true };
         private readonly Label lblLauncher = new Label { AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Ui(8.5f) };
         private readonly TextView readme = new TextView();
@@ -89,9 +91,13 @@ namespace LethalFlowLauncher
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             var stageRect = new Rectangle(21, 100, 920, 518);   // 16:9
-            lblSub.Location = new Point(lblTitle.Left + 4, 82);
             btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
             btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
+            lblSub.Visible = false;   // „LAUNCHER“ unter dem Titel entfällt
+            // Überschrift und Zurück-Pfeil senkrecht mittig auf Höhe von Sprache und Zahnrad
+            int headMid = btnGear.Top + btnGear.Height / 2;
+            lblTitle.Top = headMid - lblTitle.PreferredHeight / 2;
+            lblBack.Top = headMid - lblBack.PreferredHeight / 2;
             stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = pageAdvanced.Bounds = stageRect;
             bar.Height = 12;
             bar.Bounds = new Rectangle(21, stageRect.Bottom - 6, 920, 12);   // mittig auf der Unterkante des Bildes
@@ -139,6 +145,7 @@ namespace LethalFlowLauncher
             Shown += async (s, e) =>
             {
                 stage.SetSlides(ImageCache.Cached());
+                stage.Caption = ImageCache.CachedText();
                 WarnIfProtectedFolder();
                 if (GameFiles.GameRunning()) { game = GameState.Running; bar.Value = 1; watch.Start(); }
                 UpdatePlay();
@@ -155,12 +162,13 @@ namespace LethalFlowLauncher
             chkConsole.Bounds = new Rectangle(20, 100, 420, 32);
             chkJarvis.Bounds = new Rectangle(20, 138, 420, 32);
             chkLogFile.Bounds = new Rectangle(20, 176, 420, 32);
-            btnLogs.Bounds = new Rectangle(18, 226, 220, 34);
-            btnGameOpen.Bounds = new Rectangle(18, 268, 220, 34);
-            btnGameChange.Bounds = new Rectangle(18, 310, 220, 34);
-            lblGamePath.Bounds = new Rectangle(20, 350, w - 40, 20);
-            btnRemove.Location = new Point(18, pageSettings.Height - btnRemove.Height - 18);
-            btnAdvanced.Location = new Point(w - 18 - btnAdvanced.Width, btnRemove.Top);
+            // Knöpfe untereinander mit demselben Zwischenraum wie die Kästchen (Kästchen 18 hoch, alle 38 Pixel = 20 Pixel Luft)
+            const int gap = 20;
+            int y = 176 + (32 - 18) / 2 + 18 + gap;
+            foreach (var b in new[] { btnLogs, btnGameOpen, btnGameChange }) { b.Bounds = new Rectangle(18, y, 220, 34); y += 34 + gap; }
+            lblGamePath.Bounds = new Rectangle(20, y - gap + 6, w - 40, 20);
+            btnRemove.Location = new Point(Side, pageSettings.Height - btnRemove.Height - Bottom);
+            btnAdvanced.Location = new Point(w - Side - btnAdvanced.Width, btnRemove.Top);
             lblLauncher.Location = new Point(w / 2 - 40, btnRemove.Top + 10);
             pageSettings.Controls.AddRange(new Control[] { btnAdvanced, lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
         }
@@ -175,14 +183,14 @@ namespace LethalFlowLauncher
         {
             int w = pageAdvanced.Width, h = pageAdvanced.Height;
             lblAdvHint.Bounds = new Rectangle(18, 14, w - 36, 44);
-            advList.Bounds = new Rectangle(18, 62, w - 36, h - 62 - 62);
-            btnAdvSave.Location = new Point(18, h - 18 - btnAdvSave.Height);
-            btnAdvDefault.Location = new Point(btnAdvSave.Right + 10, btnAdvSave.Top);
-            lblAdvStatus.Bounds = new Rectangle(btnAdvDefault.Right + 14, btnAdvSave.Top, w - btnAdvDefault.Right - 32, btnAdvSave.Height);
-            pageAdvanced.Controls.AddRange(new Control[] { lblAdvHint, advList, btnAdvSave, btnAdvDefault, lblAdvStatus });
+            advList.Bounds = new Rectangle(18, 62, w - 36, h - 62 - Bottom - 34 - 12);
+            btnAdvSave.Location = new Point(Side, h - Bottom - btnAdvSave.Height);
+            btnAdvDefault.Location = new Point(w - Side - btnAdvDefault.Width, btnAdvSave.Top);
+            pageAdvanced.Controls.AddRange(new Control[] { lblAdvHint, advList, btnAdvSave, btnAdvDefault });
         }
 
-        private void AdvStatus(string text, Color c) { lblAdvStatus.Text = text; lblAdvStatus.ForeColor = c; }
+        /// <summary>Meldungen der Advanced-Seite stehen unten in der Statuszeile (leerer Text lässt die Zeile, wie sie ist).</summary>
+        private void AdvStatus(string text, Color c) { if (!string.IsNullOrEmpty(text)) SetStatus(text, c); }
 
         /// <summary>Liste aus lethalflow.launcher.json, Werte aus lethalflow.cfg.</summary>
         /// <summary>Beim Verlassen der Seite nur das offene Eingabefeld schließen (die Liste ist ein einziges, gezeichnetes Element).</summary>
@@ -285,11 +293,10 @@ namespace LethalFlowLauncher
             bool sub = pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible;
             lblTitle.Text = pageAdvanced.Visible ? "ADVANCED SETTINGS" : pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
             lblTitle.Cursor = sub ? Cursors.Hand : Cursors.Default;
-            lblSub.Visible = !sub;
             lblBack.Visible = sub;
             lblBack.ForeColor = Theme.OrangeDim;
             // Pfeil links neben der Überschrift, Überschrift rückt dafür nach rechts
-            lblBack.Location = new Point(14, 44);
+            lblBack.Left = 14;
             lblTitle.Left = sub ? lblBack.Left + lblBack.PreferredWidth + 2 : 18;
         }
 
@@ -519,8 +526,9 @@ namespace LethalFlowLauncher
         {
             try
             {
+                ImageCache.SaveText(m.imageText);
                 var files = await ImageCache.SyncAsync(m.images, Updater.Http, CancellationToken.None);
-                if (!IsDisposed) BeginInvoke(new Action(() => stage.SetSlides(files)));
+                if (!IsDisposed) BeginInvoke(new Action(() => { stage.SetSlides(files); stage.Caption = m.imageText; }));
             }
             catch (Exception ex) { Log.Warn("Bilder: " + ex.Message); }
         }

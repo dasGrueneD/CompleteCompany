@@ -8,6 +8,7 @@
 //   "notes": "Was ist neu ...",
 //   "minLauncher": "0.1.0",                 // ältere Launcher müssen sich erst selbst aktualisieren
 //   "images": [ { "url": "...", "sha256": "...", "size": 123 } ],   // bis zu 5 Bilder für den Launcher (16:9)
+//   "imageText": "Text oben links auf den Bildern",                  // optional, ab Launcher 0.7.0
 //   "launcher": { "version": "0.1.0", "url": "...", "sha256": "...", "size": 123 },
 //   "packages": [
 //     { "id": "bepinex", "name": "BepInEx", "version": "5.4.2305",
@@ -34,6 +35,7 @@ namespace LethalFlowLauncher
         public LauncherInfo launcher { get; set; }
         public List<PackageInfo> packages { get; set; } = new List<PackageInfo>();
         public List<ImageInfo> images { get; set; }      // Bilder für den Launcher (16:9), optional, ab Launcher 0.4.0
+        public string imageText { get; set; }            // Text oben links auf den Bildern, optional, ab Launcher 0.7.0
 
         public static ReleaseManifest Parse(string json)
         {

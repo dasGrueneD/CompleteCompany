@@ -29,8 +29,10 @@ namespace LethalFlowLauncher
         private static readonly string Home = AppDomain.CurrentDomain.BaseDirectory;
         private string LibsDir => Path.Combine(Home, "bibliotheken");
         private string ImagesDir => Path.Combine(Home, "bilder");
+        private string ImageTextFile => Path.Combine(Home, "bildtext.txt");
 
         private readonly TextBox txtZip = new TextBox { Dock = DockStyle.Fill, AllowDrop = true };
+        private readonly TextBox txtImageText = new TextBox { Dock = DockStyle.Fill };
         private readonly TextBox txtNotes = new TextBox { Multiline = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical };
         private readonly CheckBox chkTest = new CheckBox { Text = "Test-Release (Freunde bekommen es nicht, nur Launcher mit Test-Adresse)", AutoSize = true, Checked = true };
         private readonly TextBox txtLog = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 8.5f) };
@@ -44,16 +46,17 @@ namespace LethalFlowLauncher
         public UploaderForm()
         {
             Text = "LethalFlow Upload-Werkzeug";
-            ClientSize = new Size(820, 560);
+            ClientSize = new Size(820, 590);
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
 
-            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 5, Padding = new Padding(10) };
+            var grid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 6, Padding = new Padding(10) };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 130));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 90));
+            grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -61,14 +64,19 @@ namespace LethalFlowLauncher
             grid.Controls.Add(txtZip, 1, 0);
             grid.Controls.Add(new Label { Text = "Was ist neu:", AutoSize = true }, 0, 1);
             grid.Controls.Add(txtNotes, 1, 1);
-            grid.Controls.Add(chkTest, 1, 2);
+            grid.Controls.Add(new Label { Text = "Text auf Bildern:", AutoSize = true, Anchor = AnchorStyles.Left }, 0, 2);
+            grid.Controls.Add(txtImageText, 1, 2);
+            grid.Controls.Add(chkTest, 1, 3);
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
             row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnToken, btnLibs, btnImages });
-            grid.Controls.Add(row, 0, 3);
+            grid.Controls.Add(row, 0, 4);
             grid.SetColumnSpan(row, 2);
-            grid.Controls.Add(txtLog, 0, 4);
+            grid.Controls.Add(txtLog, 0, 5);
             grid.SetColumnSpan(txtLog, 2);
             Controls.Add(grid);
+            // Bildtext bleibt gespeichert, bis er geändert wird (leer = kein Text im Launcher)
+            try { if (File.Exists(ImageTextFile)) txtImageText.Text = File.ReadAllText(ImageTextFile).Trim(); } catch { }
+            txtImageText.TextChanged += (s, e) => { try { File.WriteAllText(ImageTextFile, txtImageText.Text); } catch { } };
 
             DragEnter += (s, e) => e.Effect = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
             DragDrop += (s, e) => txtZip.Text = ((string[])e.Data.GetData(DataFormats.FileDrop)).FirstOrDefault(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) ?? txtZip.Text;
@@ -131,6 +139,7 @@ namespace LethalFlowLauncher
                 string version = null;
                 BuildResult result = null;
                 string notes = txtNotes.Text;
+                string imageText = txtImageText.Text;
                 string zip = txtZip.Text;
                 string launcherExe = Path.Combine(Home, "LethalFlowLauncher.exe");
                 version = PackageBuilder.ReadVersion(zip);
@@ -139,7 +148,7 @@ namespace LethalFlowLauncher
                 for (int n = 2; await gh.TagExistsAsync(tag, CancellationToken.None); n++) tag = $"v{version}-{n}";
                 Log.Info($"Baue Pakete für {tag} ...");
                 await Task.Run(() => result = PackageBuilder.Build(zip, LibsDir, previous, outDir, GitHub.ReleaseDownloadBase(tag), notes,
-                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir));
+                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir, imageText));
                 foreach (var s in result.Summary) Log.Info("  " + s);
                 foreach (var w in result.Warnings) Log.Warn("  " + w);
                 if (!File.Exists(launcherExe)) Log.Warn("LethalFlowLauncher.exe liegt nicht neben dem Upload-Werkzeug, Launcher-Datei wird nicht mitveröffentlicht.");

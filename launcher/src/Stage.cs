@@ -47,6 +47,13 @@ namespace LethalFlowLauncher
         private readonly Font fontPlay = Theme.Mono(16f, FontStyle.Bold);
         private readonly Font fontVersion = Theme.Ui(9.5f);
         private readonly Font fontPlaceholder = Theme.Mono(44f, FontStyle.Bold);
+        private readonly Font fontCaption = Theme.Mono(15f, FontStyle.Bold);
+
+        // Text oben links auf den Bildern (aus dem Release), mit dunklem Hintergrund, der weich ins Bild ausläuft
+        private string caption;
+        private Bitmap captionBack;
+        private Rectangle captionText;
+        private const int CapPad = 14, CapFadeX = 90, CapFadeY = 46, CapMaxW = 380;
 
         [DllImport("winmm.dll")] private static extern uint timeBeginPeriod(uint ms);
         [DllImport("winmm.dll")] private static extern uint timeEndPeriod(uint ms);
@@ -67,6 +74,55 @@ namespace LethalFlowLauncher
         public bool RefreshEnabled { get => refreshEnabled; set { refreshEnabled = value; Invalidate(); } }
         public bool RefreshBusy { get => refreshBusy; set { refreshBusy = value; UpdateTimer(); Invalidate(); } }
         public void SetTexts(string playT, string stopT) { playText = playT; stopText = stopT; Invalidate(); }
+
+        public string Caption
+        {
+            get => caption;
+            set
+            {
+                value = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+                if (value == caption) return;
+                caption = value;
+                BuildCaption();
+                Invalidate();
+            }
+        }
+
+        /// <summary>Hintergrund für den Bildtext einmal berechnen: dunkel unter dem Text, nach rechts und unten sanft auslaufend.</summary>
+        private void BuildCaption()
+        {
+            captionBack?.Dispose(); captionBack = null;
+            if (caption == null) return;
+            var size = TextRenderer.MeasureText(caption, fontCaption, new Size(CapMaxW, 400), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            captionText = new Rectangle(Edge, CapPad + 2, Math.Min(CapMaxW, size.Width), size.Height);
+            int coreW = captionText.Right + CapPad, coreH = captionText.Bottom + CapPad - 4;
+            int w = coreW + CapFadeX, h = coreH + CapFadeY;
+            var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb);
+            var data = bmp.LockBits(new Rectangle(0, 0, w, h), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
+            var px = new int[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                double fy = y <= coreH ? 1 : Smooth(1 - (y - coreH) / (double)CapFadeY);
+                for (int x = 0; x < w; x++)
+                {
+                    double fx = x <= coreW ? 1 : Smooth(1 - (x - coreW) / (double)CapFadeX);
+                    int a = (int)(175 * fx * fy);
+                    px[y * w + x] = a << 24;   // schwarz mit Deckkraft a
+                }
+            }
+            Marshal.Copy(px, 0, data.Scan0, px.Length);
+            bmp.UnlockBits(data);
+            captionBack = bmp;
+        }
+
+        private static double Smooth(double t) { t = Math.Max(0, Math.Min(1, t)); return t * t * (3 - 2 * t); }
+
+        private void DrawCaption(Graphics g)
+        {
+            if (captionBack == null) return;
+            g.DrawImageUnscaled(captionBack, 0, 0);
+            TextRenderer.DrawText(g, caption, fontCaption, captionText, Theme.Orange, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+        }
 
         /// <summary>Fenster wird verschoben: Bildwechsel und Animationen anhalten, damit das Fenster der Maus sofort folgt.</summary>
         public bool Paused
@@ -290,6 +346,7 @@ namespace LethalFlowLauncher
                 }
             }
 
+            DrawCaption(g);
             g.SmoothingMode = SmoothingMode.AntiAlias;
             if (slides.Count > 1)
             {
@@ -316,9 +373,9 @@ namespace LethalFlowLauncher
                     g.FillRectangle(b, zone);
             float cx = zone.X + zone.Width / 2f, cy = zone.Y + zone.Height / 2f, s = isHot ? 15 : 13;
             var pts = new[] { new PointF(cx - d * s * 0.5f, cy - s), new PointF(cx + d * s * 0.5f, cy), new PointF(cx - d * s * 0.5f, cy + s) };
-            using (var shadow = new Pen(Color.FromArgb(150, 0, 0, 0), 6f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                g.DrawLines(shadow, pts);
-            using (var p = new Pen(isHot ? Theme.OrangeHot : Color.FromArgb(220, 255, 255, 255), 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var glow = new Pen(Color.FromArgb(isHot ? 0 : 70, 255, 255, 255), 6.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+                g.DrawLines(glow, pts);   // schwacher heller Rand, damit der schwarze Pfeil auch auf dunklen Bildern sichtbar bleibt
+            using (var p = new Pen(isHot ? Theme.OrangeHot : Color.Black, 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(p, pts);
         }
 
@@ -465,7 +522,7 @@ namespace LethalFlowLauncher
                 if (fastTimer) { try { timeEndPeriod(1); } catch { } fastTimer = false; }
                 frame.Dispose(); auto.Dispose();
                 foreach (var b in slides) b.Dispose();
-                fontPlay.Dispose(); fontVersion.Dispose(); fontPlaceholder.Dispose();
+                fontPlay.Dispose(); fontVersion.Dispose(); fontPlaceholder.Dispose(); fontCaption.Dispose(); captionBack?.Dispose();
             }
             base.Dispose(disposing);
         }

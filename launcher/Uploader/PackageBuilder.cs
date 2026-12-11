@@ -46,7 +46,7 @@ namespace LethalFlowLauncher
         }
 
         public static BuildResult Build(string lethalFlowZip, string libsDir, ReleaseManifest previous, string outDir,
-                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null)
+                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null, string imageText = null)
         {
             var r = new BuildResult();
             Directory.CreateDirectory(outDir);
@@ -144,6 +144,9 @@ namespace LethalFlowLauncher
 
             // 5. Bilder für den Launcher (Ordner "bilder", bis zu 5, werden auf 1280x720 zugeschnitten)
             manifest.images = BuildImages(imagesDir, previous, outDir, releaseBaseUrl, r);
+            // 6. Text oben links auf den Bildern (leer = kein Text)
+            manifest.imageText = string.IsNullOrWhiteSpace(imageText) ? null : imageText.Trim();
+            r.Summary.Add(manifest.imageText == null ? "Bildtext: keiner" : "Bildtext: " + manifest.imageText.Replace("\r", "").Replace("\n", " / "));
 
             manifest.Validate();
             string json = System.IO.Path.Combine(outDir, "version.json");

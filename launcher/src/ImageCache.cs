@@ -16,6 +16,25 @@ namespace LethalFlowLauncher
         public static string Dir => Path.Combine(Paths.Root, "bilder");
         private static string OrderFile => Path.Combine(Dir, "reihenfolge.txt");
 
+        private static string TextFile => Path.Combine(Paths.Root, "bildtext.txt");
+
+        /// <summary>Zuletzt bekannter Bildtext (oben links auf den Bildern), null = keiner.</summary>
+        public static string CachedText()
+        {
+            try { return File.Exists(TextFile) ? File.ReadAllText(TextFile).Trim() : null; } catch { return null; }
+        }
+
+        /// <summary>Bildtext aus dem Release merken (null/leer = keiner).</summary>
+        public static void SaveText(string text)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(text)) { if (File.Exists(TextFile)) File.Delete(TextFile); }
+                else Files.WriteAtomic(TextFile, text.Trim());
+            }
+            catch (Exception ex) { Log.Warn("Bildtext nicht gespeichert: " + ex.Message); }
+        }
+
         /// <summary>Zuletzt bekannte Bilder (für den Start ohne Warten aufs Internet).</summary>
         public static List<string> Cached()
         {
