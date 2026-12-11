@@ -260,17 +260,16 @@ namespace LethalFlowLauncher
 
         protected override void OnPaint(PaintEventArgs e)
         {
-            try { Paint(e.Graphics); }
+            try { PaintStage(e.Graphics); }
             catch (Exception ex) { if (!paintFailed) { paintFailed = true; Log.Warn("Zeichnen: " + ex); } }
         }
         private bool paintFailed;
 
-        private void Paint(Graphics g)
+        private void PaintStage(Graphics g)
         {
             if (slides.Count == 0) DrawPlaceholder(g);
             else
             {
-                g.CompositingMode = CompositingMode.SourceCopy;   // Bilder sind deckend: kopieren statt mischen
                 if (next < 0) g.DrawImageUnscaled(slides[index], 0, 0);
                 else
                 {
@@ -280,16 +279,13 @@ namespace LethalFlowLauncher
                     int oldX = -(int)Math.Round(off * 0.35) * dir;
                     int newX = dir * (Width - off);
                     g.DrawImageUnscaled(slides[index], oldX, 0);
-                    g.CompositingMode = CompositingMode.SourceOver;
                     using (var dim = new SolidBrush(Color.FromArgb((int)(110 * t), 0, 0, 0)))
                     {
                         if (dir > 0) g.FillRectangle(dim, 0, 0, newX, Height);
                         else g.FillRectangle(dim, newX + Width, 0, -newX, Height);
                     }
-                    g.CompositingMode = CompositingMode.SourceCopy;
                     g.DrawImageUnscaled(slides[next], newX, 0);
                 }
-                g.CompositingMode = CompositingMode.SourceOver;
             }
 
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -442,7 +438,7 @@ namespace LethalFlowLauncher
                     case 0: Spider(g, b, p, t, eyes); eyeW = 3.2f; eyeH = 3.2f; break;
                     case 1: Wraith(g, b, p, t, eyes); eyeW = 5f; eyeH = 2.4f; break;
                     case 2: Blob(g, b, p, t, eyes); eyeW = 5f; eyeH = 5f; break;
-                    case 3: Crawler(g, b, p, t, eyes); eyeW = 4.4f; eyeH = 2.8f; break;
+                    case 3: Crawler(g, b, p, t, eyes); eyeW = 4.8f; eyeH = 3.6f; break;
                     default: Beetle(g, b, p, t, eyes); eyeW = 4f; eyeH = 3.4f; break;
                 }
             }
