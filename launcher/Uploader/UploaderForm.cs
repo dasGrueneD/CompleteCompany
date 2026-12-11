@@ -176,6 +176,7 @@ namespace LethalFlowLauncher
                 BuildResult result = null;
                 string notes = txtNotes.Text;
                 string imageText = txtImageText.Text;
+                var configValues = ConfigValueFile.Load(Path.Combine(Home, "einstellungen.txt"));
                 string zip = txtZip.Text;
                 string launcherExe = Path.Combine(Home, "LethalFlowLauncher.exe");
                 version = PackageBuilder.ReadVersion(zip);
@@ -184,7 +185,7 @@ namespace LethalFlowLauncher
                 for (int n = 2; await gh.TagExistsAsync(tag, CancellationToken.None); n++) tag = $"v{version}-{n}";
                 Log.Info($"Baue Pakete für {tag} ...");
                 await Task.Run(() => result = PackageBuilder.Build(zip, LibsDir, previous, outDir, GitHub.ReleaseDownloadBase(tag), notes,
-                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir, imageText));
+                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir, imageText, configValues));
                 foreach (var s in result.Summary) Log.Info("  " + s);
                 foreach (var w in result.Warnings) Log.Warn("  " + w);
                 if (!File.Exists(launcherExe)) Log.Warn("LethalFlowLauncher.exe liegt nicht neben dem Upload-Werkzeug, Launcher-Datei wird nicht mitveröffentlicht.");

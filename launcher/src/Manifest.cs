@@ -9,6 +9,7 @@
 //   "minLauncher": "0.1.0",                 // ältere Launcher müssen sich erst selbst aktualisieren
 //   "images": [ { "url": "...", "sha256": "...", "size": 123 } ],   // bis zu 5 Bilder für den Launcher (16:9)
 //   "imageText": "Text oben links auf den Bildern",                  // optional, ab Launcher 0.7.0
+//   "configValues": [ { "file": "FlipMods.TooManyEmotes.cfg", "section": "Emote Settings", "key": "PersistentUnlocks", "value": "true" } ],   // ab 0.8.0
 //   "launcher": { "version": "0.1.0", "url": "...", "sha256": "...", "size": 123 },
 //   "packages": [
 //     { "id": "bepinex", "name": "BepInEx", "version": "5.4.2305",
@@ -36,6 +37,7 @@ namespace LethalFlowLauncher
         public List<PackageInfo> packages { get; set; } = new List<PackageInfo>();
         public List<ImageInfo> images { get; set; }      // Bilder für den Launcher (16:9), optional, ab Launcher 0.4.0
         public string imageText { get; set; }            // Text oben links auf den Bildern, optional, ab Launcher 0.7.0
+        public List<ConfigValue> configValues { get; set; }   // feste Config-Werte für alle (z. B. TooManyEmotes), ab Launcher 0.8.0
 
         public static ReleaseManifest Parse(string json)
         {
@@ -70,6 +72,12 @@ namespace LethalFlowLauncher
                     if (!Hash.IsSha256(kv.Value)) throw new RepoException($"version.json: Datei {kv.Key} hat keine gültige Prüfsumme.");
                 }
             }
+            if (configValues != null)
+                foreach (var c in configValues)
+                    if (c == null || string.IsNullOrWhiteSpace(c.file) || c.file != System.IO.Path.GetFileName(c.file) || !c.file.EndsWith(".cfg", StringComparison.OrdinalIgnoreCase)
+                        || string.IsNullOrWhiteSpace(c.section) || string.IsNullOrWhiteSpace(c.key) || c.value == null
+                        || (c.section + c.key + c.value).IndexOfAny(new[] { '\r', '\n' }) >= 0)
+                        throw new RepoException("version.json: ungültiger Config-Wert (" + c?.file + " / " + c?.key + ").");
             if (images != null)
                 foreach (var im in images)
                     if (im == null || !Hash.IsSha256(im.sha256) || !Uri.TryCreate(im.url, UriKind.Absolute, out var iu) || iu.Scheme != "https")
@@ -85,6 +93,15 @@ namespace LethalFlowLauncher
         public string url { get; set; }
         public string sha256 { get; set; }
         public long size { get; set; }
+    }
+
+    /// <summary>Ein Wert, den der Launcher bei allen in eine BepInEx-Config schreibt (nur dieser Schlüssel, Rest bleibt).</summary>
+    public sealed class ConfigValue
+    {
+        public string file { get; set; }      // Dateiname in BepInEx\config, z. B. FlipMods.TooManyEmotes.cfg
+        public string section { get; set; }
+        public string key { get; set; }
+        public string value { get; set; }
     }
 
     public sealed class ImageInfo

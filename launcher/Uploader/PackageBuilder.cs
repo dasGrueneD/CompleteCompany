@@ -46,7 +46,7 @@ namespace LethalFlowLauncher
         }
 
         public static BuildResult Build(string lethalFlowZip, string libsDir, ReleaseManifest previous, string outDir,
-                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null, string imageText = null)
+                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null, string imageText = null, List<ConfigValue> configValues = null)
         {
             var r = new BuildResult();
             Directory.CreateDirectory(outDir);
@@ -144,6 +144,9 @@ namespace LethalFlowLauncher
 
             // 5. Bilder für den Launcher (Ordner "bilder", bis zu 5, werden auf 1280x720 zugeschnitten)
             manifest.images = BuildImages(imagesDir, previous, outDir, releaseBaseUrl, r);
+            // 7. Feste Config-Werte für alle (Datei "einstellungen.txt" neben dem Upload-Werkzeug)
+            manifest.configValues = configValues != null && configValues.Count > 0 ? configValues : null;
+            r.Summary.Add($"Feste Config-Werte: {configValues?.Count ?? 0}");
             // 6. Text oben links auf den Bildern (leer = kein Text)
             manifest.imageText = string.IsNullOrWhiteSpace(imageText) ? null : imageText.Trim();
             r.Summary.Add(manifest.imageText == null ? "Bildtext: keiner" : "Bildtext: " + manifest.imageText.Replace("\r", "").Replace("\n", " / "));
@@ -396,6 +399,39 @@ namespace LethalFlowLauncher
                     var e = z.CreateEntry(kv.Key, CompressionLevel.Optimal);
                     using (var s = e.Open()) s.Write(kv.Value, 0, kv.Value.Length);
                 }
+        }
+    }
+}
+
+namespace LethalFlowLauncher
+{
+    /// <summary>einstellungen.txt: je Zeile "Datei.cfg | Abschnitt | Schlüssel = Wert", # = Kommentar.</summary>
+    public static class ConfigValueFile
+    {
+        public const string Template =
+            "# Feste Einstellungen für alle Mitspieler. Der Launcher trägt sie bei jedem Start ein (nur diese Schlüssel, der Rest der Datei bleibt).\r\n" +
+            "# Form: Datei.cfg | Abschnitt | Schlüssel = Wert      Zeilen mit # werden ignoriert.\r\n" +
+            "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentUnlocks = true\r\n" +
+            "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentUnlocksGlobal = true\r\n" +
+            "FlipMods.TooManyEmotes.cfg | Emote Settings | PersistentEmoteCredits = true\r\n" +
+            "FlipMods.TooManyEmotes.cfg | Emote Audio | DisableBoomboxRequirement = true\r\n";
+
+        public static List<ConfigValue> Load(string path)
+        {
+            if (!File.Exists(path)) File.WriteAllText(path, Template, new UTF8Encoding(false));
+            var list = new List<ConfigValue>();
+            int n = 0;
+            foreach (var raw in File.ReadAllLines(path))
+            {
+                n++;
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var parts = line.Split('|');
+                int eq = parts.Length == 3 ? parts[2].IndexOf('=') : -1;
+                if (eq < 0) throw new InvalidDataException($"einstellungen.txt Zeile {n}: Form muss „Datei.cfg | Abschnitt | Schlüssel = Wert“ sein.");
+                list.Add(new ConfigValue { file = parts[0].Trim(), section = parts[1].Trim(), key = parts[2].Substring(0, eq).Trim(), value = parts[2].Substring(eq + 1).Trim() });
+            }
+            return list;
         }
     }
 }

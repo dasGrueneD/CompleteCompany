@@ -472,6 +472,7 @@ namespace LethalFlowLauncher
                 else
                     SetStatus(L.S("Alles aktuell. Viel Spaß!", "Everything is up to date. Have fun!"), Theme.Green);
                 canPlay = true;
+                ConfigValues.Apply(manifest.configValues);
                 _ = SyncImagesAsync(manifest);
                 if (withdrawn != null)
                 {

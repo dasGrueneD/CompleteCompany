@@ -221,3 +221,30 @@ namespace LethalFlowLauncher
         }
     }
 }
+
+namespace LethalFlowLauncher
+{
+    /// <summary>Feste Config-Werte aus dem Release (version.json "configValues") bei jedem Start eintragen.</summary>
+    public static class ConfigValues
+    {
+        public static void Apply(System.Collections.Generic.List<ConfigValue> values)
+        {
+            if (values == null || values.Count == 0) return;
+            try
+            {
+                if (GameFiles.GameRunning()) return;
+                string dir = System.IO.Path.Combine(Paths.Root, "BepInEx", "config");
+                System.IO.Directory.CreateDirectory(dir);
+                foreach (var g in System.Linq.Enumerable.GroupBy(values, v => v.file, System.StringComparer.OrdinalIgnoreCase))
+                {
+                    var cfg = new BepCfg(System.IO.Path.Combine(dir, System.IO.Path.GetFileName(g.Key)));
+                    int changed = 0;
+                    foreach (var v in g)
+                        if (cfg.Get(v.section, v.key) != v.value) { cfg.Set(v.section, v.key, v.value, "raw"); changed++; }
+                    if (changed > 0) { cfg.Save(); Log.Info($"Config {g.Key}: {changed} Wert(e) aus dem Release eingetragen."); }
+                }
+            }
+            catch (System.Exception ex) { Log.Warn("Config-Werte nicht eingetragen: " + ex.Message); }
+        }
+    }
+}
