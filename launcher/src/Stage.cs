@@ -378,9 +378,7 @@ namespace LethalFlowLauncher
             }
             float cx = zone.X + zone.Width / 2f, cy = zone.Y + zone.Height / 2f, s = isHot ? 15 : 13;
             var pts = new[] { new PointF(cx - d * s * 0.5f, cy - s), new PointF(cx + d * s * 0.5f, cy), new PointF(cx - d * s * 0.5f, cy + s) };
-            using (var glow = new Pen(Color.FromArgb(isHot ? 0 : 70, 255, 255, 255), 6.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
-                g.DrawLines(glow, pts);   // schwacher heller Rand, damit der schwarze Pfeil auch auf dunklen Bildern sichtbar bleibt
-            using (var p = new Pen(isHot ? Theme.OrangeHot : Color.Black, 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            using (var p = new Pen(Color.Black, isHot ? 3.8f : 3.2f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
                 g.DrawLines(p, pts);
         }
 
