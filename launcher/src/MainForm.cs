@@ -131,6 +131,9 @@ namespace LethalFlowLauncher
                 c.MouseEnter += (s, e) => { if (lblBack.Visible) lblBack.ForeColor = Theme.OrangeHot; };
                 c.MouseLeave += (s, e) => lblBack.ForeColor = Theme.OrangeDim;
             }
+            lblVersions.Paint += (s, e) =>
+                TextRenderer.DrawText(e.Graphics, lblVersions.Tag as string ?? "", lblVersions.Font, new Rectangle(0, 0, lblVersions.Width - 12, lblVersions.Height),
+                                      lblVersions.ForeColor, TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
             lblVersions.Click += async (s, e) => { ShowPage(pageReadme); await LoadReadmeAsync(); };
             lblVersions.MouseEnter += (s, e) => { lblVersions.ForeColor = Theme.OrangeHot; lblVersions.BackColor = Theme.Hover; };
             lblVersions.MouseLeave += (s, e) => { lblVersions.ForeColor = Theme.Text; lblVersions.BackColor = Theme.Back; };
@@ -333,9 +336,11 @@ namespace LethalFlowLauncher
         private void UpdateVersionTexts()
         {
             string installed = Updater.LoadInstalled().version;
-            lblVersions.Text = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  " +
-                               (Pinned ? $"{L.S("Festgehalten", "Pinned")}: {latestVersion ?? settings.pinnedTag}" : $"{L.S("Neueste", "Latest")}: {latestVersion ?? "?"}") +
-                               "      " + L.S("Was ist neu  ›", "What's new  ›");
+            // Links „Was ist neu ›“, rechtsbündig die Versionen (siehe Paint-Handler)
+            lblVersions.Text = L.S("Was ist neu  ›", "What's new  ›");
+            lblVersions.Tag = $"{L.S("Installiert", "Installed")}: {installed ?? "–"}  ·  " +
+                              (Pinned ? $"{L.S("Festgehalten", "Pinned")}: {latestVersion ?? settings.pinnedTag}" : $"{L.S("Neueste", "Latest")}: {latestVersion ?? "?"}");
+            lblVersions.Invalidate();
             string v = latestVersion ?? installed ?? "?";
             stage.VersionText = Pinned ? $"Version {v}  ·  {L.S("fest", "pinned")}" : $"Version {v}  ·  {L.S("neueste", "latest")}";
         }
