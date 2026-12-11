@@ -158,7 +158,7 @@ namespace LethalFlowLauncher
                     string url = GitHub.ReleaseDownloadBase(tag) + "version.json";
                     Log.Info("Test-Adresse für den Launcher (in launcher-settings.json bei manifestUrl eintragen oder Launcher mit --manifest starten):");
                     Log.Info(url);
-                    Clipboard.SetText(url);
+                    try { Clipboard.SetText(url); } catch (Exception cex) { Log.Warn("Zwischenablage belegt, Adresse bitte aus dem Log kopieren: " + cex.Message); }
                 }
             }
             catch (Exception ex)
