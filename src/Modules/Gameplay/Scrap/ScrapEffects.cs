@@ -307,15 +307,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var si = g.GetComponent<ScrapItem>();
             if (si == null) return;
             var d = OwnScrap.Def(g);
-            var body = g.playerHeldBy.transform;
-            var fwd = Vector3.ProjectOnPlane(body.forward, Vector3.up);
-            if (fwd.sqrMagnitude < 1e-4f) fwd = body.forward;
-            fwd.Normalize();
-            var rot = Quaternion.LookRotation(-fwd, Vector3.up);
+            // Bezugsrahmen = Kamera des Trägers: das Item bewegt sich mit dem Blick wie Vanilla-Items,
+            // sieht also geradeaus und beim Blick nach unten gleich aus.
+            var cam = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;
+            var fwd = cam.forward; var up = cam.up;
+            var rot = Quaternion.LookRotation(-fwd, up);
             if (d != null) rot = rot * Quaternion.AngleAxis(d.HoldTilt, Vector3.right) * Quaternion.AngleAxis(d.HoldYaw, Vector3.up);
             g.transform.rotation = rot;
             var pos = g.parentObject.position;
-            if (d != null) pos += Vector3.down * d.HoldDown + fwd * d.HoldFwd;
+            if (d != null) pos += -up * d.HoldDown + fwd * d.HoldFwd;
             g.transform.position = pos;
             si.SetHoldScale(g.isPocketed || d == null ? 1f : d.HoldScale);
         }
