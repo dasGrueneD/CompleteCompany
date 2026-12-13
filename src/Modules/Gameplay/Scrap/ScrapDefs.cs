@@ -74,7 +74,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             new ScrapDef { Id = "boxhandschuhe", De = "Boxhandschuhe", En = "Boxing gloves", Min = 15, Max = 30, Lb = 5, HoldDown = 0.1f, HoldFwd = 0.1f, HoldScale = 0.8f, Tier = Tier.Gewoehnlich, Effect = Effect.Gloves,
                 JarvisDe = "Damit wird dein Faustkampf endlich ernst zu nehmen.", JarvisEn = "Now your fist fighting finally gets serious.",
                 Shape = PrimitiveType.Sphere, Size = new Vector3(0.3f, 0.15f, 0.15f), Color = C("#b0242a") },
-            new ScrapDef { Id = "autobatterie", De = "Autobatterie", En = "Car battery", Min = 55, Max = 90, Lb = 45, TwoHanded = true, Metal = true, HoldDown = 0.1f, HoldFwd = 0.15f, HoldTilt = 35f, Tier = Tier.Selten, Effect = Effect.CarBattery,
+            new ScrapDef { Id = "autobatterie", De = "Autobatterie", En = "Car battery", Min = 55, Max = 90, Lb = 45, TwoHanded = true, Metal = true, HoldDown = 0.12f, HoldFwd = 0.25f, HoldTilt = 25f, HoldScale = 0.8f, Tier = Tier.Selten, Effect = Effect.CarBattery,
                 TipDe = "Im Schiff alles aufladen : [LMB]", TipEn = "Charge everything in the ship : [LMB]",
                 JarvisDe = "Damit bekomme ich das ganze Schiff wieder voll.", JarvisEn = "With this I can top up the whole ship.",
                 Shape = PrimitiveType.Cube, Size = new Vector3(0.3f, 0.2f, 0.18f), Color = C("#1c1c1c") },
