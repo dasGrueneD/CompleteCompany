@@ -31,6 +31,17 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private Vector3 lastPos;
         private float rattleAt, needleYaw;
 
+        private Transform model;
+        private float holdScale = 1f;
+
+        internal void SetHoldScale(float s)
+        {
+            if (Mathf.Approximately(s, holdScale)) return;
+            holdScale = s;
+            if (model == null) model = transform.Find("Modell");
+            if (model != null) model.localScale = Broken ? new Vector3(1.15f * s, 0.25f * s, 1.15f * s) : Vector3.one * s;
+        }
+
         private void Start()
         {
             g = GetComponent<GrabbableObject>();
@@ -49,6 +60,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             else if (wasHeld && !g.isHeld)
             {
                 wasHeld = false;
+                SetHoldScale(1f);
                 if (Id == "vase") ScrapEffects.VaseLeftHand(g, lastHolder, holderInShip);
             }
             switch (Id)
@@ -129,6 +141,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 prefix: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyPrefix)),
                 postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyPostfix)),
                 transpiler: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyTranspiler)));
+            h.Patch(AccessTools.Method(typeof(GrabbableObject), "LateUpdate"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(HoldPose)));
             h.Patch(AccessTools.Method(typeof(StartOfRound), "ShipLeave"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(RoundEnd)));
 
             Messages.On(MsgVase, r => { r.ReadValueSafe(out ulong id); Break(id); });
@@ -251,7 +264,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             }
             g.SetScrapValue(g.scrapValue / 2);
             SetHeader(g, L.T("Leere Autobatterie", "Empty car battery"));
-            if (mine) Tip($"{n} Geräte im Schiff aufgeladen.", $"Charged {n} devices in the ship.");
+            if (mine) Tip(n == 1 ? "1 Gerät im Schiff aufgeladen." : $"{n} Geräte im Schiff aufgeladen.", n == 1 ? "Charged 1 device in the ship." : $"Charged {n} devices in the ship.");
         }
 
         // ---------- Knicklichter ----------
@@ -281,8 +294,28 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             foreach (var c in holder.GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(col, c);
             var lgo = new GameObject("Licht");
             lgo.transform.SetParent(go.transform, false);
-            AddLight(lgo, new Color(0.3f, 1f, 0.4f), 250f, 6f);
+            AddLight(lgo, new Color(0.3f, 1f, 0.4f), 120f, 5f);
             go.AddComponent<GlowStick>();
+        }
+
+        /// <summary>Nach der Vanilla-Haltung: eigene Items stehen aufrecht vor dem Spieler, Vorderseite zu ihm.
+        /// Vanilla dreht nach der Handhaltung (schräg); unsere OBJ-Modelle sind aufrecht gebaut.</summary>
+        private static void HoldPose(GrabbableObject __instance)
+        {
+            var g = __instance;
+            if (g.parentObject == null || g.playerHeldBy == null || !g.isHeld) return;
+            var si = g.GetComponent<ScrapItem>();
+            if (si == null) return;
+            var d = OwnScrap.Def(g);
+            var body = g.playerHeldBy.transform;
+            var fwd = Vector3.ProjectOnPlane(body.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-4f) fwd = body.forward;
+            fwd.Normalize();
+            g.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
+            var pos = g.parentObject.position;
+            if (d != null) pos += Vector3.down * d.HoldDown + fwd * d.HoldFwd;
+            g.transform.position = pos;
+            si.SetHoldScale(g.isPocketed || d == null ? 1f : d.HoldScale);
         }
 
         internal static void AddLight(GameObject go, Color color, float lumen, float range)
@@ -304,7 +337,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             private void Update()
             {
                 float age = Time.time - born;
-                if (hd != null && age > 50f) hd.SetIntensity(Mathf.Lerp(250f, 0f, (age - 50f) / 10f), UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
+                if (hd != null && age > 50f) hd.SetIntensity(Mathf.Lerp(120f, 0f, (age - 50f) / 10f), UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
                 if (age > 60f) Destroy(gameObject);
             }
         }

@@ -19,6 +19,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public float WeightFactor = 1f;
         public Effect Effect;
         public string TipDe, TipEn, JarvisDe, JarvisEn;
+        // In der Hand: aufrecht im Körper-Raum des Spielers; Verschiebung nach unten/vorn (m) und Größe
+        public float HoldDown, HoldFwd, HoldScale = 1f;
         // Platzhalter, solange kein Modell da ist
         public PrimitiveType Shape = PrimitiveType.Cube;
         public Vector3 Size = new Vector3(0.15f, 0.15f, 0.15f);
@@ -42,10 +44,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             new ScrapDef { Id = "pokal", De = "Firmen-Pokal", En = "Company trophy", Min = 30, Max = 55, Lb = 12, Tier = Tier.Gewoehnlich, Effect = Effect.Trophy,
                 JarvisDe = "Mitarbeiter des Monats. Seitdem hat die Firma den Titel nie wieder vergeben.", JarvisEn = "Employee of the month. The Company never gave out the title again.",
                 Shape = PrimitiveType.Cylinder, Size = new Vector3(0.14f, 0.35f, 0.14f), Color = C("#b08d3c") },
-            new ScrapDef { Id = "vase", De = "Porzellanvase", En = "Porcelain vase", Min = 70, Max = 110, Lb = 18, TwoHanded = true, Tier = Tier.Gewoehnlich, Effect = Effect.Vase,
+            new ScrapDef { Id = "vase", De = "Porzellanvase", En = "Porcelain vase", Min = 70, Max = 110, Lb = 18, TwoHanded = true, Tier = Tier.Gewoehnlich, Effect = Effect.Vase, HoldDown = 0.08f,
                 JarvisDe = "Bitte nicht fallen lassen.", JarvisEn = "Please don't drop it.",
                 Shape = PrimitiveType.Cylinder, Size = new Vector3(0.25f, 0.6f, 0.25f), Color = C("#e8e8f0") },
             new ScrapDef { Id = "schneemann", De = "Schneemann", En = "Snowman", Min = 70, Max = 110, Lb = 40, TwoHanded = true, SnowOnly = true, Tier = Tier.Selten,
+                HoldScale = 0.55f, HoldDown = 0.3f, HoldFwd = 0.2f,
                 JarvisDe = "Der stand vorhin noch nicht da.", JarvisEn = "That wasn't there a minute ago.",
                 Shape = PrimitiveType.Capsule, Size = new Vector3(0.6f, 1.5f, 0.6f), Color = C("#f2f4f8") },
             new ScrapDef { Id = "schneekugel", De = "Schneekugel", En = "Snow globe", Min = 30, Max = 50, Lb = 7, SnowOnly = true, Tier = Tier.Selten,

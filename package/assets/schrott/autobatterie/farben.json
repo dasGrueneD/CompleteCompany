@@ -1,18 +1,18 @@
 {
  "deckel": {
-  "farbe": "#2b2c2e",
-  "glanz": 0.3,
+  "farbe": "#5c6168",
+  "glanz": 0.45,
   "metall": 0.0,
   "leuchten": false
  },
  "gehaeuse": {
-  "farbe": "#1e1f20",
-  "glanz": 0.3,
+  "farbe": "#4a4f55",
+  "glanz": 0.45,
   "metall": 0.0,
   "leuchten": false
  },
  "griff": {
-  "farbe": "#121212",
+  "farbe": "#2a2a2a",
   "glanz": 0.2,
   "metall": 0.0,
   "leuchten": false
