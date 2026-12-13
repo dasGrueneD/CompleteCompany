@@ -26,7 +26,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private GrabbableObject g;
         private Transform needle;
         private Light glow;
-        private bool glowSearched;
+        private bool glowSearched, wasHeld, holderInShip;
+        private PlayerControllerB lastHolder;
         private Vector3 lastPos;
         private float rattleAt, needleYaw;
 
@@ -44,6 +45,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (!Said && g.isHeld && g.playerHeldBy != null && g.playerHeldBy == local) { Said = true; ScrapEffects.JarvisFind(this); }
             if (!glowSearched) { glowSearched = true; glow = GetComponentInChildren<Light>(true); }
             if (glow != null && g.mainObjectRenderer != null) glow.enabled = g.mainObjectRenderer.enabled;
+            if (g.isHeld && g.playerHeldBy != null) { lastHolder = g.playerHeldBy; holderInShip = g.playerHeldBy.isInHangarShipRoom; wasHeld = true; }
+            else if (wasHeld && !g.isHeld)
+            {
+                wasHeld = false;
+                if (Id == "vase") ScrapEffects.VaseLeftHand(g, lastHolder, holderInShip);
+            }
             switch (Id)
             {
                 case "konservendose": Rattle(); break;
@@ -118,7 +125,6 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(GrabbableObject), nameof(GrabbableObject.ItemActivate)), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(Activate)));
-            h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DiscardHeldObject)), prefix: new HarmonyMethod(typeof(ScrapEffects), nameof(BeforeDiscard)));
             h.Patch(AccessTools.Method(typeof(Terminal), "LoadNewNodeIfAffordable"),
                 prefix: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyPrefix)),
                 postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyPostfix)),
@@ -304,19 +310,42 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         // ---------- Vase ----------
-        private static void BeforeDiscard(PlayerControllerB __instance, bool placeObject)
+        /// <summary>Vase hat die Hand verlassen (G, Q, Fäuste, Tod). Läuft beim letzten Träger. Im Schiff oder auf eine Fläche
+        /// gestellt (Verkaufstheke, Möbel) bleibt sie heil.</summary>
+        internal static void VaseLeftHand(GrabbableObject g, PlayerControllerB holder, bool holderInShip)
         {
-            var g = __instance.currentlyHeldObjectServer;
-            var d = OwnScrap.Def(g);
-            if (d == null || d.Effect != Effect.Vase || placeObject || __instance.isInHangarShipRoom || __instance != Me) return;
+            if (holder == null || holder != Me || holderInShip) return;
             var s = g.GetComponent<ScrapItem>();
             if (s == null || s.Broken) return;
+            var parent = g.transform.parent;
+            bool placed = parent != null
+                && (RoundManager.Instance == null || parent != RoundManager.Instance.spawnedScrapContainer)
+                && (StartOfRound.Instance == null || (parent != StartOfRound.Instance.elevatorTransform && parent != StartOfRound.Instance.propsContainer));
+            if (placed || g.isInShipRoom || g.isInElevator) return;
+            int dmg = Mathf.RoundToInt(HostSync.Get("scrap.vasedmg"));
+            if (dmg > 0 && !holder.isPlayerDead) holder.DamagePlayer(dmg, true, true, CauseOfDeath.Unknown);
+            RequestBreak(g);
+        }
+
+        /// <summary>Faustschlag (Fists.cs) auf eine liegende Vase: zerbricht ohne Schaden.</summary>
+        internal static bool PunchVase(Transform t)
+        {
+            var g = t != null ? t.GetComponentInParent<GrabbableObject>() : null;
+            var d = OwnScrap.Def(g);
+            if (d == null || d.Effect != Effect.Vase || g.isHeld) return false;
+            var s = g.GetComponent<ScrapItem>();
+            if (s == null || s.Broken) return false;
+            RequestBreak(g);
+            return true;
+        }
+
+        private static void RequestBreak(GrabbableObject g)
+        {
             var no = g.GetComponent<NetworkObject>();
             if (no == null) return;
-            int dmg = Mathf.RoundToInt(HostSync.Get("scrap.vasedmg"));
-            if (dmg > 0) __instance.DamagePlayer(dmg, true, true, CauseOfDeath.Unknown);
-            if (HostSync.IsHost) HostBreak(no.NetworkObjectId);
-            else { Break(no.NetworkObjectId); Messages.SendToHost(MsgVase, 8, w => w.WriteValueSafe(no.NetworkObjectId)); }
+            ulong id = no.NetworkObjectId;
+            if (HostSync.IsHost) HostBreak(id);
+            else { Break(id); Messages.SendToHost(MsgVase, 8, w => w.WriteValueSafe(id)); }
         }
 
         private static void HostBreak(ulong id)

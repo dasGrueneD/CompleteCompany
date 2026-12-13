@@ -304,6 +304,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                         if (StartOfRound.Instance.footstepSurfaces[i].surfaceTag == tag) { terrain = i; break; }
                     continue;
                 }
+                if (Scrap.ScrapEffects.PunchVase(h.transform)) { hit = true; break; }   // 1.3.0: liegende Vase zerbricht
                 if (!h.transform.TryGetComponent<IHittable>(out var target) || h.transform == p.transform) continue;
                 if (h.point != Vector3.zero && Physics.Linecast(cam.position, h.point, out _, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore)) continue;
                 hit = true;
