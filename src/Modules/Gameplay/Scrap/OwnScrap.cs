@@ -170,6 +170,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             item.syncUseFunction = true;
             item.toolTips = d.TipDe != null ? new[] { L.En ? d.TipEn : d.TipDe } : new string[0];
             item.canBeInspected = false;
+            var icon = LoadIcon(d.Id);
+            if (icon != null) item.itemIcon = icon;
 
             var g = prefab.GetComponent<GrabbableObject>();
             g.itemProperties = item;
@@ -190,6 +192,25 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             nm.AddNetworkPrefab(prefab);
             ByItem[item] = d;
             ById[d.Id] = item;
+        }
+
+        /// <summary>Inventarbild assets/schrott/&lt;id&gt;/&lt;id&gt;_icon.png (256x256, transparent). Fehlt es, bleibt das Bild der Vorlage.</summary>
+        private static Sprite LoadIcon(string id)
+        {
+            try
+            {
+                string p = System.IO.Path.Combine(ScrapModel.Dir, id, id + "_icon.png");
+                if (!System.IO.File.Exists(p)) return null;
+                var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                if (!ImageConversion.LoadImage(tex, System.IO.File.ReadAllBytes(p))) return null;
+                tex.wrapMode = TextureWrapMode.Clamp;
+                Object.DontDestroyOnLoad(tex);
+                var sp = Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f), 100f);
+                sp.name = "LFSchrott_" + id;
+                Object.DontDestroyOnLoad(sp);
+                return sp;
+            }
+            catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Icon " + id + ": " + e.Message); return null; }
         }
 
         private static void AddToItemList(StartOfRound __instance)
