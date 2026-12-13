@@ -1,0 +1,20 @@
+{
+ "blech": {
+  "farbe": "#9a9c98",
+  "glanz": 0.55,
+  "metall": 0.8,
+  "leuchten": false
+ },
+ "deckel": {
+  "farbe": "#85877f",
+  "glanz": 0.5,
+  "metall": 0.8,
+  "leuchten": false
+ },
+ "etikett": {
+  "farbe": "#b8a77a",
+  "glanz": 0.15,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

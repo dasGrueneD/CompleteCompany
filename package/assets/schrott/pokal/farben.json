@@ -1,0 +1,20 @@
+{
+ "pokal": {
+  "farbe": "#b8923a",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false
+ },
+ "schild": {
+  "farbe": "#c9b06a",
+  "glanz": 0.7,
+  "metall": 0.9,
+  "leuchten": false
+ },
+ "sockel": {
+  "farbe": "#2b2621",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

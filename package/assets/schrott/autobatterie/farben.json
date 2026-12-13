@@ -1,0 +1,32 @@
+{
+ "deckel": {
+  "farbe": "#2b2c2e",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "gehaeuse": {
+  "farbe": "#1e1f20",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "griff": {
+  "farbe": "#121212",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "pol_minus": {
+  "farbe": "#8a8a86",
+  "glanz": 0.5,
+  "metall": 0.8,
+  "leuchten": false
+ },
+ "pol_plus": {
+  "farbe": "#a32a20",
+  "glanz": 0.5,
+  "metall": 0.3,
+  "leuchten": false
+ }
+}

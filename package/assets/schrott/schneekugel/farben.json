@@ -1,0 +1,33 @@
+{
+ "glas": {
+  "farbe": "#d6e6ee",
+  "glanz": 0.9,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.3
+ },
+ "schiff": {
+  "farbe": "#7d8085",
+  "glanz": 0.4,
+  "metall": 0.6,
+  "leuchten": false
+ },
+ "schiff_dach": {
+  "farbe": "#c9662a",
+  "glanz": 0.3,
+  "metall": 0.2,
+  "leuchten": false
+ },
+ "schnee": {
+  "farbe": "#eef1f4",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "sockel": {
+  "farbe": "#6b4428",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

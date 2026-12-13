@@ -1,0 +1,26 @@
+{
+ "achse": {
+  "farbe": "#6e5a2c",
+  "glanz": 0.6,
+  "metall": 1.0,
+  "leuchten": false
+ },
+ "gehaeuse": {
+  "farbe": "#a8843f",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false
+ },
+ "nadel": {
+  "farbe": "#b3261e",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "scheibe": {
+  "farbe": "#e6dcc0",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

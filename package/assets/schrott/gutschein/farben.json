@@ -1,0 +1,20 @@
+{
+ "papier": {
+  "farbe": "#d9cc96",
+  "glanz": 0.1,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "streifen": {
+  "farbe": "#e0782a",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "text": {
+  "farbe": "#3a3326",
+  "glanz": 0.1,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

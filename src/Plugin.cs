@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.2.4";
+        public const string PluginVersion = "1.3.0";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -255,6 +255,9 @@ namespace LethalFlow
             if (Enabled("Skill-Tree", "Fähigkeiten freischalten statt alles sofort: Persönlich (jeder für sich) und Team (ganze Crew). Quote an der Firma erreicht = +3 Punkte für beide Bäume. Baum im Menü Modify Flow → Skill-Tree."))
                 Run("Skill-Tree", Modules.Skills.Skills.Install);
             Run("Der Zurückgelassene", Modules.Story.LeftBehind.Install);   // 0.78 Skill NEU-9 (wirkt nur mit Skill-Tree)
+
+            // 1.3.0: Eigener Schrott (immer angemeldet, damit die Netzwerk-Prefabs bei allen gleich sind; Spawn entscheidet der Host)
+            Run("Eigener Schrott", Modules.Gameplay.Scrap.OwnScrap.Install);
 
             if (Enabled("Mod-Menü", "Eigenes Einstellungsmenü „Modify Flow“ im Haupt- und Pausenmenü: LethalFlow, Jarvis, Mods an/aus und alle anderen Mods (ersetzt LethalConfig)."))
                 Run("Mod-Menü", Modules.Menu.FlowMenu.Install);

@@ -1,0 +1,20 @@
+{
+ "aufdruck": {
+  "farbe": "#e0782a",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "becher": {
+  "farbe": "#e9e7e1",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "henkel": {
+  "farbe": "#e9e7e1",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

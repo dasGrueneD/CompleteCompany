@@ -1,0 +1,27 @@
+{
+ "boden": {
+  "farbe": "#9fb3ba",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "deckel": {
+  "farbe": "#6d5a3a",
+  "glanz": 0.4,
+  "metall": 0.6,
+  "leuchten": false
+ },
+ "glas": {
+  "farbe": "#c9dde6",
+  "glanz": 0.85,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.35
+ },
+ "zaehne": {
+  "farbe": "#d4a83a",
+  "glanz": 0.8,
+  "metall": 1.0,
+  "leuchten": false
+ }
+}

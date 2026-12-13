@@ -1,0 +1,14 @@
+{
+ "band": {
+  "farbe": "#6b4a2e",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "stab": {
+  "farbe": "#5bff6a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true
+ }
+}

@@ -43,10 +43,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
 
         // Host-Regeln
         // 0.69 Skill-Tree: Flinke Fäuste (KOE-12) = Pause/Reichweite, Harte Rechte (KOE-11) = Schaden an Monstern
-        private static float Range => Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1.2f, 1.35f, 1.5f, 1.65f) : HostSync.Get("fist.range");
-        private static float Cooldown => Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1f, 0.8f, 0.6f, 0.5f) : HostSync.Get("fist.cd");
-        private static float EnemyDamage => Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg");
-        private static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("fist.pdmg"));
+        private static float Range => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1.2f, 1.35f, 1.5f, 1.65f) : HostSync.Get("fist.range")) * Scrap.ScrapEffects.GloveRange;   // 1.3.0 Boxhandschuhe
+        private static float Cooldown => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1f, 0.8f, 0.6f, 0.5f) : HostSync.Get("fist.cd")) * Scrap.ScrapEffects.GloveCooldown;
+        private static float EnemyDamage => (Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg")) * Scrap.ScrapEffects.GloveDamage;
+        private static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("fist.pdmg") * Scrap.ScrapEffects.GlovePlayerDamage);
         private static int Clingers => Mathf.RoundToInt(HostSync.Get("fist.cling"));
         private static float Drain => HostSync.Get("fist.drain") * 0.01f;
         private static float Requirement => HostSync.Get("fist.req") * 0.01f;

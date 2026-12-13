@@ -1,0 +1,243 @@
+// Gameplay-Modul: Eigener Schrott (1.3.0). Anmelden der Items, Spawn auf den Monden, Einstellungen.
+// Wie bei den Fundstücken: Die Items sind Kopien eines Vanilla-Schrott-Prefabs (gleiche Netz-Logik, Greif-Animation,
+// Geräusche), bekommen aber ein eigenes Modell, eigene Werte und eine feste Netzwerk-ID aus "LethalFlow.Schrott.<id>".
+// Spawn: Host trägt sie mit Gewicht nach Seltenheit in die Schrott-Liste jedes Mondes ein (Schnee-Items nur auf Schneemonden).
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using BepInEx.Configuration;
+using HarmonyLib;
+using LethalLib.Modules;
+using Unity.Netcode;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+namespace LethalFlow.Modules.Gameplay.Scrap
+{
+    internal static class OwnScrap
+    {
+        internal const string S = "Eigener Schrott";
+        internal static ConfigEntry<bool> CfgOn;
+        internal static ConfigEntry<int> CfgCommon, CfgRare, CfgLegend, CfgVoucher, CfgVaseDmg, CfgPlasterHeal;
+        internal static ConfigEntry<float> CfgCoffee;
+
+        internal static readonly Dictionary<Item, ScrapDef> ByItem = new Dictionary<Item, ScrapDef>();
+        internal static readonly Dictionary<string, Item> ById = new Dictionary<string, Item>();
+        internal static LoadedModel StickModel;
+        internal static Material Template;
+        private static bool created, registered;
+
+        private static readonly AccessTools.FieldRef<NetworkObject, uint> globalHash = AccessTools.FieldRefAccess<NetworkObject, uint>("GlobalObjectIdHash");
+
+        internal static void Install()
+        {
+            var c = LethalFlowPlugin.Cfg;
+            CfgOn = c.Bind(S, "Auf den Monden", true, "[Host] Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.");
+            CfgCommon = c.Bind(S, "Häufigkeit gewöhnlich", 12, new ConfigDescription("[Host] Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", new AcceptableValueRange<int>(0, 100)));
+            CfgRare = c.Bind(S, "Häufigkeit selten", 5, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
+            CfgLegend = c.Bind(S, "Häufigkeit legendär", 2, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
+            CfgVoucher = c.Bind(S, "Gutschein Rabatt %", 70, new ConfigDescription("[Host] So viel billiger ist der nächste Kauf nach dem Einlösen.", new AcceptableValueRange<int>(0, 100)));
+            CfgVaseDmg = c.Bind(S, "Vase Schaden", 20, new ConfigDescription("[Host] Leben, die eine zerbrochene Vase dem Träger nimmt.", new AcceptableValueRange<int>(0, 100)));
+            CfgPlasterHeal = c.Bind(S, "Pflaster Heilung", 20, new ConfigDescription("[Host] Leben pro Pflaster.", new AcceptableValueRange<int>(0, 100)));
+            CfgCoffee = c.Bind(S, "Kaffee Sekunden", 15f, new ConfigDescription("[Host] So lange gibt der Kaffee volle Ausdauer.", new AcceptableValueRange<float>(1f, 120f)));
+            Net.HostSync.Register("scrap.voucher", () => CfgVoucher.Value, 70f);
+            Net.HostSync.Register("scrap.vasedmg", () => CfgVaseDmg.Value, 20f);
+            Net.HostSync.Register("scrap.heal", () => CfgPlasterHeal.Value, 20f);
+            Net.HostSync.Register("scrap.coffee", () => CfgCoffee.Value, 15f);
+
+            var h = LethalFlowPlugin.H;
+            h.Patch(AccessTools.Method(typeof(MenuManager), "Start"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Create)));
+            h.Patch(AccessTools.Method(typeof(StartOfRound), "Awake"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(AddToItemList)));
+            h.Patch(AccessTools.Method(typeof(Terminal), "Start"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Register)));
+            h.Patch(AccessTools.Method(typeof(GameNetworkManager), "StartDisconnect"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Left)));
+            ScrapEffects.Install();
+            LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
+        }
+
+        // ---------- Anmelden (einmal im Hauptmenü) ----------
+        private static void Create()
+        {
+            if (created) return;
+            var nm = NetworkManager.Singleton;
+            if (nm == null) return;
+            created = true;
+            try { CreateItems(nm); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Eigener Schrott: nicht angemeldet: " + e); }
+        }
+
+        private static GrabbableObject Base(NetworkManager nm, bool twoHanded)
+        {
+            // Schlichtes Vanilla-Schrott-Prefab (nur PhysicsProp) als Vorlage, gleiche Wahl auf allen PCs
+            return nm.NetworkConfig.Prefabs.Prefabs
+                .Select(p => p.Prefab != null ? p.Prefab.GetComponent<GrabbableObject>() : null)
+                .Where(g => g != null && g.GetType() == typeof(PhysicsProp) && g.itemProperties != null && g.itemProperties.isScrap
+                            && g.itemProperties.twoHanded == twoHanded && g.GetComponent<NetworkObject>() != null
+                            && g.GetComponentInChildren<MeshRenderer>() != null && g.GetComponentInChildren<ScanNodeProperties>() != null
+                            && !g.itemProperties.name.StartsWith("LF"))
+                .OrderBy(g => g.itemProperties.name, StringComparer.Ordinal)
+                .FirstOrDefault();
+        }
+
+        private static void CreateItems(NetworkManager nm)
+        {
+            var one = Base(nm, false);
+            var two = Base(nm, true) ?? one;
+            if (one == null) { LethalFlowPlugin.Log.LogError("Eigener Schrott: keine Vorlage gefunden."); return; }
+            LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Vorlagen {one.itemProperties.name} / {two.itemProperties.name}.");
+            Template = one.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            StickModel = ScrapModel.Load("knicklicht_stab", null);
+
+            foreach (var d in ScrapDefs.All)
+            {
+                try { CreateOne(nm, d, d.TwoHanded ? two : one); }
+                catch (Exception e) { LethalFlowPlugin.Log.LogError("Eigener Schrott: " + d.Id + " nicht angelegt: " + e); }
+            }
+            LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: {ById.Count} Items angemeldet: {string.Join(", ", ById.Keys)}.");
+        }
+
+        private static void CreateOne(NetworkManager nm, ScrapDef d, GrabbableObject baseObj)
+        {
+            var orig = baseObj.itemProperties;
+            string name = "LFSchrott_" + d.Id;
+            var prefab = PrefabUtils.ClonePrefab(baseObj.gameObject, name);
+            prefab.AddComponent<Shop.Unflagger>();
+            Object.DontDestroyOnLoad(prefab);
+            globalHash(prefab.GetComponent<NetworkObject>()) = StableHash("LethalFlow.Schrott." + d.Id);
+
+            // altes Aussehen und alte Kollider weg
+            foreach (var r in prefab.GetComponentsInChildren<Renderer>(true)) Object.DestroyImmediate(r);
+            foreach (var f in prefab.GetComponentsInChildren<MeshFilter>(true)) Object.DestroyImmediate(f);
+            foreach (var l in prefab.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(l);
+            foreach (var col in prefab.GetComponentsInChildren<Collider>(true))
+                if (col.GetComponentInParent<ScanNodeProperties>() == null && col.GetComponent<ScanNodeProperties>() == null) Object.DestroyImmediate(col);
+            prefab.transform.localScale = Vector3.one;
+
+            // neues Modell
+            var model = ScrapModel.Load(d);
+            var mgo = new GameObject("Modell");
+            mgo.transform.SetParent(prefab.transform, false);
+            mgo.layer = prefab.layer;
+            mgo.AddComponent<MeshFilter>().sharedMesh = model.Main;
+            var mr = mgo.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = ScrapModel.Materials(Template, model.MainStyles);
+            if (model.Needle != null)
+            {
+                var ngo = new GameObject("Nadel");
+                ngo.transform.SetParent(mgo.transform, false);
+                ngo.layer = prefab.layer;
+                ngo.AddComponent<MeshFilter>().sharedMesh = model.Needle;
+                ngo.AddComponent<MeshRenderer>().sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
+            }
+            if (model.HasGlow)
+            {
+                var lgo = new GameObject("Leuchten");
+                lgo.transform.SetParent(mgo.transform, false);
+                ScrapEffects.AddLight(lgo, new Color(0.3f, 1f, 0.4f), 40f, 2f);
+            }
+            var b = model.Bounds;
+            var box = prefab.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size, new Vector3(0.08f, 0.08f, 0.08f));
+
+            var scan = prefab.GetComponentInChildren<ScanNodeProperties>();
+            if (scan != null)
+            {
+                scan.transform.localPosition = b.center;
+                scan.headerText = d.Name;
+            }
+
+            var item = Object.Instantiate(orig);
+            Object.DontDestroyOnLoad(item);
+            item.name = name;
+            item.itemName = d.Name;
+            item.isScrap = true;
+            item.itemSpawnsOnGround = true;
+            item.twoHanded = d.TwoHanded;
+            item.twoHandedAnimation = d.TwoHanded;
+            item.isConductiveMetal = d.Metal;
+            item.weight = 1f + d.Lb / 100f;
+            item.requiresBattery = false;
+            item.creditsWorth = 0;
+            item.verticalOffset = Mathf.Max(0.02f, -b.min.y);
+            item.restingRotation = Vector3.zero;
+            item.rotationOffset = Vector3.zero;
+            item.positionOffset = Vector3.zero;
+            item.meshVariants = new Mesh[0];
+            item.materialVariants = new Material[0];
+            item.spawnPrefab = prefab;
+            item.syncUseFunction = true;
+            item.toolTips = d.TipDe != null ? new[] { L.En ? d.TipEn : d.TipDe } : new string[0];
+            item.canBeInspected = false;
+
+            var g = prefab.GetComponent<GrabbableObject>();
+            g.itemProperties = item;
+            g.mainObjectRenderer = mr;
+            g.isInFactory = true;
+            g.grabbable = true;
+            var si = prefab.AddComponent<ScrapItem>();
+            si.Id = d.Id;
+            if (model.Needle != null)
+            {
+                // Richtung der Nadelspitze im Modell (weitester Punkt von der Achse)
+                Vector3 far = Vector3.zero;
+                foreach (var v in model.Needle.vertices) { var f = new Vector3(v.x, 0f, v.z); if (f.sqrMagnitude > far.sqrMagnitude) far = f; }
+                si.NeedleAngle = Mathf.Atan2(far.x, far.z) * Mathf.Rad2Deg;
+            }
+            try { Utilities.FixMixerGroups(prefab); } catch { }
+
+            nm.AddNetworkPrefab(prefab);
+            ByItem[item] = d;
+            ById[d.Id] = item;
+        }
+
+        private static void AddToItemList(StartOfRound __instance)
+        {
+            var list = __instance.allItemsList.itemsList;
+            foreach (var d in ScrapDefs.All)
+                if (ById.TryGetValue(d.Id, out var i) && !list.Contains(i)) list.Add(i);
+        }
+
+        // ---------- Spawn (Host) ----------
+        private static void Register(Terminal __instance)
+        {
+            if (registered || !Net.HostSync.IsHost || ById.Count == 0) return;
+            registered = true;
+            float mult = RoundManager.Instance != null && RoundManager.Instance.scrapValueMultiplier > 0.01f ? RoundManager.Instance.scrapValueMultiplier : 0.4f;
+            foreach (var kv in ByItem)
+            {
+                kv.Key.minValue = Mathf.RoundToInt(kv.Value.Min / mult);
+                kv.Key.maxValue = Mathf.RoundToInt(kv.Value.Max / mult) + 1;
+            }
+            int added = 0;
+            foreach (var lvl in __instance.moonsCatalogueList)
+            {
+                if (lvl == null || lvl.spawnableScrap == null) continue;
+                lvl.spawnableScrap.RemoveAll(s => s.spawnableItem != null && ByItem.ContainsKey(s.spawnableItem));
+                if (!CfgOn.Value) continue;
+                foreach (var kv in ByItem)
+                {
+                    var d = kv.Value;
+                    if (d.SnowOnly && !lvl.levelIncludesSnowFootprints) continue;
+                    int w = Mathf.RoundToInt(Weight(d.Tier) * d.WeightFactor);
+                    if (w <= 0) continue;
+                    lvl.spawnableScrap.Add(new SpawnableItemWithRarity(kv.Key, w));
+                    added++;
+                }
+            }
+            LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: {added} Einträge auf {__instance.moonsCatalogueList.Length} Monden (Wert-Faktor {mult}).");
+        }
+
+        private static int Weight(Tier t) => t == Tier.Legendaer ? CfgLegend.Value : t == Tier.Selten ? CfgRare.Value : CfgCommon.Value;
+
+        private static void Left() { registered = false; ScrapEffects.Reset(); }
+
+        internal static ScrapDef Def(GrabbableObject g) => g != null && g.itemProperties != null && ByItem.TryGetValue(g.itemProperties, out var d) ? d : null;
+
+        internal static uint StableHash(string s)
+        {
+            using (var md5 = MD5.Create()) return BitConverter.ToUInt32(md5.ComputeHash(Encoding.UTF8.GetBytes(s)), 0);
+        }
+    }
+}

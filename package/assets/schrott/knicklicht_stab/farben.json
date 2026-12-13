@@ -1,0 +1,14 @@
+{
+ "kappe": {
+  "farbe": "#2f6b35",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "stab": {
+  "farbe": "#5bff6a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true
+ }
+}

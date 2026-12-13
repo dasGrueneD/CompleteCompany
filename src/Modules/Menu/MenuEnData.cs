@@ -8,6 +8,14 @@ namespace LethalFlow.Modules.Menu
     {
         private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
+            { "Auf den Monden", "On the moons" },
+            { "Häufigkeit gewöhnlich", "Rarity common" },
+            { "Häufigkeit selten", "Rarity rare" },
+            { "Häufigkeit legendär", "Rarity legendary" },
+            { "Gutschein Rabatt %", "Voucher discount %" },
+            { "Vase Schaden", "Vase damage" },
+            { "Pflaster Heilung", "Plaster healing" },
+            { "Kaffee Sekunden", "Coffee seconds" },
             { "Reichweite (m)", "Range (m)" },
             { "Namensschild", "Name tag" },
             { "Angriffs-Musik", "Attack music" },
@@ -640,6 +648,12 @@ namespace LethalFlow.Modules.Menu
             { "Jedes Mal bleibt sie so viel länger auf.", "Each time it stays on this much longer." },
             { "Länger bleibt sie nie auf.", "It never stays on longer than this." },
             { "Spawn-Häufigkeit der Masken (0–100).", "Spawn rarity of the masks (0–100)." },
+            { "Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.", "Own scrap items (tin can, vase, compass etc.) spawn on the moons." },
+            { "Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", "Weight in the scrap draw (game items have about 10–80)." },
+            { "So viel billiger ist der nächste Kauf nach dem Einlösen.", "How much cheaper the next purchase is after redeeming." },
+            { "Leben, die eine zerbrochene Vase dem Träger nimmt.", "Health a broken vase takes from the carrier." },
+            { "Leben pro Pflaster.", "Health per plaster." },
+            { "So lange gibt der Kaffee volle Ausdauer.", "How long the coffee gives full stamina." },
             { "Je mehr Beute ein Mond hat, desto häufiger die Masken.", "The more loot a moon has, the more common the masks." },
             { "Stärke der Steigerung auf reichen Monden.", "Strength of the increase on rich moons." },
             { "Kleinster Grundwert einer Maske.", "Smallest base value of a mask." },

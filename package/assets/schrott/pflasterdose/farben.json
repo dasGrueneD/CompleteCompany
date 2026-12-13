@@ -1,0 +1,20 @@
+{
+ "deckelkante": {
+  "farbe": "#3d5536",
+  "glanz": 0.45,
+  "metall": 0.4,
+  "leuchten": false
+ },
+ "dose": {
+  "farbe": "#4f6b45",
+  "glanz": 0.45,
+  "metall": 0.4,
+  "leuchten": false
+ },
+ "symbol": {
+  "farbe": "#e9e6de",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

@@ -1,0 +1,32 @@
+{
+ "hut": {
+  "farbe": "#202022",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "kohle": {
+  "farbe": "#1c1c1c",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "nase": {
+  "farbe": "#d9701e",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "schal": {
+  "farbe": "#9c2a22",
+  "glanz": 0.15,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "schnee": {
+  "farbe": "#e4e8ec",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}
