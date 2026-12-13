@@ -311,7 +311,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var fwd = Vector3.ProjectOnPlane(body.forward, Vector3.up);
             if (fwd.sqrMagnitude < 1e-4f) fwd = body.forward;
             fwd.Normalize();
-            g.transform.rotation = Quaternion.LookRotation(-fwd, Vector3.up);
+            var rot = Quaternion.LookRotation(-fwd, Vector3.up);
+            if (d != null) rot = rot * Quaternion.AngleAxis(d.HoldTilt, Vector3.right) * Quaternion.AngleAxis(d.HoldYaw, Vector3.up);
+            g.transform.rotation = rot;
             var pos = g.parentObject.position;
             if (d != null) pos += Vector3.down * d.HoldDown + fwd * d.HoldFwd;
             g.transform.position = pos;
