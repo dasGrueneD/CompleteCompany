@@ -8,9 +8,9 @@
   "maske": "boden_maske.png"
  },
  "deckel": {
-  "farbe": "#6d5a3a",
-  "glanz": 0.4,
-  "metall": 0.6,
+  "farbe": "#9a7a45",
+  "glanz": 0.55,
+  "metall": 0.8,
   "leuchten": false,
   "textur": "deckel_farbe.png",
   "maske": "deckel_maske.png"

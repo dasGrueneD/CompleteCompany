@@ -1,15 +1,15 @@
 {
  "pokal": {
-  "farbe": "#b8923a",
-  "glanz": 0.75,
+  "farbe": "#e0b44c",
+  "glanz": 0.82,
   "metall": 1.0,
   "leuchten": false,
   "textur": "pokal_farbe.png",
   "maske": "pokal_maske.png"
  },
  "schild": {
-  "farbe": "#c9b06a",
-  "glanz": 0.7,
+  "farbe": "#e6cf86",
+  "glanz": 0.75,
   "metall": 1.0,
   "leuchten": false,
   "textur": "schild_farbe.png",
