@@ -20,7 +20,6 @@
   "glanz": 0.4,
   "metall": 0.0,
   "leuchten": false,
-  "leuchten_staerke": 0.35,
   "textur": "nadel_farbe.png",
   "maske": "nadel_maske.png"
  },

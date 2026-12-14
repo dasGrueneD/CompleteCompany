@@ -1,4 +1,13 @@
 {
+ "flocken": {
+  "farbe": "#f4f7fa",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "leuchten_staerke": 0.15,
+  "textur": "flocken_farbe.png",
+  "maske": "flocken_maske.png"
+ },
  "glas": {
   "farbe": "#e4f0f5",
   "glanz": 0.95,
