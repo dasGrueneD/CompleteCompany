@@ -307,17 +307,16 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var si = g.GetComponent<ScrapItem>();
             if (si == null) return;
             var d = OwnScrap.Def(g);
+            if (d == null) return;
+            var p = HoldEditor.PoseOf(d);
             // Bezugsrahmen = Kamera des Trägers: das Item bewegt sich mit dem Blick wie Vanilla-Items,
             // sieht also geradeaus und beim Blick nach unten gleich aus.
             var cam = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;
-            var fwd = cam.forward; var up = cam.up;
-            var rot = Quaternion.LookRotation(-fwd, up);
-            if (d != null) rot = rot * Quaternion.AngleAxis(d.HoldTilt, Vector3.right) * Quaternion.AngleAxis(d.HoldYaw, Vector3.up);
-            g.transform.rotation = rot;
-            var pos = g.parentObject.position;
-            if (d != null) pos += -up * d.HoldDown + fwd * d.HoldFwd;
-            g.transform.position = pos;
-            si.SetHoldScale(g.isPocketed || d == null ? 1f : d.HoldScale);
+            var fwd = cam.forward; var up = cam.up; var right = cam.right;
+            g.transform.rotation = Quaternion.LookRotation(-fwd, up)
+                * Quaternion.AngleAxis(p.Tilt, Vector3.right) * Quaternion.AngleAxis(p.Roll, Vector3.forward) * Quaternion.AngleAxis(p.Yaw, Vector3.up);
+            g.transform.position = g.parentObject.position - up * p.Down + fwd * p.Fwd + right * p.Side;
+            si.SetHoldScale(g.isPocketed ? 1f : p.Scale);
         }
 
         internal static void AddLight(GameObject go, Color color, float lumen, float range)

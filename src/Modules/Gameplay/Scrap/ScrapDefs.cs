@@ -22,7 +22,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         // In der Hand: aufrecht im Körper-Raum des Spielers; Verschiebung nach unten/vorn (m) und Größe
         public float HoldDown, HoldFwd, HoldScale = 1f;
         // Drehung in der Hand: erst Gieren um die eigene Hochachse, dann Oberseite zum Spieler kippen (Grad)
-        public float HoldYaw, HoldTilt;
+        public float HoldYaw, HoldTilt, HoldRoll, HoldSide;
         // Platzhalter, solange kein Modell da ist
         public PrimitiveType Shape = PrimitiveType.Cube;
         public Vector3 Size = new Vector3(0.15f, 0.15f, 0.15f);

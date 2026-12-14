@@ -54,6 +54,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(Terminal), "Start"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Register)));
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "StartDisconnect"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Left)));
             ScrapEffects.Install();
+            HoldEditor.Install();
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
         }
 
