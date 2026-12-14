@@ -51,7 +51,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             string obj = Path.Combine(Dir, id, id + ".obj");
             if (File.Exists(obj))
             {
-                try { return FromObj(obj, ReadStyles(Path.Combine(Dir, id, "farben.json"))); }
+                try { return FromObj(obj, ReadStyles(Path.Combine(Dir, id, "farben.json")), placeholderFor != null ? placeholderFor.ModelScale : ModelScale); }
                 catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Modell " + id + " nicht lesbar: " + e.Message); }
             }
             return placeholderFor != null ? Placeholder(placeholderFor) : null;
@@ -132,7 +132,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         // ---------- OBJ ----------
         private sealed class Group { public string Name; public List<Vector3> P = new List<Vector3>(); public List<Vector3> N = new List<Vector3>(); public List<Vector2> U = new List<Vector2>(); }
 
-        private static LoadedModel FromObj(string path, Dictionary<string, PartStyle> styles)
+        private static LoadedModel FromObj(string path, Dictionary<string, PartStyle> styles, float scale)
         {
             var pos = new List<Vector3>();
             var nor = new List<Vector3>();
@@ -146,7 +146,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 var t = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 switch (t[0])
                 {
-                    case "v": pos.Add(new Vector3(F(t[1]), F(t[2]), F(t[3])) * ModelScale); break;
+                    case "v": pos.Add(new Vector3(F(t[1]), F(t[2]), F(t[3])) * scale); break;
                     case "vt": uvs.Add(new Vector2(F(t[1]), t.Length > 2 ? F(t[2]) : 0f)); break;
                     case "vn": nor.Add(new Vector3(F(t[1]), F(t[2]), F(t[3]))); break;
                     case "g":
@@ -236,8 +236,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return mats;
         }
 
-        // Darius 14.12.: alle Items 40 % größer (Modelle bleiben in Originalgröße)
-        internal const float ModelScale = 1.4f;
+        // Darius 14.12.: alle Items 40 % größer, danach alle außer Schneemann nochmal 40 % (Modelle bleiben in Originalgröße)
+        internal const float ModelScale = 1.96f;
         internal static bool GlassRefraction = true;
         // Ohne Reflexionssonden wirkt volles Metall in LC fast schwarz -> Metall gedeckelt
         internal const float MetalCap = 0.55f;

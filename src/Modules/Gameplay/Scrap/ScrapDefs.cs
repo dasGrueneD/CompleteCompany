@@ -23,6 +23,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public float HoldDown, HoldFwd, HoldScale = 1f;
         // Drehung in der Hand: erst Gieren um die eigene Hochachse, dann Oberseite zum Spieler kippen (Grad)
         public float HoldYaw, HoldTilt, HoldRoll, HoldSide;
+        public float ModelScale = ScrapModel.ModelScale; // Faktor auf die OBJ-Größe
         public float GlowScale = 1f;   // Faktor auf leuchtende Teile (Darius 14.12.: Pflaster, Schneekugel, Batterie -85 %)
         public bool Kick;              // Physik wie der Vanilla-Fußball (wegtreten beim Dagegenlaufen)
         public bool DullDrop;          // dumpfer Abstell-Ton
@@ -52,7 +53,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             new ScrapDef { Id = "vase", De = "Porzellanvase", En = "Porcelain vase", Min = 70, Max = 110, Lb = 18, TwoHanded = true, Tier = Tier.Gewoehnlich, Effect = Effect.Vase, HoldDown = 0.3f, HoldFwd = 0.1f,
                 JarvisDe = "Bitte nicht fallen lassen.", JarvisEn = "Please don't drop it.",
                 Shape = PrimitiveType.Cylinder, Size = new Vector3(0.25f, 0.6f, 0.25f), Color = C("#e8e8f0") },
-            new ScrapDef { Id = "schneemann", De = "Schneemann", En = "Snowman", Min = 70, Max = 110, Lb = 40, TwoHanded = true, SnowOnly = true, DullDrop = true, Tier = Tier.Selten,
+            new ScrapDef { Id = "schneemann", De = "Schneemann", En = "Snowman", Min = 70, Max = 110, Lb = 40, TwoHanded = true, SnowOnly = true, DullDrop = true, ModelScale = 1.4f, Tier = Tier.Selten,
                 HoldScale = 0.36f, HoldDown = 0.18f, HoldFwd = 0.2f,
                 JarvisDe = "Der stand vorhin noch nicht da.", JarvisEn = "That wasn't there a minute ago.",
                 Shape = PrimitiveType.Capsule, Size = new Vector3(0.6f, 1.5f, 0.6f), Color = C("#f2f4f8") },
