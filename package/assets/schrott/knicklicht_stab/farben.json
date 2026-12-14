@@ -3,12 +3,16 @@
   "farbe": "#2f6b35",
   "glanz": 0.4,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "kappe_farbe.png",
+  "maske": "kappe_maske.png"
  },
  "stab": {
   "farbe": "#5bff6a",
   "glanz": 0.6,
   "metall": 0.0,
-  "leuchten": true
+  "leuchten": true,
+  "textur": "stab_farbe.png",
+  "maske": "stab_maske.png"
  }
 }

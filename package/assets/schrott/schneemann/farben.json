@@ -3,30 +3,40 @@
   "farbe": "#202022",
   "glanz": 0.25,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "hut_farbe.png",
+  "maske": "hut_maske.png"
  },
  "kohle": {
   "farbe": "#1c1c1c",
   "glanz": 0.2,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "kohle_farbe.png",
+  "maske": "kohle_maske.png"
  },
  "nase": {
   "farbe": "#d9701e",
   "glanz": 0.3,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "nase_farbe.png",
+  "maske": "nase_maske.png"
  },
  "schal": {
   "farbe": "#9c2a22",
   "glanz": 0.15,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "schal_farbe.png",
+  "maske": "schal_maske.png"
  },
  "schnee": {
   "farbe": "#e4e8ec",
   "glanz": 0.25,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "schnee_farbe.png",
+  "maske": "schnee_maske.png"
  }
 }

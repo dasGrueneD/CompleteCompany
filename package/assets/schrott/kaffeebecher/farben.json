@@ -3,18 +3,32 @@
   "farbe": "#e0782a",
   "glanz": 0.5,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "aufdruck_farbe.png",
+  "maske": "aufdruck_maske.png"
  },
  "becher": {
   "farbe": "#e9e7e1",
   "glanz": 0.6,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "becher_farbe.png",
+  "maske": "becher_maske.png"
  },
  "henkel": {
   "farbe": "#e9e7e1",
   "glanz": 0.6,
   "metall": 0.0,
-  "leuchten": false
+  "leuchten": false,
+  "textur": "henkel_farbe.png",
+  "maske": "henkel_maske.png"
+ },
+ "innen": {
+  "farbe": "#e2ddd2",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "innen_farbe.png",
+  "maske": "innen_maske.png"
  }
 }
