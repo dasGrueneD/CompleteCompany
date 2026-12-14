@@ -50,11 +50,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static PlayerControllerB Me => GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
 
+        // Nur für Test-Builds: F9 legt als Host alle eigenen Items vor dich ins Schiff (zum Einstellen der Haltung).
+        internal const bool TestSpawnKey = true;
+
         private void Update()
         {
             var kb = Keyboard.current;
             if (kb == null) return;
             var me = Me;
+            if (TestSpawnKey && kb.f9Key.wasPressedThisFrame && me != null) SpawnAll(me);
             var g = me != null ? me.currentlyHeldObjectServer : null;
             var d = g != null && g.isHeld && !g.isPocketed ? OwnScrap.Def(g) : null;
 
@@ -102,6 +106,39 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 p.Down = Mathf.Clamp(p.Down, -1f, 1.5f); p.Fwd = Mathf.Clamp(p.Fwd, -0.5f, 1f); p.Side = Mathf.Clamp(p.Side, -1f, 1f);
                 overrides[d.Id] = p;
             }
+        }
+
+        private static void SpawnAll(PlayerControllerB me)
+        {
+            try
+            {
+                var nm = Unity.Netcode.NetworkManager.Singleton;
+                var sor = StartOfRound.Instance;
+                if (nm == null || !nm.IsHost || sor == null) { Tip("Nur der Host kann Items erscheinen lassen.", "Only the host can spawn items."); return; }
+                if (!me.isInHangarShipRoom) { Tip("Geh dafür ins Schiff.", "Go into the ship first."); return; }
+                var fwd = Vector3.ProjectOnPlane(me.transform.forward, Vector3.up).normalized;
+                var right = Vector3.Cross(Vector3.up, fwd);
+                int i = 0, n = ScrapDefs.All.Length;
+                foreach (var d in ScrapDefs.All)
+                {
+                    if (!OwnScrap.ById.TryGetValue(d.Id, out var item) || item.spawnPrefab == null) continue;
+                    var pos = me.transform.position + fwd * 1.6f + right * ((i - (n - 1) / 2f) * 0.35f) + Vector3.up * 0.6f;
+                    var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
+                    var g = go.GetComponent<GrabbableObject>();
+                    g.fallTime = 0f;
+                    g.isInShipRoom = true; g.isInElevator = true; g.isInFactory = false;
+                    go.GetComponent<Unity.Netcode.NetworkObject>().Spawn(false);
+                    g.SetScrapValue(Mathf.Max(1, (d.Min + d.Max) / 2));
+                    i++;
+                }
+                Tip($"{i} Items ins Schiff gelegt.", $"Spawned {i} items in the ship.");
+            }
+            catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: F9 fehlgeschlagen: " + e); }
+        }
+
+        private static void Tip(string de, string en)
+        {
+            try { HUDManager.Instance?.DisplayTip(L.T("Schrott", "Scrap"), L.T(de, en)); } catch { }
         }
 
         private static float Wrap(float a) { a %= 360f; if (a > 180f) a -= 360f; if (a < -180f) a += 360f; return a; }
