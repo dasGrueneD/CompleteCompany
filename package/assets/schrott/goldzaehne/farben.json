@@ -16,11 +16,11 @@
   "maske": "deckel_maske.png"
  },
  "glas": {
-  "farbe": "#c9dde6",
-  "glanz": 0.85,
+  "farbe": "#e4f0f5",
+  "glanz": 0.95,
   "metall": 0.0,
   "leuchten": false,
-  "alpha": 0.15,
+  "alpha": 0.1,
   "glas": true,
   "textur": "glas_farbe.png",
   "maske": "glas_maske.png"

@@ -261,7 +261,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             }
             if (s.Glow)
             {
-                float k = 6f * Mathf.Max(0f, s.GlowStrength);
+                float k = (s.GlowStrength >= 0.999f ? 12f : 6f) * Mathf.Max(0f, s.GlowStrength);
                 var baseCol = s.Tex != null ? Color.white : s.Color;
                 if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", baseCol * k);
                 if (m.HasProperty("_EmissiveColorLDR")) m.SetColor("_EmissiveColorLDR", baseCol);
