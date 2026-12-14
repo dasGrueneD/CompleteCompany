@@ -131,7 +131,23 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     g.SetScrapValue(Mathf.Max(1, (d.Min + d.Max) / 2));
                     i++;
                 }
-                Tip($"{i} Items ins Schiff gelegt.", $"Spawned {i} items in the ship.");
+                // Zweite Reihe: Vanilla-Items als Vergleich für die Haltung
+                int k = 0;
+                var names = new[] { "V-type engine", "Large axle", "Cash register", "Coffee mug", "Toy robot", "Fancy lamp", "Brass bell", "Magnifying glass", "Bottles", "Gold bar" };
+                foreach (var nmItem in names)
+                {
+                    var item = sor.allItemsList.itemsList.Find(x => x != null && x.itemName == nmItem && x.spawnPrefab != null);
+                    if (item == null) continue;
+                    var pos = me.transform.position + fwd * 2.6f + right * ((k - (names.Length - 1) / 2f) * 0.45f) + Vector3.up * 0.6f;
+                    var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
+                    var g = go.GetComponent<GrabbableObject>();
+                    g.fallTime = 0f;
+                    g.isInShipRoom = true; g.isInElevator = true; g.isInFactory = false;
+                    go.GetComponent<Unity.Netcode.NetworkObject>().Spawn(false);
+                    if (item.isScrap) g.SetScrapValue(Mathf.Max(1, item.minValue));
+                    k++;
+                }
+                Tip($"{i} eigene + {k} Vergleichs-Items ins Schiff gelegt.", $"Spawned {i} own + {k} reference items in the ship.");
             }
             catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: F9 fehlgeschlagen: " + e); }
         }

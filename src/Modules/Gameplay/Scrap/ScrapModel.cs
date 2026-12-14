@@ -271,6 +271,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 foreach (var (a, b) in new[] { ("_MetallicRemapMin", 0f), ("_MetallicRemapMax", MetalCap), ("_SmoothnessRemapMin", 0f), ("_SmoothnessRemapMax", 1f), ("_AORemapMin", 0f), ("_AORemapMax", 1f) })
                     if (m.HasProperty(a)) m.SetFloat(a, b);
             }
+            if (!s.Glow)
+            {
+                // Vorlage kann selbst leuchten (Emission) -> sonst wirkt das Item im Dunkeln so hell wie im Schiff
+                if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", Color.black);
+                if (m.HasProperty("_EmissiveColorLDR")) m.SetColor("_EmissiveColorLDR", Color.black);
+                if (m.HasProperty("_EmissiveIntensity")) m.SetFloat("_EmissiveIntensity", 0f);
+                if (m.HasProperty("_AlbedoAffectEmissive")) m.SetFloat("_AlbedoAffectEmissive", 0f);
+                m.DisableKeyword("_EMISSION"); m.DisableKeyword("_EMISSIVE_COLOR_MAP");
+            }
             if (s.Glow)
             {
                 float k = (s.GlowStrength >= 0.999f ? 12f : 6f) * Mathf.Max(0f, s.GlowStrength);

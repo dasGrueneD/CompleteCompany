@@ -92,7 +92,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var two = Base(nm, true) ?? one;
             if (one == null) { LethalFlowPlugin.Log.LogError("Eigener Schrott: keine Vorlage gefunden."); return; }
             LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Vorlagen {one.itemProperties.name} / {two.itemProperties.name}.");
-            Template = one.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            TemplateRenderer = one.GetComponentInChildren<MeshRenderer>();
+            Template = TemplateRenderer.sharedMaterial;
+            try
+            {
+                var tm = Template;
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Vorlage-Material {tm.name} Shader {tm.shader.name}, Emission {(tm.HasProperty("_EmissiveColor") ? tm.GetColor("_EmissiveColor").ToString() : "-")}, Lichtebenen {TemplateRenderer.renderingLayerMask}, Sonden {TemplateRenderer.lightProbeUsage}.");
+            }
+            catch { }
             StickModel = ScrapModel.Load("knicklicht_stab", null);
 
             foreach (var d in ScrapDefs.All)
@@ -128,6 +135,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             mgo.layer = prefab.layer;
             mgo.AddComponent<MeshFilter>().sharedMesh = model.Main;
             var mr = mgo.AddComponent<MeshRenderer>();
+            CopyRendererSettings(mr);
             mr.sharedMaterials = ScrapModel.Materials(Template, model.MainStyles);
             if (model.Needle != null)
             {
@@ -135,7 +143,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 ngo.transform.SetParent(mgo.transform, false);
                 ngo.layer = prefab.layer;
                 ngo.AddComponent<MeshFilter>().sharedMesh = model.Needle;
-                ngo.AddComponent<MeshRenderer>().sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
+                var nmr = ngo.AddComponent<MeshRenderer>();
+                CopyRendererSettings(nmr);
+                nmr.sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
             }
             if (model.HasGlow && d.Effect == Effect.Glowsticks)
             {
@@ -227,6 +237,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         internal static AudioClip DullClip;
+        private static MeshRenderer TemplateRenderer;
+
+        /// <summary>Lichtebenen/Sonden wie beim Vanilla-Schrott, damit Raumlicht und Dunkelheit gleich wirken.</summary>
+        private static void CopyRendererSettings(MeshRenderer mr)
+        {
+            var t = TemplateRenderer;
+            if (t == null) return;
+            mr.renderingLayerMask = t.renderingLayerMask;
+            mr.lightProbeUsage = t.lightProbeUsage;
+            mr.reflectionProbeUsage = t.reflectionProbeUsage;
+            mr.shadowCastingMode = t.shadowCastingMode;
+            mr.receiveShadows = t.receiveShadows;
+        }
 
         /// <summary>Dumpfer Abstell-Ton aus einem Vanilla-Item (weich, Stoff/Sack). Gleich auf allen PCs, Wahl steht im Log.</summary>
         private static AudioClip FindDullClip(NetworkManager nm)
