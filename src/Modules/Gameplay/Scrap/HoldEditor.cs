@@ -138,7 +138,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 {
                     var item = sor.allItemsList.itemsList.Find(x => x != null && x.itemName == nmItem && x.spawnPrefab != null);
                     if (item == null) continue;
-                    var pos = me.transform.position + fwd * 2.6f + right * ((k - (names.Length - 1) / 2f) * 0.45f) + Vector3.up * 0.6f;
+                    var pos = me.transform.position + fwd * (2.3f + (k / 5) * 0.6f) + right * ((k % 5 - 2f) * 0.45f) + Vector3.up * 0.6f; // 2 Reihen à 5, sonst fallen die äußeren durch die Schiffswand
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();
                     g.fallTime = 0f;
