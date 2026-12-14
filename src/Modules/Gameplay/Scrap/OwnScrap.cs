@@ -83,6 +83,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static void CreateItems(NetworkManager nm)
         {
+            var ball = nm.NetworkConfig.Prefabs.Prefabs
+                .Select(p => p.Prefab != null ? p.Prefab.GetComponent<SoccerBallProp>() : null)
+                .Where(g => g != null && g.itemProperties != null && g.GetComponent<NetworkObject>() != null)
+                .OrderBy(g => g.itemProperties.name, StringComparer.Ordinal).FirstOrDefault();
+            DullClip = FindDullClip(nm);
             var one = Base(nm, false);
             var two = Base(nm, true) ?? one;
             if (one == null) { LethalFlowPlugin.Log.LogError("Eigener Schrott: keine Vorlage gefunden."); return; }
@@ -92,7 +97,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
             foreach (var d in ScrapDefs.All)
             {
-                try { CreateOne(nm, d, d.TwoHanded ? two : one); }
+                try { CreateOne(nm, d, d.Kick && ball != null ? ball : d.TwoHanded ? two : one); }
                 catch (Exception e) { LethalFlowPlugin.Log.LogError("Eigener Schrott: " + d.Id + " nicht angelegt: " + e); }
             }
             LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: {ById.Count} Items angemeldet: {string.Join(", ", ById.Keys)}.");
@@ -112,7 +117,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             foreach (var f in prefab.GetComponentsInChildren<MeshFilter>(true)) Object.DestroyImmediate(f);
             foreach (var l in prefab.GetComponentsInChildren<LODGroup>(true)) Object.DestroyImmediate(l);
             foreach (var col in prefab.GetComponentsInChildren<Collider>(true))
-                if (col.GetComponentInParent<ScanNodeProperties>() == null && col.GetComponent<ScanNodeProperties>() == null) Object.DestroyImmediate(col);
+                if (col.GetComponentInParent<ScanNodeProperties>() == null && col.GetComponent<ScanNodeProperties>() == null
+                    && col.GetComponent<GrabbableObjectPhysicsTrigger>() == null) Object.DestroyImmediate(col);
             prefab.transform.localScale = Vector3.one;
 
             // neues Modell
@@ -131,7 +137,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 ngo.AddComponent<MeshFilter>().sharedMesh = model.Needle;
                 ngo.AddComponent<MeshRenderer>().sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
             }
-            if (model.HasGlow)
+            if (model.HasGlow && d.Effect == Effect.Glowsticks)
             {
                 var lgo = new GameObject("Leuchten");
                 lgo.transform.SetParent(mgo.transform, false);
@@ -163,6 +169,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             item.creditsWorth = 0;
             item.verticalOffset = Mathf.Max(0.02f, -b.min.y);
             item.restingRotation = Vector3.zero;
+            // Abstellen: Vanilla dreht auf Spieler-Blick + floorYOffset + 90 -> +90 dazu = Vorderseite zum Spieler wie in der Hand
+            item.floorYOffset = 90 + Mathf.RoundToInt(d.HoldYaw);
+            if (d.DullDrop && DullClip != null) item.dropSFX = DullClip;
             item.rotationOffset = Vector3.zero;
             item.positionOffset = Vector3.zero;
             item.meshVariants = new Mesh[0];
@@ -179,6 +188,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             g.mainObjectRenderer = mr;
             g.isInFactory = true;
             g.grabbable = true;
+            var ballProp = prefab.GetComponent<SoccerBallProp>();
+            if (ballProp != null && ballProp.ballCollider != null)
+            {
+                // Tritt-Auslöser auf die Modellmitte, ungefähr so groß wie das Modell
+                ballProp.ballCollider.localPosition = b.center;
+                ballProp.ballHitUpwardAmount = 0.35f;
+                if (DullClip != null) ballProp.ballHitFloorSFX = new[] { DullClip }; // kein Ball-Ploppen beim Aufkommen
+            }
             var si = prefab.AddComponent<ScrapItem>();
             si.Id = d.Id;
             // Nadel: rote Spitze = +Z im Modell (3D-Thread v3.5), also kein Versatz
@@ -207,6 +224,25 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 return sp;
             }
             catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Icon " + id + ": " + e.Message); return null; }
+        }
+
+        internal static AudioClip DullClip;
+
+        /// <summary>Dumpfer Abstell-Ton aus einem Vanilla-Item (weich, Stoff/Sack). Gleich auf allen PCs, Wahl steht im Log.</summary>
+        private static AudioClip FindDullClip(NetworkManager nm)
+        {
+            var items = nm.NetworkConfig.Prefabs.Prefabs
+                .Select(p => p.Prefab != null ? p.Prefab.GetComponent<GrabbableObject>() : null)
+                .Where(g => g != null && g.itemProperties != null && g.itemProperties.dropSFX != null)
+                .Select(g => g.itemProperties).Distinct().OrderBy(i => i.name, StringComparer.Ordinal).ToList();
+            LethalFlowPlugin.Log.LogDebug("Eigener Schrott: Abstell-Töne: " + string.Join(", ", items.Select(i => i.itemName + "=" + i.dropSFX.name)));
+            foreach (var key in new[] { "thud", "sack", "bag", "soft", "plush", "cloth", "fabric", "body", "flesh" })
+            {
+                var hit = items.FirstOrDefault(i => i.dropSFX.name.IndexOf(key, StringComparison.OrdinalIgnoreCase) >= 0);
+                if (hit != null) { LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Schneemann-Ton {hit.dropSFX.name} (von {hit.itemName})."); return hit.dropSFX; }
+            }
+            LethalFlowPlugin.Log.LogInfo("Eigener Schrott: kein dumpfer Abstell-Ton gefunden.");
+            return null;
         }
 
         private static void AddToItemList(StartOfRound __instance)

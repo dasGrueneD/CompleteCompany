@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -36,7 +37,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
     {
         internal static string Dir => Path.Combine(Path.GetDirectoryName(LethalFlowPlugin.Instance.Info.Location), "assets", "schrott");
 
-        internal static LoadedModel Load(ScrapDef d) => Load(d.Id, d);
+        internal static LoadedModel Load(ScrapDef d)
+        {
+            var m = Load(d.Id, d);
+            if (m != null && !Mathf.Approximately(d.GlowScale, 1f))
+                foreach (var st in m.MainStyles.Concat(m.NeedleStyles))
+                    if (st.Glow) { st.GlowStrength *= d.GlowScale; st.Key = (st.Key ?? "") + "|g" + d.GlowScale; }
+            return m;
+        }
 
         internal static LoadedModel Load(string id, ScrapDef placeholderFor)
         {
@@ -138,7 +146,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 var t = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
                 switch (t[0])
                 {
-                    case "v": pos.Add(new Vector3(F(t[1]), F(t[2]), F(t[3]))); break;
+                    case "v": pos.Add(new Vector3(F(t[1]), F(t[2]), F(t[3])) * ModelScale); break;
                     case "vt": uvs.Add(new Vector2(F(t[1]), t.Length > 2 ? F(t[2]) : 0f)); break;
                     case "vn": nor.Add(new Vector3(F(t[1]), F(t[2]), F(t[3]))); break;
                     case "g":
@@ -228,6 +236,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return mats;
         }
 
+        // Darius 14.12.: alle Items 40 % größer (Modelle bleiben in Originalgröße)
+        internal const float ModelScale = 1.4f;
         internal static bool GlassRefraction = true;
         // Ohne Reflexionssonden wirkt volles Metall in LC fast schwarz -> Metall gedeckelt
         internal const float MetalCap = 0.55f;
