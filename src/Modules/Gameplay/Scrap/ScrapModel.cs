@@ -229,6 +229,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         internal static bool GlassRefraction = true;
+        // Ohne Reflexionssonden wirkt volles Metall in LC fast schwarz -> Metall gedeckelt
+        internal const float MetalCap = 0.55f;
         private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
         private static Material Make(Material template, PartStyle s)
@@ -249,14 +251,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (m.HasProperty("_BaseColorMap_ST")) m.SetVector("_BaseColorMap_ST", new Vector4(1, 1, 0, 0));
                 m.mainTextureScale = Vector2.one; m.mainTextureOffset = Vector2.zero;
             }
-            float smooth = s.Glass ? 0.97f : Mathf.Clamp01(s.Gloss) * 0.8f, metal = s.Glass ? 0f : Mathf.Clamp01(s.Metal);
+            float smooth = s.Glass ? 0.97f : Mathf.Clamp01(s.Gloss) * 0.8f, metal = s.Glass ? 0f : Mathf.Clamp01(s.Metal) * MetalCap;
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
             if (s.Mask != null && !s.Glass && m.HasProperty("_MaskMap"))
             {
                 m.SetTexture("_MaskMap", s.Mask);
                 m.EnableKeyword("_MASKMAP");
-                foreach (var (a, b) in new[] { ("_MetallicRemapMin", 0f), ("_MetallicRemapMax", 1f), ("_SmoothnessRemapMin", 0f), ("_SmoothnessRemapMax", 1f), ("_AORemapMin", 0f), ("_AORemapMax", 1f) })
+                foreach (var (a, b) in new[] { ("_MetallicRemapMin", 0f), ("_MetallicRemapMax", MetalCap), ("_SmoothnessRemapMin", 0f), ("_SmoothnessRemapMax", 1f), ("_AORemapMin", 0f), ("_AORemapMax", 1f) })
                     if (m.HasProperty(a)) m.SetFloat(a, b);
             }
             if (s.Glow)
