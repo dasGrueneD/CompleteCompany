@@ -123,6 +123,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 {
                     if (!OwnScrap.ById.TryGetValue(d.Id, out var item) || item.spawnPrefab == null) continue;
                     var pos = me.transform.position + fwd * 1.6f + right * ((i - (n - 1) / 2f) * 0.35f) + Vector3.up * 0.6f;
+                    pos = OnFloor(pos, me);
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();
                     g.fallTime = 0f;
@@ -139,6 +140,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     var item = sor.allItemsList.itemsList.Find(x => x != null && x.itemName == nmItem && x.spawnPrefab != null);
                     if (item == null) continue;
                     var pos = me.transform.position + fwd * (2.3f + (k / 5) * 0.6f) + right * ((k % 5 - 2f) * 0.45f) + Vector3.up * 0.6f; // 2 Reihen à 5, sonst fallen die äußeren durch die Schiffswand
+                    pos = OnFloor(pos, me);
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();
                     g.fallTime = 0f;
@@ -150,6 +152,16 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 Tip($"{i} eigene + {k} Vergleichs-Items ins Schiff gelegt.", $"Spawned {i} own + {k} reference items in the ship.");
             }
             catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: F9 fehlgeschlagen: " + e); }
+        }
+
+        /// <summary>Kein Boden unter der Stelle (außerhalb des Schiffs) -> dicht vor den Spieler legen.</summary>
+        private static Vector3 OnFloor(Vector3 pos, PlayerControllerB me)
+        {
+            int mask = StartOfRound.Instance.collidersAndRoomMaskAndDefault;
+            if (Physics.Raycast(pos + Vector3.up * 0.5f, Vector3.down, 3f, mask, QueryTriggerInteraction.Ignore)) return pos;
+            var near = me.transform.position + Vector3.up * 0.6f + Random.insideUnitSphere.normalized * 0.5f;
+            near.y = me.transform.position.y + 0.6f;
+            return near;
         }
 
         private static void Tip(string de, string en)
