@@ -123,6 +123,64 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             mgo.AddComponent<MeshFilter>().sharedMesh = model.Main;
             var mr = mgo.AddComponent<MeshRenderer>();
             mr.sharedMaterials = ScrapModel.Materials(Template, model.MainStyles);
+            if (model.Needle != null)
+            {
+                var ngo = new GameObject("Nadel");
+                ngo.transform.SetParent(mgo.transform, false);
+                ngo.layer = prefab.layer;
+                ngo.AddComponent<MeshFilter>().sharedMesh = model.Needle;
+                ngo.AddComponent<MeshRenderer>().sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
+            }
+            if (model.HasGlow)
+            {
+                var lgo = new GameObject("Leuchten");
+                lgo.transform.SetParent(mgo.transform, false);
+                ScrapEffects.AddLight(lgo, new Color(0.3f, 1f, 0.4f), 40f, 2f);
+            }
+            var b = model.Bounds;
+            var box = prefab.AddComponent<BoxCollider>();
+            box.center = b.center;
+            box.size = Vector3.Max(b.size, new Vector3(0.08f, 0.08f, 0.08f));
+
+            var scan = prefab.GetComponentInChildren<ScanNodeProperties>();
+            if (scan != null)
+            {
+                scan.transform.localPosition = b.center;
+                scan.headerText = d.Name;
+            }
+
+            var item = Object.Instantiate(orig);
+            Object.DontDestroyOnLoad(item);
+            item.name = name;
+            item.itemName = d.Name;
+            item.isScrap = true;
+            item.itemSpawnsOnGround = true;
+            item.twoHanded = d.TwoHanded;
+            item.twoHandedAnimation = d.TwoHanded;
+            item.isConductiveMetal = d.Metal;
+            item.weight = 1f + d.Lb / 100f;
+            item.requiresBattery = false;
+            item.creditsWorth = 0;
+            item.verticalOffset = Mathf.Max(0.02f, -b.min.y);
+            item.restingRotation = Vector3.zero;
+            item.rotationOffset = Vector3.zero;
+            item.positionOffset = Vector3.zero;
+            item.meshVariants = new Mesh[0];
+            item.materialVariants = new Material[0];
+            item.spawnPrefab = prefab;
+            item.syncUseFunction = true;
+            item.toolTips = d.TipDe != null ? new[] { L.En ? d.TipEn : d.TipDe } : new string[0];
+            item.canBeInspected = false;
+            var icon = LoadIcon(d.Id);
+            if (icon != null) item.itemIcon = icon;
+
+            var g = prefab.GetComponent<GrabbableObject>();
+            g.itemProperties = item;
+            g.mainObjectRenderer = mr;
+            g.isInFactory = true;
+            g.grabbable = true;
+            var si = prefab.AddComponent<ScrapItem>();
+            si.Id = d.Id;
             // Nadel: rote Spitze = +Z im Modell (3D-Thread v3.5), also kein Versatz
             si.NeedleAngle = 0f;
             try { Utilities.FixMixerGroups(prefab); } catch { }
