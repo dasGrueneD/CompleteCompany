@@ -1,6 +1,6 @@
 {
  "deckel": {
-  "farbe": "#4a4c50",
+  "farbe": "#7c838a",
   "glanz": 0.35,
   "metall": 0.0,
   "leuchten": false,
@@ -8,7 +8,7 @@
   "maske": "deckel_maske.png"
  },
  "gehaeuse": {
-  "farbe": "#3b3d40",
+  "farbe": "#6a7077",
   "glanz": 0.35,
   "metall": 0.0,
   "leuchten": false,
