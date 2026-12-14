@@ -376,6 +376,9 @@ namespace LethalFlowLauncher
 
         private static byte[] Read(ZipArchiveEntry e)
         {
+            // .NET Framework liefert bei leeren, aber "deflate"-gepackten Einträgen die 2 Rohbytes (03 00) statt nichts
+            // (z. B. jarvis/model/ivector/online_cmvn.conf -> Jarvis-Spracherkennung startet nicht).
+            if (e.Length == 0) return new byte[0];
             using (var s = e.Open())
             using (var ms = new MemoryStream())
             {
