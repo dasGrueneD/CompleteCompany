@@ -16,8 +16,10 @@ namespace LethalFlow.Modules.Gameplay.Scrap
     internal sealed class PartStyle
     {
         public Color Color = Color.gray;
-        public float Gloss = 0.3f, Metal, Alpha = 1f;
-        public bool Glow;
+        public float Gloss = 0.3f, Metal, Alpha = 1f, GlowStrength = 1f;
+        public bool Glow, Glass;
+        public Texture2D Tex, Mask;   // Albedo (sRGB) und HDRP-MaskMap (linear: R Metall, G AO, A Glätte)
+        public string Key;            // für den Material-Cache
     }
 
     internal sealed class LoadedModel
@@ -82,9 +84,35 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 st.Metal = Num(body, "metall", 0f);
                 st.Alpha = Num(body, "alpha", 1f);
                 st.Glow = Regex.IsMatch(body, "\"leuchten\"\\s*:\\s*true");
+                st.Glass = Regex.IsMatch(body, "\"glas\"\\s*:\\s*true");
+                if (st.Glass && !Regex.IsMatch(body, "\"alpha\"")) st.Alpha = 0.15f;
+                st.GlowStrength = Num(body, "leuchten_staerke", 1f);
+                if (Regex.IsMatch(body, "\"leuchten_staerke\"")) st.Glow = st.Glow || st.GlowStrength > 0f;
+                string dir = Path.GetDirectoryName(path);
+                var tx = Regex.Match(body, "\"textur\"\\s*:\\s*\"([^\"]+)\"");
+                if (tx.Success) st.Tex = Png(Path.Combine(dir, tx.Groups[1].Value), false);
+                var mk = Regex.Match(body, "\"maske\"\\s*:\\s*\"([^\"]+)\"");
+                if (mk.Success) st.Mask = Png(Path.Combine(dir, mk.Groups[1].Value), true);
+                st.Key = dir + "|" + m.Groups[1].Value + "|" + body.GetHashCode();
                 d[m.Groups[1].Value] = st;
             }
             return d;
+        }
+
+        private static Texture2D Png(string file, bool linear)
+        {
+            try
+            {
+                if (!File.Exists(file)) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Textur fehlt: " + file); return null; }
+                var t = new Texture2D(2, 2, TextureFormat.RGBA32, true, linear);
+                if (!ImageConversion.LoadImage(t, File.ReadAllBytes(file))) return null;
+                t.filterMode = FilterMode.Point;
+                t.wrapMode = TextureWrapMode.Repeat;
+                t.name = Path.GetFileNameWithoutExtension(file);
+                Object.DontDestroyOnLoad(t);
+                return t;
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Textur " + file + ": " + e.Message); return null; }
         }
 
         private static float Num(string body, string key, float def)
@@ -94,12 +122,13 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         // ---------- OBJ ----------
-        private sealed class Group { public string Name; public List<Vector3> P = new List<Vector3>(); public List<Vector3> N = new List<Vector3>(); }
+        private sealed class Group { public string Name; public List<Vector3> P = new List<Vector3>(); public List<Vector3> N = new List<Vector3>(); public List<Vector2> U = new List<Vector2>(); }
 
         private static LoadedModel FromObj(string path, Dictionary<string, PartStyle> styles)
         {
             var pos = new List<Vector3>();
             var nor = new List<Vector3>();
+            var uvs = new List<Vector2>();
             var groups = new List<Group>();
             Group cur = null;
             foreach (var raw in File.ReadLines(path))
@@ -110,6 +139,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 switch (t[0])
                 {
                     case "v": pos.Add(new Vector3(F(t[1]), F(t[2]), F(t[3]))); break;
+                    case "vt": uvs.Add(new Vector2(F(t[1]), t.Length > 2 ? F(t[2]) : 0f)); break;
                     case "vn": nor.Add(new Vector3(F(t[1]), F(t[2]), F(t[3]))); break;
                     case "g":
                     case "o":
@@ -120,11 +150,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     case "f":
                         if (cur == null) { cur = new Group { Name = "teil" }; groups.Add(cur); }
                         int n = t.Length - 1;
-                        var vi = new int[n]; var ni = new int[n];
+                        var vi = new int[n]; var ni = new int[n]; var ti = new int[n];
                         for (int i = 0; i < n; i++)
                         {
                             var parts = t[i + 1].Split('/');
                             vi[i] = Idx(parts[0], pos.Count);
+                            ti[i] = parts.Length >= 2 && parts[1].Length > 0 ? Idx(parts[1], uvs.Count) : -1;
                             ni[i] = parts.Length >= 3 && parts[2].Length > 0 ? Idx(parts[2], nor.Count) : -1;
                         }
                         for (int i = 1; i + 1 < n; i++) // Fächer: Dreiecke und Vielecke
@@ -132,6 +163,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                             {
                                 cur.P.Add(pos[vi[k]]);
                                 cur.N.Add(ni[k] >= 0 ? nor[ni[k]] : Vector3.zero);
+                                cur.U.Add(ti[k] >= 0 ? uvs[ti[k]] : Vector2.zero);
                             }
                         break;
                 }
@@ -154,7 +186,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static Mesh Build(List<Group> groups, Dictionary<string, PartStyle> styles, List<PartStyle> outStyles, LoadedModel lm)
         {
-            var verts = new List<Vector3>(); var norms = new List<Vector3>();
+            var verts = new List<Vector3>(); var norms = new List<Vector3>(); var uv = new List<Vector2>();
             var subs = new List<int[]>();
             bool missingNormals = false;
             foreach (var g in groups)
@@ -165,6 +197,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     tri[i] = verts.Count;
                     verts.Add(g.P[i]);
                     norms.Add(g.N[i]);
+                    uv.Add(g.U[i]);
                     if (g.N[i] == Vector3.zero) missingNormals = true;
                 }
                 subs.Add(tri);
@@ -176,7 +209,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (verts.Count > 65000) m.indexFormat = IndexFormat.UInt32;
             m.SetVertices(verts);
             m.SetNormals(norms);
-            m.SetUVs(0, new Vector2[verts.Count]);
+            m.SetUVs(0, uv);
             m.subMeshCount = subs.Count;
             for (int i = 0; i < subs.Count; i++) m.SetTriangles(subs[i], i);
             if (missingNormals) m.RecalculateNormals();
@@ -195,31 +228,50 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return mats;
         }
 
+        internal static bool GlassRefraction = true;
         private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
         private static Material Make(Material template, PartStyle s)
         {
-            string key = ColorUtility.ToHtmlStringRGBA(s.Color) + s.Gloss + s.Metal + s.Alpha + s.Glow;
+            string key = s.Key ?? (ColorUtility.ToHtmlStringRGBA(s.Color) + s.Gloss + s.Metal + s.Alpha + s.Glow);
             if (cache.TryGetValue(key, out var have) && have != null) return have;
-            var m = new Material(template) { name = "LFSchrott_" + key };
+            var m = new Material(template) { name = "LFSchrott_" + cache.Count };
             foreach (var tex in new[] { "_BaseColorMap", "_MainTex", "_NormalMap", "_MaskMap", "_EmissiveColorMap", "_DetailMap" })
                 if (m.HasProperty(tex)) m.SetTexture(tex, null);
-            var col = s.Color; col.a = s.Alpha;
+            m.DisableKeyword("_NORMALMAP"); m.DisableKeyword("_MASKMAP"); m.DisableKeyword("_DETAIL_MAP");
+            var col = s.Tex != null ? Color.white : s.Color; col.a = s.Alpha;
             if (m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", col);
             if (m.HasProperty("_Color")) m.SetColor("_Color", col);
-            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", Mathf.Clamp01(s.Gloss) * 0.8f);
-            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", Mathf.Clamp01(s.Metal));
-            m.DisableKeyword("_NORMALMAP"); m.DisableKeyword("_MASKMAP");
+            if (s.Tex != null)
+            {
+                if (m.HasProperty("_BaseColorMap")) m.SetTexture("_BaseColorMap", s.Tex);
+                if (m.HasProperty("_MainTex")) m.SetTexture("_MainTex", s.Tex);
+                if (m.HasProperty("_BaseColorMap_ST")) m.SetVector("_BaseColorMap_ST", new Vector4(1, 1, 0, 0));
+                m.mainTextureScale = Vector2.one; m.mainTextureOffset = Vector2.zero;
+            }
+            float smooth = s.Glass ? 0.97f : Mathf.Clamp01(s.Gloss) * 0.8f, metal = s.Glass ? 0f : Mathf.Clamp01(s.Metal);
+            if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
+            if (s.Mask != null && !s.Glass && m.HasProperty("_MaskMap"))
+            {
+                m.SetTexture("_MaskMap", s.Mask);
+                m.EnableKeyword("_MASKMAP");
+                foreach (var (a, b) in new[] { ("_MetallicRemapMin", 0f), ("_MetallicRemapMax", 1f), ("_SmoothnessRemapMin", 0f), ("_SmoothnessRemapMax", 1f), ("_AORemapMin", 0f), ("_AORemapMax", 1f) })
+                    if (m.HasProperty(a)) m.SetFloat(a, b);
+            }
             if (s.Glow)
             {
-                var e = s.Color * 6f;
-                if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", e);
-                if (m.HasProperty("_EmissiveColorLDR")) m.SetColor("_EmissiveColorLDR", s.Color);
-                if (m.HasProperty("_EmissiveIntensity")) m.SetFloat("_EmissiveIntensity", 6f);
+                float k = 6f * Mathf.Max(0f, s.GlowStrength);
+                var baseCol = s.Tex != null ? Color.white : s.Color;
+                if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", baseCol * k);
+                if (m.HasProperty("_EmissiveColorLDR")) m.SetColor("_EmissiveColorLDR", baseCol);
+                if (s.Tex != null && m.HasProperty("_EmissiveColorMap")) m.SetTexture("_EmissiveColorMap", s.Tex);
+                if (m.HasProperty("_EmissiveIntensity")) m.SetFloat("_EmissiveIntensity", k);
                 if (m.HasProperty("_UseEmissiveIntensity")) m.SetFloat("_UseEmissiveIntensity", 0f);
                 m.EnableKeyword("_EMISSION");
+                if (s.Tex != null) m.EnableKeyword("_EMISSIVE_COLOR_MAP");
             }
-            if (s.Alpha < 0.99f)
+            if (s.Alpha < 0.99f || s.Glass)
             {
                 // HDRP: Oberfläche "Transparent"
                 if (m.HasProperty("_SurfaceType")) m.SetFloat("_SurfaceType", 1f);
@@ -235,6 +287,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
                 if (m.HasProperty("_TransparentZWrite")) m.SetFloat("_TransparentZWrite", 0f);
                 m.renderQueue = (int)RenderQueue.Transparent;
+                if (s.Glass)
+                {
+                    // Glanzpunkte/Fresnel behalten, dünne Brechung
+                    if (m.HasProperty("_EnableBlendModePreserveSpecularLighting")) m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1f);
+                    m.EnableKeyword("_BLENDMODE_PRESERVE_SPECULAR_LIGHTING");
+                    if (GlassRefraction && m.HasProperty("_RefractionModel"))
+                    {
+                        m.SetFloat("_RefractionModel", 3f); // Thin
+                        if (m.HasProperty("_Ior")) m.SetFloat("_Ior", 1.2f);
+                        if (m.HasProperty("_Thickness")) m.SetFloat("_Thickness", 0.01f);
+                        m.EnableKeyword("_REFRACTION_THIN");
+                    }
+                }
             }
             try { UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m); }
             catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Eigener Schrott: ValidateMaterial: " + e.Message); }
