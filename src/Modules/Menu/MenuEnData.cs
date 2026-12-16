@@ -203,6 +203,8 @@ namespace LethalFlow.Modules.Menu
             { "Obere Reihe vor", "Top row forward" },
             { "Schnee-Monde", "Snow moons" },
             { "Anzüge behalten", "Keep suits" },
+            { "Shop-Items (% vom Kaufpreis)", "Shop items (% of price)" },
+            { "Ohne Preis (Credits)", "Without price (credits)" },
             { "Möbel behalten", "Keep furniture" },
             { "Upgrades behalten", "Keep upgrades" },
             { "Chance alles bleibt", "Chance everything stays" },
