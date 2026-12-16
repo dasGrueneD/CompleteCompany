@@ -19,6 +19,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public Color Color = Color.gray;
         public float Gloss = 0.3f, Metal, Alpha = 1f, GlowStrength = 1f;
         public bool Glow, Glass;
+        public float GlowFactor = 1f;   // farben.json "leuchten_faktor" (gleich helle Farben)
         public Texture2D Tex, Mask;   // Albedo (sRGB) und HDRP-MaskMap (linear: R Metall, G AO, A Glätte)
         public string Key;            // für den Material-Cache
     }
@@ -95,6 +96,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 st.Glass = Regex.IsMatch(body, "\"glas\"\\s*:\\s*true");
                 if (st.Glass && !Regex.IsMatch(body, "\"alpha\"")) st.Alpha = 0.15f;
                 st.GlowStrength = Num(body, "leuchten_staerke", 1f);
+                st.GlowFactor = Num(body, "leuchten_faktor", 1f);
                 if (Regex.IsMatch(body, "\"leuchten_staerke\"")) st.Glow = st.Glow || st.GlowStrength > 0f;
                 string dir = Path.GetDirectoryName(path);
                 var tx = Regex.Match(body, "\"textur\"\\s*:\\s*\"([^\"]+)\"");
@@ -282,7 +284,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             }
             if (s.Glow)
             {
-                float k = (s.GlowStrength >= 0.999f ? 12f : 6f) * Mathf.Max(0f, s.GlowStrength);
+                float k = (s.GlowStrength >= 0.999f ? 12f : 6f) * Mathf.Max(0f, s.GlowStrength); k *= Mathf.Max(0f, s.GlowFactor);
                 var baseCol = s.Tex != null ? Color.white : s.Color;
                 if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", baseCol * k);
                 if (m.HasProperty("_EmissiveColorLDR")) m.SetColor("_EmissiveColorLDR", baseCol);
