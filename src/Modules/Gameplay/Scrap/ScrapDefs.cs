@@ -53,8 +53,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             new ScrapDef { Id = "vase", De = "Porzellanvase", En = "Porcelain vase", Min = 70, Max = 110, Lb = 18, TwoHanded = true, ModelScale = 1.0f, Tier = Tier.Gewoehnlich, Effect = Effect.Vase, HoldDown = 0.3f, HoldFwd = 0.1f,
                 JarvisDe = "Bitte nicht fallen lassen.", JarvisEn = "Please don't drop it.",
                 Shape = PrimitiveType.Cylinder, Size = new Vector3(0.25f, 0.6f, 0.25f), Color = C("#e8e8f0") },
-            new ScrapDef { Id = "schneemann", De = "Schneemann", En = "Snowman", Min = 70, Max = 110, Lb = 40, TwoHanded = true, SnowOnly = true, DullDrop = true, ModelScale = 1.4f, Tier = Tier.Selten,
-                HoldScale = 0.36f, HoldDown = 0.18f, HoldFwd = 0.2f,
+            new ScrapDef { Id = "schneemann", De = "Schneemann", En = "Snowman", Min = 70, Max = 110, Lb = 40, TwoHanded = true, SnowOnly = true, DullDrop = true, ModelScale = 1.4f, HoldTilt = -10.3f, HoldYaw = 19.5f, HoldDown = 0.18f, HoldFwd = 0.2f, HoldScale = 0.36f, Tier = Tier.Selten,
+                
                 JarvisDe = "Der stand vorhin noch nicht da.", JarvisEn = "That wasn't there a minute ago.",
                 Shape = PrimitiveType.Capsule, Size = new Vector3(0.6f, 1.5f, 0.6f), Color = C("#f2f4f8") },
             new ScrapDef { Id = "schneekugel", De = "Schneekugel", En = "Snow globe", Min = 30, Max = 50, Lb = 7, SnowOnly = true, HoldTilt = 15f, GlowScale = 0.15f, ModelScale = 1.5f, Tier = Tier.Selten,
