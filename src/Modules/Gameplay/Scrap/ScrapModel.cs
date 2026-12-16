@@ -259,6 +259,22 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Glas nach Nachbearbeitung, Shader " + (unlit != null ? unlit.name : "FEHLT"));
             }
             if (unlit == null) return null;
+            // 1.3.18: eigene Unlit-Transparent-Materialien erscheinen deckend (Shader-Variante fehlt im Spiel).
+            // Deshalb ein vorhandenes durchsichtiges Unlit-Material des Spiels kopieren (wie der Schrotflinten-Trick).
+            var tpl = UnlitTemplate();
+            if (tpl != null)
+            {
+                var t = new Material(tpl) { name = "LFSchrottGlas_" + cache.Count };
+                var c2 = s.Color; c2.a = Mathf.Clamp(s.Alpha * 1.6f, 0.12f, 0.5f);
+                foreach (var tex in new[] { "_UnlitColorMap", "_MainTex", "_EmissiveColorMap" })
+                    if (t.HasProperty(tex)) t.SetTexture(tex, null);
+                if (t.HasProperty("_UnlitColor")) t.SetColor("_UnlitColor", c2);
+                if (t.HasProperty("_Color")) t.SetColor("_Color", c2);
+                if (t.HasProperty("_EmissiveColor")) t.SetColor("_EmissiveColor", Color.black);
+                t.renderQueue = 3700;
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Glas-Material {t.name} aus Vorlage {tpl.name} Queue {t.renderQueue}");
+                return t;
+            }
             var m = new Material(unlit) { name = "LFSchrottGlas_" + cache.Count };
             var col = s.Color; col.a = Mathf.Clamp(s.Alpha * 1.6f, 0.12f, 0.5f);   // ohne Glanzlicht etwas kräftiger
             if (m.HasProperty("_UnlitColor")) m.SetColor("_UnlitColor", col);
@@ -280,6 +296,26 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Glas-Material {m.name} Queue {m.renderQueue}");
             return m;
         }
+
+        private static Material unlitTpl;
+        private static bool unlitTplSearched;
+        private static Material UnlitTemplate()
+        {
+            if (unlitTplSearched) return unlitTpl;
+            unlitTplSearched = true;
+            var all = Resources.FindObjectsOfTypeAll<Material>()
+                .Where(x => x != null && x.shader != null && x.shader.name == "HDRP/Unlit" && !x.name.StartsWith("LFSchrott")
+                    && (x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") || x.renderQueue >= 3000)).ToList();
+            foreach (var x in all.Take(40))
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Unlit-Transparent-Kandidat {x.name} Queue {x.renderQueue} Keywords [{string.Join(",", x.shaderKeywords)}]");
+            unlitTpl = all.Where(x => x.IsKeywordEnabled("_BLENDMODE_ALPHA") && !x.IsKeywordEnabled("_ALPHATEST_ON"))
+                          .OrderByDescending(x => x.renderQueue >= 3600 && x.renderQueue <= 3800).FirstOrDefault()
+                       ?? all.FirstOrDefault(x => x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"));
+            LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Unlit-Vorlage " + (unlitTpl != null ? unlitTpl.name : "keine") + $" ({all.Count} Kandidaten)");
+            return unlitTpl;
+        }
+
+        internal static float GlassSmooth = 0.97f;
 
         private static Material Make(Material template, PartStyle s)
         {
@@ -306,7 +342,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (m.HasProperty("_BaseColorMap_ST")) m.SetVector("_BaseColorMap_ST", new Vector4(1, 1, 0, 0));
                 m.mainTextureScale = Vector2.one; m.mainTextureOffset = Vector2.zero;
             }
-            float smooth = s.Glass ? 0.97f : Mathf.Clamp01(s.Gloss) * 0.8f, metal = s.Glass ? 0f : Mathf.Clamp01(s.Metal) * MetalCap;
+            float smooth = s.Glass ? GlassSmooth : Mathf.Clamp01(s.Gloss) * 0.8f, metal = s.Glass ? 0f : Mathf.Clamp01(s.Metal) * MetalCap;
             if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smooth);
             if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", metal);
             if (s.Mask != null && !s.Glass && m.HasProperty("_MaskMap"))
