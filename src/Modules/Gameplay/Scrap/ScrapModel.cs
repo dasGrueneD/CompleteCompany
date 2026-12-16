@@ -308,6 +308,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
                 if (m.HasProperty("_TransparentZWrite")) m.SetFloat("_TransparentZWrite", 0f);
                 m.renderQueue = (int)RenderQueue.Transparent;
+                // 1.3.15: Transparentes schreibt in HDRP sonst keine Bewegungsvektoren -> Bewegungsunschärfe/TAA
+                // nimmt die Bewegung des Hintergrunds, Glas "zittert" beim Laufen und Umsehen (wie früher die Waffen).
+                if (m.HasProperty("_TransparentWritingMotionVec")) m.SetFloat("_TransparentWritingMotionVec", 1f);
+                m.EnableKeyword("_TRANSPARENT_WRITES_MOTION_VEC");
+                m.SetShaderPassEnabled("MotionVectors", true);
                 if (s.Glass)
                 {
                     // Glanzpunkte/Fresnel behalten, dünne Brechung

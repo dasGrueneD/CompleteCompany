@@ -250,6 +250,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             mr.reflectionProbeUsage = t.reflectionProbeUsage;
             mr.shadowCastingMode = t.shadowCastingMode;
             mr.receiveShadows = t.receiveShadows;
+            mr.motionVectorGenerationMode = t.motionVectorGenerationMode;   // 1.3.15: wie Vanilla-Schrott (Bewegungsunschärfe)
         }
 
         /// <summary>Dumpfer Abstell-Ton aus einem Vanilla-Item (weich, Stoff/Sack). Gleich auf allen PCs, Wahl steht im Log.</summary>
