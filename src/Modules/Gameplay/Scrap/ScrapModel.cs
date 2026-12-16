@@ -318,7 +318,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         internal static float GlassSmooth = 0.97f;
-        internal static float GlassOpacity = 0.07f, GlassTint = 0.6f;
+        internal static float GlassOpacity = 0.04f, GlassTint = 0.6f;
 
         private static Material Make(Material template, PartStyle s)
         {
