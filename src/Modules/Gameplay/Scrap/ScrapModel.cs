@@ -245,8 +245,51 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         internal const float MetalCap = 0.55f;
         private static readonly Dictionary<string, Material> cache = new Dictionary<string, Material>();
 
+        // 1.3.17: Glas nach der Nachbearbeitung zeichnen (HDRP/Unlit, Queue AfterPostprocessTransparent).
+        // Transparentes Lit-Glas wird von der Bewegungsunschärfe mit dem Hintergrund verschmiert; nach der Nachbearbeitung nicht.
+        internal static bool GlassAfterPost;
+        private static Shader unlit;
+        private static bool unlitSearched;
+        private static Material MakeGlassAfterPost(PartStyle s)
+        {
+            if (!unlitSearched)
+            {
+                unlitSearched = true;
+                unlit = Shader.Find("HDRP/Unlit") ?? Resources.FindObjectsOfTypeAll<Shader>().FirstOrDefault(x => x != null && x.name == "HDRP/Unlit");
+                LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Glas nach Nachbearbeitung, Shader " + (unlit != null ? unlit.name : "FEHLT"));
+            }
+            if (unlit == null) return null;
+            var m = new Material(unlit) { name = "LFSchrottGlas_" + cache.Count };
+            var col = s.Color; col.a = Mathf.Clamp(s.Alpha * 1.6f, 0.12f, 0.5f);   // ohne Glanzlicht etwas kräftiger
+            if (m.HasProperty("_UnlitColor")) m.SetColor("_UnlitColor", col);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", col);
+            if (m.HasProperty("_SurfaceType")) m.SetFloat("_SurfaceType", 1f);
+            if (m.HasProperty("_BlendMode")) m.SetFloat("_BlendMode", 0f);
+            if (m.HasProperty("_AlphaCutoffEnable")) m.SetFloat("_AlphaCutoffEnable", 0f);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 0f);
+            if (m.HasProperty("_TransparentZWrite")) m.SetFloat("_TransparentZWrite", 0f);
+            if (m.HasProperty("_CullMode")) m.SetFloat("_CullMode", 0f);
+            if (m.HasProperty("_DoubleSidedEnable")) m.SetFloat("_DoubleSidedEnable", 1f);
+            m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            m.EnableKeyword("_BLENDMODE_ALPHA");
+            m.renderQueue = 3700;   // HDRenderQueue.AfterPostprocessTransparent
+            try { UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m); }
+            catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Eigener Schrott: ValidateMaterial Glas: " + e.Message); }
+            if (m.renderQueue < 3600 || m.renderQueue > 3800) m.renderQueue = 3700;
+            LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Glas-Material {m.name} Queue {m.renderQueue}");
+            return m;
+        }
+
         private static Material Make(Material template, PartStyle s)
         {
+            if (s.Glass && GlassAfterPost)
+            {
+                string gk = "AP|" + (s.Key ?? ColorUtility.ToHtmlStringRGBA(s.Color));
+                if (cache.TryGetValue(gk, out var g) && g != null) return g;
+                var gm = MakeGlassAfterPost(s);
+                if (gm != null) { cache[gk] = gm; return gm; }
+            }
             string key = s.Key ?? (ColorUtility.ToHtmlStringRGBA(s.Color) + s.Gloss + s.Metal + s.Alpha + s.Glow);
             if (cache.TryGetValue(key, out var have) && have != null) return have;
             var m = new Material(template) { name = "LFSchrott_" + cache.Count };

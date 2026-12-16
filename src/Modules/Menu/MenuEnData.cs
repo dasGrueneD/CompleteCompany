@@ -206,6 +206,7 @@ namespace LethalFlow.Modules.Menu
             { "Shop-Items (% vom Kaufpreis)", "Shop items (% of price)" },
             { "Ohne Preis (Credits)", "Without price (credits)" },
             { "Glas Lichtbrechung", "Glass refraction" },
+            { "Glas nach Nachbearbeitung", "Glass after post-processing" },
             { "Möbel behalten", "Keep furniture" },
             { "Upgrades behalten", "Keep upgrades" },
             { "Chance alles bleibt", "Chance everything stays" },

@@ -422,6 +422,13 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 d.customRenderingSettings = true;
                 d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true;
                 d.renderingPathCustomFrameSettings.SetEnabled(f, true);
+                var ap = UnityEngine.Rendering.HighDefinition.FrameSettingsField.AfterPostprocess;
+                LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Kamera AfterPostprocess " + (d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)ap] ? d.renderingPathCustomFrameSettings.IsEnabled(ap).ToString() : "Standard"));
+                if (ScrapModel.GlassAfterPost)
+                {
+                    d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)ap] = true;
+                    d.renderingPathCustomFrameSettings.SetEnabled(ap, true);
+                }
                 LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Spielerkamera Glas-Bewegungsvektoren an (vorher Override {(was ? "an/keiner" : "aus")}).");
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Glas-Kamera: " + e.Message); }
