@@ -265,7 +265,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (tpl != null)
             {
                 var t = new Material(tpl) { name = "LFSchrottGlas_" + cache.Count };
-                var c2 = s.Color; c2.a = Mathf.Clamp(s.Alpha * 1.6f, 0.12f, 0.5f);
+                var c2 = s.Color * GlassTint; c2.a = GlassOpacity;   // 1.3.19: kaum sichtbar, dunkler (unbeleuchtet)
                 foreach (var tex in new[] { "_UnlitColorMap", "_MainTex", "_EmissiveColorMap" })
                     if (t.HasProperty(tex)) t.SetTexture(tex, null);
                 if (t.HasProperty("_UnlitColor")) t.SetColor("_UnlitColor", c2);
@@ -308,14 +308,17 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     && (x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") || x.renderQueue >= 3000)).ToList();
             foreach (var x in all.Take(40))
                 LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Unlit-Transparent-Kandidat {x.name} Queue {x.renderQueue} Keywords [{string.Join(",", x.shaderKeywords)}]");
-            unlitTpl = all.Where(x => x.IsKeywordEnabled("_BLENDMODE_ALPHA") && !x.IsKeywordEnabled("_ALPHATEST_ON"))
-                          .OrderByDescending(x => x.renderQueue >= 3600 && x.renderQueue <= 3800).FirstOrDefault()
-                       ?? all.FirstOrDefault(x => x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"));
+            // 1.3.19: ohne Alpha-Test (BlueFlame schnitt aus), bevorzugt einfache Partikel-Materialien
+            string[] pref = { "FlameMaterial 3", "Dust", "Steam", "Smoke 1", "Ash" };
+            var clean = all.Where(x => x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT") && !x.IsKeywordEnabled("_ALPHATEST_ON")).ToList();
+            unlitTpl = pref.Select(n => clean.FirstOrDefault(x => x.name == n)).FirstOrDefault(x => x != null)
+                       ?? clean.FirstOrDefault() ?? all.FirstOrDefault(x => x.IsKeywordEnabled("_SURFACE_TYPE_TRANSPARENT"));
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Unlit-Vorlage " + (unlitTpl != null ? unlitTpl.name : "keine") + $" ({all.Count} Kandidaten)");
             return unlitTpl;
         }
 
         internal static float GlassSmooth = 0.97f;
+        internal static float GlassOpacity = 0.07f, GlassTint = 0.6f;
 
         private static Material Make(Material template, PartStyle s)
         {

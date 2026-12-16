@@ -207,6 +207,8 @@ namespace LethalFlow.Modules.Menu
             { "Ohne Preis (Credits)", "Without price (credits)" },
             { "Glas Lichtbrechung", "Glass refraction" },
             { "Glas Glanz", "Glass gloss" },
+            { "Glas Deckkraft", "Glass opacity" },
+            { "Glas Helligkeit", "Glass brightness" },
             { "Glas nach Nachbearbeitung", "Glass after post-processing" },
             { "Möbel behalten", "Keep furniture" },
             { "Upgrades behalten", "Keep upgrades" },

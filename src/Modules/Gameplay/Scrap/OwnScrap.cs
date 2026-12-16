@@ -39,6 +39,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             ScrapModel.GlassRefraction = c.Bind(HoldEditor.KeySection, "Glas Lichtbrechung", true, "Glas der eigenen Items bricht das Licht (aus = einfaches durchsichtiges Glas). Test gegen Verschmieren, Neustart nötig.").Value;
             ScrapModel.GlassAfterPost = c.Bind(HoldEditor.KeySection, "Glas nach Nachbearbeitung", false, "Glas der eigenen Items wird nach der Bewegungsunschärfe gezeichnet (scharf, aber ohne Glanzlicht). Test gegen Verschmieren, Neustart nötig.").Value;
             ScrapModel.GlassSmooth = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Glanz", 0.97f, "Glätte des Glases (0 = matt, 1 = spiegelnd). Weniger Glanz = weniger Verschmieren der Glanzlichter. Neustart nötig.").Value);
+            ScrapModel.GlassOpacity = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Deckkraft", 0.07f, "Nur mit „Glas nach Nachbearbeitung“: wie stark das Glas sichtbar ist (0 = unsichtbar). Neustart nötig.").Value);
+            ScrapModel.GlassTint = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Helligkeit", 0.6f, "Nur mit „Glas nach Nachbearbeitung“: Helligkeit der Glasfarbe (Glas wird nicht beleuchtet). Neustart nötig.").Value);
             CfgOn = c.Bind(S, "Auf den Monden", true, "[Host] Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.");
             CfgCommon = c.Bind(S, "Häufigkeit gewöhnlich", 12, new ConfigDescription("[Host] Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", new AcceptableValueRange<int>(0, 100)));
             CfgRare = c.Bind(S, "Häufigkeit selten", 5, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
