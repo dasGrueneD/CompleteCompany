@@ -143,6 +143,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 transpiler: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyTranspiler)));
             h.Patch(AccessTools.Method(typeof(GrabbableObject), "LateUpdate"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(HoldPose)));
             h.Patch(AccessTools.Method(typeof(StartOfRound), "ShipLeave"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(RoundEnd)));
+            h.Patch(AccessTools.Method(typeof(MenuManager), "Start"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(GrabMenuShatter)));
 
             Messages.On(MsgVase, r => { r.ReadValueSafe(out ulong id); Break(id); });
             Messages.On(MsgVoucher, r => { r.ReadValueSafe(out bool on); SetVoucher(on); });
@@ -407,9 +408,24 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static AudioClip shatter;
         private static bool shatterSearched;
+        /// <summary>1.3.15 (Darius): Klirren vom Löschen eines Spielstands im Hauptmenü. Wird im Menü gemerkt
+        /// (Szene wird danach entladen, die Referenz hält den Clip).</summary>
+        internal static void GrabMenuShatter()
+        {
+            try
+            {
+                var b = Resources.FindObjectsOfTypeAll<DeleteFileButton>().FirstOrDefault(x => x != null && x.deleteFileSFX != null);
+                if (b == null || shatter == b.deleteFileSFX) return;
+                shatter = b.deleteFileSFX; shatterSearched = true;
+                shatter.hideFlags |= HideFlags.DontUnloadUnusedAsset;
+                LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Vasen-Geräusch aus dem Menü " + shatter.name);
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Menü-Klirren: " + e.Message); }
+        }
+
         private static AudioClip Shatter()
         {
-            if (shatterSearched) return shatter;
+            if (shatterSearched && shatter != null) return shatter;
             shatterSearched = true;
             shatter = Resources.FindObjectsOfTypeAll<AudioClip>().FirstOrDefault(c => c != null && (c.name.IndexOf("Shatter", StringComparison.OrdinalIgnoreCase) >= 0 || c.name.IndexOf("GlassBreak", StringComparison.OrdinalIgnoreCase) >= 0 || c.name.IndexOf("BreakGlass", StringComparison.OrdinalIgnoreCase) >= 0));
             if (shatter != null) LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Vasen-Geräusch " + shatter.name);
