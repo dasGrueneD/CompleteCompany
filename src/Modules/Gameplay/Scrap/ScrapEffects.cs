@@ -143,6 +143,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 transpiler: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyTranspiler)));
             h.Patch(AccessTools.Method(typeof(GrabbableObject), "LateUpdate"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(HoldPose)));
             h.Patch(AccessTools.Method(typeof(StartOfRound), "ShipLeave"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(RoundEnd)));
+            h.Patch(AccessTools.Method(typeof(PlayerControllerB), "ConnectClientToPlayerObject"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(GlassMotionCamera)));
             h.Patch(AccessTools.Method(typeof(MenuManager), "Start"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(GrabMenuShatter)));
 
             Messages.On(MsgVase, r => { r.ReadValueSafe(out ulong id); Break(id); });
@@ -404,6 +405,26 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var src = g.GetComponent<AudioSource>();
             var clip = Shatter() ?? g.itemProperties.dropSFX;
             if (src != null && clip != null) src.PlayOneShot(clip, 1f);
+        }
+
+        /// <summary>1.3.16: Durchsichtiges schreibt nur Bewegungsvektoren, wenn die Kamera es erlaubt
+        /// (FrameSettings TransparentsWriteMotionVector). Sonst verschmiert Bewegungsunschärfe/TAA das Glas.</summary>
+        private static void GlassMotionCamera(PlayerControllerB __instance)
+        {
+            try
+            {
+                if (__instance == null || !__instance.IsOwner || __instance.gameplayCamera == null) return;
+                var d = __instance.gameplayCamera.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalCameraData>();
+                if (d == null) return;
+                var f = UnityEngine.Rendering.HighDefinition.FrameSettingsField.TransparentsWriteMotionVector;
+                bool was = d.customRenderingSettings && d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f]
+                    ? d.renderingPathCustomFrameSettings.IsEnabled(f) : true;
+                d.customRenderingSettings = true;
+                d.renderingPathCustomFrameSettingsOverrideMask.mask[(uint)f] = true;
+                d.renderingPathCustomFrameSettings.SetEnabled(f, true);
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Spielerkamera Glas-Bewegungsvektoren an (vorher Override {(was ? "an/keiner" : "aus")}).");
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Glas-Kamera: " + e.Message); }
         }
 
         private static AudioClip shatter;

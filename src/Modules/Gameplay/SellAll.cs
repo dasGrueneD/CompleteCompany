@@ -33,30 +33,41 @@ namespace LethalFlow.Modules.Gameplay
             LethalFlowPlugin.Log.LogInfo("Alles verkaufen: aktiv.");
         }
 
+        // Nicht-Schrott (ohne Schlüssel) + Shop-Items, die als Schrott markiert sind, aber keinen Wert haben (Gewehr, Revolver, Magazin ...).
+        // Echter Schrott mit Wert 0 (z. B. Scherben der Vase) bleibt 0.
         private static bool Counts(GrabbableObject g) =>
-            g != null && g.itemProperties != null && !g.itemProperties.isScrap && g.itemProperties.itemId != KeyId;
+            g != null && g.itemProperties != null && g.itemProperties.itemId != KeyId
+            && (!g.itemProperties.isScrap || (g.scrapValue <= 0 && ShopPrice(g.itemProperties) > 0));
 
-        internal static int Price(Item it)
+        private static int ShopPrice(Item it)
         {
             var t = UnityEngine.Object.FindObjectOfType<Terminal>();
             if (t != null && t.buyableItemsList != null)
                 foreach (var b in t.buyableItemsList)
-                    if (b != null && (b == it || b.itemName == it.itemName) && b.creditsWorth > 0)
-                        return UnityEngine.Mathf.Max(1, (int)(b.creditsWorth * shopPercent.Value / 100f + 0.5f));
-            return fallback.Value;
+                    if (b != null && (b == it || b.itemName == it.itemName) && b.creditsWorth > 0) return b.creditsWorth;
+            return 0;
+        }
+
+        internal static int Price(Item it)
+        {
+            int p = ShopPrice(it);
+            return p > 0 ? UnityEngine.Mathf.Max(1, (int)(p * shopPercent.Value / 100f + 0.5f)) : fallback.Value;
         }
 
         private static void BeforeSell(DepositItemsDesk __instance)
         {
             flipped.Clear();
             if (__instance == null || !__instance.IsServer) return;
-            foreach (var g in __instance.itemsOnCounter)
+            // erst alle bewerten, dann markieren (sonst zählt das 2. Stück derselben Sorte nicht mehr)
+            var sell = new List<GrabbableObject>();
+            foreach (var g in __instance.itemsOnCounter) if (Counts(g)) sell.Add(g);
+            foreach (var g in sell)
             {
-                if (!Counts(g)) continue;
                 g.scrapValue = Price(g.itemProperties);
                 LethalFlowPlugin.Log.LogInfo($"Alles verkaufen: {g.itemProperties.itemName} = {g.scrapValue} (vor Firmenkurs).");
-                if (!flipped.Contains(g.itemProperties)) { flipped.Add(g.itemProperties); g.itemProperties.isScrap = true; }
             }
+            foreach (var g in sell)
+                if (!g.itemProperties.isScrap && !flipped.Contains(g.itemProperties)) { flipped.Add(g.itemProperties); g.itemProperties.isScrap = true; }
         }
 
         // Finalizer: Item-Daten sind geteilt → isScrap immer zurücksetzen, auch bei Fehlern

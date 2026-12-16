@@ -35,6 +35,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         internal static void Install()
         {
             var c = LethalFlowPlugin.Cfg;
+            // 1.3.16: Testschalter (Beta-Seite) gegen verschmiertes Glas; Neustart nötig
+            ScrapModel.GlassRefraction = c.Bind(HoldEditor.KeySection, "Glas Lichtbrechung", true, "Glas der eigenen Items bricht das Licht (aus = einfaches durchsichtiges Glas). Test gegen Verschmieren, Neustart nötig.").Value;
             CfgOn = c.Bind(S, "Auf den Monden", true, "[Host] Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.");
             CfgCommon = c.Bind(S, "Häufigkeit gewöhnlich", 12, new ConfigDescription("[Host] Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", new AcceptableValueRange<int>(0, 100)));
             CfgRare = c.Bind(S, "Häufigkeit selten", 5, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
