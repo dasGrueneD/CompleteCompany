@@ -81,7 +81,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 TipDe = "Im Schiff alles aufladen : [LMB]", TipEn = "Charge everything in the ship : [LMB]",
                 JarvisDe = "Damit bekomme ich das ganze Schiff wieder voll.", JarvisEn = "With this I can top up the whole ship.",
                 Shape = PrimitiveType.Cube, Size = new Vector3(0.3f, 0.2f, 0.18f), Color = C("#1c1c1c") },
-            new ScrapDef { Id = "gutschein", De = "Firmen-Gutschein", En = "Company voucher", Min = 0, Max = 0, Lb = 0, HoldTilt = 60f, ModelScale = 1.5f, Tier = Tier.Selten, WeightFactor = 0.4f, Effect = Effect.Voucher,
+            new ScrapDef { Id = "gutschein", De = "Firmen-Gutschein", En = "Company voucher", Min = 0, Max = 0, Lb = 0, ModelScale = 1.5f, HoldTilt = 67.43f, HoldYaw = 95.487f, HoldRoll = -38.862f, HoldDown = -0.089f, HoldFwd = 0.113f, HoldSide = -0.031f, HoldScale = 1.194f, Tier = Tier.Selten, WeightFactor = 0.4f, Effect = Effect.Voucher,
                 TipDe = "Einlösen : [LMB]", TipEn = "Redeem : [LMB]",
                 JarvisDe = "Ein Gutschein der Firma? Ich wusste nicht, dass die großzügig sein kann.", JarvisEn = "A Company voucher? I didn't know they could be generous.",
                 Shape = PrimitiveType.Cube, Size = new Vector3(0.15f, 0.005f, 0.07f), Color = C("#e8dca0") },
