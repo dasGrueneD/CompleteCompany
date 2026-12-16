@@ -180,6 +180,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             item.verticalOffset = Mathf.Max(0.02f, -b.min.y);
             item.restingRotation = Vector3.zero;
             // Abstellen: Vanilla dreht auf Spieler-Blick + floorYOffset + 90 -> +90 dazu = Vorderseite zum Spieler wie in der Hand
+            item.clinkAudios = new AudioClip[0]; // Vorlage Flaschen klirrte beim Laufen (Darius 16.12.)
             item.floorYOffset = 90 + Mathf.RoundToInt(d.HoldYaw);
             if (d.DullDrop && DullClip != null) item.dropSFX = DullClip;
             item.rotationOffset = Vector3.zero;

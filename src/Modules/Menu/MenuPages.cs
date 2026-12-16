@@ -227,6 +227,8 @@ namespace LethalFlow.Modules.Menu
                 new[] { "Beute retten", "Wiederbeleben am Bett", "Riesen", "Käufe behalten", "Wetter-Bonus", "Fundstücke", "Leichen" }),
             ("lf-monster", L.T("Monster & Fallen", "Monsters & traps"), L.T("Neue Monster-Ideen, Fallen gegen Monster und was nach dem Tod passiert.", "New monster ideas, traps against monsters and what happens after death."),
                 new[] { "Masked-Crew", "Besessene Masken", "Monster-Stimmen", "Jester", "Butler", "Fallen treffen Monster", "Bunkerspinne", "Monstern zuschauen", "Letzter Schrei" }),
+            ("lf-beta", L.T("Sonstige (Nur Beta Version)", "Other (beta only)"), L.T("Tasten für Test-Werkzeuge: Haltungs-Editor für eigene Schrott-Items und Items ins Schiff legen. Feld anklicken, dann Taste drücken. Gilt nur auf deinem PC.", "Keys for test tools: hold pose editor for own scrap items and spawning items in the ship. Only on your PC."),
+                new[] { "Beta-Tasten" }),
             ("lf-sound", "Sounds & Fixes", L.T("Sounds und Fehlerbehebungen aus anderen Mods.", "Sounds and fixes from other mods."),
                 new[] { "Sounds", "Monster-Sounds", "Vanilla-Fixes" }),
         };
