@@ -182,7 +182,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 foreach (var d in ScrapDefs.All)
                 {
                     if (!OwnScrap.ById.TryGetValue(d.Id, out var item) || item.spawnPrefab == null) continue;
-                    var pos = me.transform.position + fwd * 1.6f + right * ((i - (n - 1) / 2f) * 0.35f) + Vector3.up * 0.6f;
+                    int row = i / 7, col = i % 7;   // 1.4.0: 20 Items -> Reihen à 7, sonst durch die Schiffswand
+                    var pos = me.transform.position + fwd * (1.3f + row * 0.6f) + right * ((col - 3f) * 0.45f) + Vector3.up * 0.6f;
                     pos = OnFloor(pos, me);
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();
@@ -199,7 +200,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 {
                     var item = sor.allItemsList.itemsList.Find(x => x != null && x.itemName == nmItem && x.spawnPrefab != null);
                     if (item == null) continue;
-                    var pos = me.transform.position + fwd * (2.3f + (k / 5) * 0.6f) + right * ((k % 5 - 2f) * 0.45f) + Vector3.up * 0.6f; // 2 Reihen à 5, sonst fallen die äußeren durch die Schiffswand
+                    var pos = me.transform.position + fwd * (1.3f + ((n + 6) / 7) * 0.6f + (k / 5) * 0.6f) + right * ((k % 5 - 2f) * 0.45f) + Vector3.up * 0.6f; // 2 Reihen à 5, sonst fallen die äußeren durch die Schiffswand
                     pos = OnFloor(pos, me);
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();

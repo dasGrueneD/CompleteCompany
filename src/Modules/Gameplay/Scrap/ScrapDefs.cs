@@ -8,7 +8,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 {
     internal enum Tier { Gewoehnlich = 0, Selten = 1, Legendaer = 2 }
 
-    internal enum Effect { None, Rattle, Trophy, Vase, Glowsticks, Coffee, Compass, Plasters, Gloves, CarBattery, Voucher }
+    internal enum Effect { None, Rattle, Trophy, Vase, Glowsticks, Coffee, Compass, Plasters, Gloves, CarBattery, Voucher,
+        MusicBox, Extinguisher, Briefcase, RedPyramid, Patrick, Mirror, Chronos }
 
     internal sealed class ScrapDef
     {
@@ -85,6 +86,25 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 TipDe = "Einlösen : [LMB]", TipEn = "Redeem : [LMB]",
                 JarvisDe = "Ein Gutschein der Firma? Ich wusste nicht, dass die großzügig sein kann.", JarvisEn = "A Company voucher? I didn't know they could be generous.",
                 Shape = PrimitiveType.Cube, Size = new Vector3(0.15f, 0.005f, 0.07f), Color = C("#e8dca0") },
+
+            // ---------- Stufe 2 (Darius-GO 17.12.; Haltungen stellt Darius mit F8 ein) ----------
+            new ScrapDef { Id = "spieluhr", De = "Spieluhr", En = "Music box", Min = 35, Max = 60, Lb = 6, ModelScale = 1.8f, HoldDown = -0.05f, HoldFwd = 0.12f, Tier = Tier.Gewoehnlich, Effect = Effect.MusicBox,
+                TipDe = "Aufziehen : [LMB]", TipEn = "Wind up : [LMB]",
+                JarvisDe = "Ich kenne die Melodie nicht.", JarvisEn = "I don't know this melody." },
+            new ScrapDef { Id = "feuerloescher", De = "Feuerlöscher", En = "Fire extinguisher", Min = 40, Max = 60, Lb = 30, TwoHanded = true, Metal = true, ModelScale = 1.5f, HoldDown = 0.05f, HoldFwd = 0.15f, Tier = Tier.Selten, Effect = Effect.Extinguisher,
+                TipDe = "Nebelwolke : [LMB]", TipEn = "Smoke cloud : [LMB]",
+                JarvisDe = "Für Notfälle. Hier drin ist eigentlich immer einer.", JarvisEn = "For emergencies. In here, there always is one." },
+            new ScrapDef { Id = "aktenkoffer", De = "Aktenkoffer", En = "Briefcase", Min = 300, Max = 500, Lb = 10, ModelScale = 1.3f, HoldDown = 0.1f, HoldFwd = 0.12f, Tier = Tier.Legendaer, Effect = Effect.Briefcase,
+                JarvisDe = "Lauf.", JarvisEn = "Run." },
+            new ScrapDef { Id = "pyramide_rot", De = "Rote Pyramide", En = "Red pyramid", Min = 70, Max = 150, Lb = 6, ModelScale = 1.8f, HoldDown = -0.05f, HoldFwd = 0.12f, Tier = Tier.Legendaer, Effect = Effect.RedPyramid,
+                JarvisDe = "Die Pyramide summt. Bleib nicht zu lange an einem Ort.", JarvisEn = "The pyramid is humming. Don't stay in one place for too long." },
+            new ScrapDef { Id = "patrick", De = "Patrick", En = "Patrick", Min = 500, Max = 600, Lb = 10, TwoHanded = true, ModelScale = 1.4f, HoldDown = 0.05f, HoldFwd = 0.15f, Tier = Tier.Legendaer, Effect = Effect.Patrick,
+                JarvisDe = "Er ist schneller als du. Aber nicht klüger.", JarvisEn = "He's faster than you. But not smarter." },
+            new ScrapDef { Id = "spiegel_scherbe", De = "Spiegel-Scherbe", En = "Mirror shard", Min = 70, Max = 95, Lb = 7, ModelScale = 1.4f, HoldDown = -0.05f, HoldFwd = 0.12f, Tier = Tier.Legendaer, Effect = Effect.Mirror,
+                TipDe = "Hindurchsehen : [LMB]", TipEn = "Look through : [LMB]",
+                JarvisDe = "Schau nicht zu lange hinein.", JarvisEn = "Don't look into it for too long." },
+            new ScrapDef { Id = "chronos", De = "Chronos-Kondensator", En = "Chronos capacitor", Min = 90, Max = 120, Lb = 30, TwoHanded = true, Metal = true, ModelScale = 1.4f, HoldDown = 0.05f, HoldFwd = 0.15f, Tier = Tier.Legendaer, Effect = Effect.Chronos,
+                JarvisDe = "Meine Uhr läuft plötzlich doppelt so schnell. Halt dich fest.", JarvisEn = "My clock suddenly runs twice as fast. Hold on." },
         };
     }
 }

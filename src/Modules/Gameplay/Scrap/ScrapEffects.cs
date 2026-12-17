@@ -199,6 +199,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     case Effect.Plasters: Plaster(__instance, s, holder, mine); break;
                     case Effect.CarBattery: CarBattery(__instance, s, holder, mine); break;
                     case Effect.Voucher: if (mine) Redeem(holder); break;
+                    case Effect.MusicBox: case Effect.Extinguisher: case Effect.Mirror: Stage2.Activate(__instance, d, holder, mine); break;
                 }
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: " + d.Id + ": " + e.Message); }
@@ -311,6 +312,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var d = OwnScrap.Def(g);
             if (d == null) return;
             var p = HoldEditor.PoseOf(d);
+            if (MirrorView.IsLooking(g))
+            {
+                // Spiegel-Scherbe vors Gesicht halten (Blick hindurch)
+                var c = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;
+                g.transform.rotation = Quaternion.LookRotation(-c.forward, c.up);
+                g.transform.position = c.position + c.forward * 0.32f - c.up * 0.02f;
+                si.SetHoldScale(p.Scale);
+                return;
+            }
             // Bezugsrahmen = Kamera des Trägers: das Item bewegt sich mit dem Blick wie Vanilla-Items,
             // sieht also geradeaus und beim Blick nach unten gleich aus.
             var cam = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;

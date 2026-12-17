@@ -26,6 +26,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         internal static readonly Dictionary<Item, ScrapDef> ByItem = new Dictionary<Item, ScrapDef>();
         internal static readonly Dictionary<string, Item> ById = new Dictionary<string, Item>();
+        internal static readonly Dictionary<string, LoadedModel> Models = new Dictionary<string, LoadedModel>();
         internal static LoadedModel StickModel;
         internal static Material Template;
         private static bool created, registered;
@@ -60,6 +61,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(Terminal), "Start"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Register)));
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "StartDisconnect"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Left)));
             ScrapEffects.Install();
+            Stage2.Install();
             HoldEditor.Install();
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
         }
@@ -136,6 +138,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
             // neues Modell
             var model = ScrapModel.Load(d);
+            Models[d.Id] = model;
             var mgo = new GameObject("Modell");
             mgo.transform.SetParent(prefab.transform, false);
             mgo.layer = prefab.layer;
@@ -148,6 +151,16 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 var ngo = new GameObject("Nadel");
                 ngo.transform.SetParent(mgo.transform, false);
                 ngo.layer = prefab.layer;
+                if (d.Id == "spieluhr")
+                {
+                    // Tänzerin dreht sich um ihre eigene Mitte: Drehpunkt in die Figur legen
+                    var nb = model.Needle.bounds;
+                    var piv = new Vector3(nb.center.x, nb.min.y, nb.center.z);
+                    var vs = model.Needle.vertices;
+                    for (int i = 0; i < vs.Length; i++) vs[i] -= piv;
+                    model.Needle.vertices = vs; model.Needle.RecalculateBounds();
+                    ngo.transform.localPosition = piv;
+                }
                 ngo.AddComponent<MeshFilter>().sharedMesh = model.Needle;
                 var nmr = ngo.AddComponent<MeshRenderer>();
                 CopyRendererSettings(nmr);
@@ -213,6 +226,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 ballProp.ballHitUpwardAmount = 0.35f;
                 if (DullClip != null) ballProp.ballHitFloorSFX = new[] { DullClip }; // kein Ball-Ploppen beim Aufkommen
             }
+            if (d.Effect >= Effect.MusicBox) prefab.AddComponent<Stage2Item>().Fx = d.Effect;
             var si = prefab.AddComponent<ScrapItem>();
             si.Id = d.Id;
             // Nadel: rote Spitze = +Z im Modell (3D-Thread v3.5), also kein Versatz

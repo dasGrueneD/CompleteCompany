@@ -19,7 +19,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public Color Color = Color.gray;
         public float Gloss = 0.3f, Metal, Alpha = 1f, GlowStrength = 1f;
         public bool Glow, Glass;
-        public float GlowFactor = 1f;   // farben.json "leuchten_faktor" (gleich helle Farben)
+        public float GlowFactor = 1f;
+        public string Name;   // Teilname aus der OBJ-Gruppe   // farben.json "leuchten_faktor" (gleich helle Farben)
         public Texture2D Tex, Mask;   // Albedo (sRGB) und HDRP-MaskMap (linear: R Metall, G AO, A Glätte)
         public string Key;            // für den Material-Cache
     }
@@ -104,6 +105,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 var mk = Regex.Match(body, "\"maske\"\\s*:\\s*\"([^\"]+)\"");
                 if (mk.Success) st.Mask = Png(Path.Combine(dir, mk.Groups[1].Value), true);
                 st.Key = dir + "|" + m.Groups[1].Value + "|" + body.GetHashCode();
+                st.Name = m.Groups[1].Value;
                 d[m.Groups[1].Value] = st;
             }
             return d;
@@ -184,7 +186,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             foreach (var g in groups)
             {
                 if (g.P.Count == 0) continue;
-                (g.Name.StartsWith("nadel", StringComparison.OrdinalIgnoreCase) ? needle : main).Add(g);
+                (g.Name.StartsWith("nadel", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("figur", StringComparison.OrdinalIgnoreCase) ? needle : main).Add(g);
             }
             lm.Main = Build(main, styles, lm.MainStyles, lm);
             if (needle.Count > 0) lm.Needle = Build(needle, styles, lm.NeedleStyles, lm);
@@ -211,7 +213,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     if (g.N[i] == Vector3.zero) missingNormals = true;
                 }
                 subs.Add(tri);
-                var st = styles.TryGetValue(g.Name, out var s) ? s : new PartStyle();
+                var st = styles.TryGetValue(g.Name, out var s) ? s : new PartStyle { Name = g.Name };
                 if (st.Glow) lm.HasGlow = true;
                 outStyles.Add(st);
             }
@@ -318,6 +320,25 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         internal static float GlassSmooth = 0.97f;
+
+        /// <summary>Leuchtender Umriss für die Spiegel-Scherbe: Unlit nach der Nachbearbeitung, durch Wände sichtbar (ZTest Always).</summary>
+        internal static Material GhostMaterial(Color c)
+        {
+            var tpl = UnlitTemplate();
+            if (tpl == null) return null;
+            var m = new Material(tpl) { name = "LFSpiegelUmriss" };
+            foreach (var tex in new[] { "_UnlitColorMap", "_MainTex", "_EmissiveColorMap" })
+                if (m.HasProperty(tex)) m.SetTexture(tex, null);
+            if (m.HasProperty("_UnlitColor")) m.SetColor("_UnlitColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", Color.black);
+            foreach (var z in new[] { "_ZTestTransparent", "_ZTestDepthEqualForOpaque", "_ZTestMode" })
+                if (m.HasProperty(z)) m.SetFloat(z, (float)CompareFunction.Always);
+            if (m.HasProperty("_CullMode")) m.SetFloat("_CullMode", 0f);
+            if (m.HasProperty("_CullModeForward")) m.SetFloat("_CullModeForward", 0f);
+            m.renderQueue = 3750;
+            return m;
+        }
         internal static float GlassOpacity = 0.04f, GlassTint = 0.6f;
 
         private static Material Make(Material template, PartStyle s)

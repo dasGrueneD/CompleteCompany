@@ -1,0 +1,18 @@
+{
+ "ruecken": {
+  "farbe": "#23211f",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "ruecken_farbe.png",
+  "maske": "ruecken_maske.png"
+ },
+ "spiegel": {
+  "farbe": "#a3afb9",
+  "glanz": 0.98,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "spiegel_farbe.png",
+  "maske": "spiegel_maske.png"
+ }
+}
