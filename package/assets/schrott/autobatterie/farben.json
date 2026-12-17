@@ -1,0 +1,44 @@
+{
+ "deckel": {
+  "farbe": "#7c838a",
+  "glanz": 0.35,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "deckel_farbe.png",
+  "maske": "deckel_maske.png"
+ },
+ "gehaeuse": {
+  "farbe": "#6a7077",
+  "glanz": 0.35,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "griff": {
+  "farbe": "#121212",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "griff_farbe.png",
+  "maske": "griff_maske.png"
+ },
+ "pol_minus": {
+  "farbe": "#c4c6c2",
+  "glanz": 0.6,
+  "metall": 1.0,
+  "leuchten": false,
+  "leuchten_staerke": 0.1,
+  "textur": "pol_minus_farbe.png",
+  "maske": "pol_minus_maske.png"
+ },
+ "pol_plus": {
+  "farbe": "#e33222",
+  "glanz": 0.5,
+  "metall": 0.3,
+  "leuchten": false,
+  "leuchten_staerke": 0.25,
+  "textur": "pol_plus_farbe.png",
+  "maske": "pol_plus_maske.png"
+ }
+}

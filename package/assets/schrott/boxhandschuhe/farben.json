@@ -1,0 +1,18 @@
+{
+ "handschuh": {
+  "farbe": "#a3251c",
+  "glanz": 0.55,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "handschuh_farbe.png",
+  "maske": "handschuh_maske.png"
+ },
+ "schnuere": {
+  "farbe": "#e6e2d8",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "schnuere_farbe.png",
+  "maske": "schnuere_maske.png"
+ }
+}
