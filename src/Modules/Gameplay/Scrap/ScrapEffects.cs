@@ -319,11 +319,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             {
                 // 1.4.2 (Darius): Pyramide schwebt neben dem Spieler und dreht sich langsam, ohne Hand
                 var c = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;
-                var flatF = Vector3.ProjectOnPlane(c.forward, Vector3.up).normalized;
-                if (flatF.sqrMagnitude < 0.01f) flatF = g.playerHeldBy.transform.forward;
-                var flatR = Vector3.Cross(Vector3.up, flatF);
-                float bob = Mathf.Sin(Time.time * 1.6f) * 0.04f;
-                g.transform.position = c.position + flatF * (0.55f + p.Fwd) + flatR * (0.42f + p.Side) + Vector3.up * (-0.32f - p.Down + bob);
+                // 1.4.3: im Blickrahmen der Kamera, damit sie beim Hoch-/Runterschauen im Bild bleibt
+                float bob = Mathf.Sin(Time.time * 1.6f) * 0.03f;
+                g.transform.position = c.position + c.forward * (0.6f + p.Fwd) + c.right * (0.38f + p.Side) + c.up * (-0.22f - p.Down + bob);
                 g.transform.rotation = Quaternion.Euler(p.Tilt, Time.time * 35f + p.Yaw, p.Roll);
                 si.SetHoldScale(g.isPocketed ? 1f : p.Scale);
                 return;
