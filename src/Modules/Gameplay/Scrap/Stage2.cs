@@ -255,8 +255,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static PlayerControllerB Me => GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
 
+        // 1.4.2 (Darius): keine Hinweise am Rand – wie bei Vanilla-Items soll man alles selbst herausfinden
+        private static readonly bool ShowTips = false;
         private static void Tip(string de, string en, bool warn = false)
         {
+            if (!ShowTips) return;
             try { HUDManager.Instance?.DisplayTip(L.T("Schrott", "Scrap"), L.T(de, en), warn); } catch { }
         }
 
@@ -516,6 +519,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (__instance == null) return;
             if (__instance == Me)
             {
+                HideArmsForPyramid(__instance);
                 if (!chronosOn) return;
                 chronosOn = false;
                 // 1.4.1: exakt zurücksetzen statt teilen (Teilen lief gegen 0, wenn ein anderes Modul den Wert setzte)
@@ -535,6 +539,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 else if (pitched.Remove(id)) SoundManager.Instance.SetPlayerPitch(1f, id);
             }
             catch { }
+        }
+
+        // 1.4.2: Pyramide ohne Hand – eigene Arme ausblenden, solange sie gehalten wird
+        private static bool armsHidden;
+        private static void HideArmsForPyramid(PlayerControllerB me)
+        {
+            var o = me.currentlyHeldObjectServer;
+            var d = o != null && !o.isPocketed ? OwnScrap.Def(o) : null;
+            bool want = d != null && d.Id.StartsWith("pyramide") && !me.isPlayerDead;
+            if (want == armsHidden || me.thisPlayerModelArms == null) return;
+            armsHidden = want;
+            if (want) me.thisPlayerModelArms.enabled = false;
+            else if (!me.isPlayerDead) me.thisPlayerModelArms.enabled = true;
         }
 
         // ---------- selbst erzeugte Klänge ----------

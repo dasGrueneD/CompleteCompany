@@ -159,8 +159,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static PlayerControllerB Me => GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
 
+        // 1.4.2 (Darius): keine Hinweise am Rand – wie bei Vanilla-Items soll man alles selbst herausfinden
+        private static readonly bool ShowTips = false;
         private static void Tip(string de, string en, bool warn = false)
         {
+            if (!ShowTips) return;
             try { HUDManager.Instance?.DisplayTip(L.T("Schrott", "Scrap"), L.T(de, en), warn); } catch { }
         }
 
@@ -312,6 +315,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var d = OwnScrap.Def(g);
             if (d == null) return;
             var p = HoldEditor.PoseOf(d);
+            if (d.Id.StartsWith("pyramide"))
+            {
+                // 1.4.2 (Darius): Pyramide schwebt neben dem Spieler und dreht sich langsam, ohne Hand
+                var c = g.playerHeldBy.gameplayCamera != null ? g.playerHeldBy.gameplayCamera.transform : g.playerHeldBy.transform;
+                var flatF = Vector3.ProjectOnPlane(c.forward, Vector3.up).normalized;
+                if (flatF.sqrMagnitude < 0.01f) flatF = g.playerHeldBy.transform.forward;
+                var flatR = Vector3.Cross(Vector3.up, flatF);
+                float bob = Mathf.Sin(Time.time * 1.6f) * 0.04f;
+                g.transform.position = c.position + flatF * (0.55f + p.Fwd) + flatR * (0.42f + p.Side) + Vector3.up * (-0.32f - p.Down + bob);
+                g.transform.rotation = Quaternion.Euler(p.Tilt, Time.time * 35f + p.Yaw, p.Roll);
+                si.SetHoldScale(g.isPocketed ? 1f : p.Scale);
+                return;
+            }
             if (MirrorView.IsLooking(g))
             {
                 // Spiegel-Scherbe vors Gesicht halten (Blick hindurch)

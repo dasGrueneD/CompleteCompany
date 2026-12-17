@@ -166,6 +166,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 CopyRendererSettings(nmr);
                 nmr.sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
             }
+            if (model.HasGlow && d.Id.StartsWith("pyramide"))
+            {
+                // 1.4.2 (Darius: "leuchten nicht"): kleines Licht in Kantenfarbe, damit die Pyramide sichtbar glüht
+                var kst = model.MainStyles.FirstOrDefault(s => s.Glow);
+                var lgo = new GameObject("Leuchten");
+                lgo.transform.SetParent(mgo.transform, false);
+                lgo.transform.localPosition = model.Bounds.center;
+                ScrapEffects.AddLight(lgo, kst != null ? kst.Color : Color.red, 90f, 2.5f);
+            }
             if (model.HasGlow && d.Effect == Effect.Glowsticks)
             {
                 var lgo = new GameObject("Leuchten");
