@@ -43,8 +43,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             ScrapModel.GlassTint = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Helligkeit", 0.6f, "Nur mit „Glas nach Nachbearbeitung“: Helligkeit der Glasfarbe (Glas wird nicht beleuchtet). Neustart nötig.").Value);
             CfgOn = c.Bind(S, "Auf den Monden", true, "[Host] Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.");
             CfgCommon = c.Bind(S, "Häufigkeit gewöhnlich", 12, new ConfigDescription("[Host] Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", new AcceptableValueRange<int>(0, 100)));
-            CfgRare = c.Bind(S, "Häufigkeit selten", 5, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
-            CfgLegend = c.Bind(S, "Häufigkeit legendär", 2, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
+            CfgRare = c.Bind(S, "Häufigkeit selten", 8, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
+            CfgLegend = c.Bind(S, "Häufigkeit legendär", 3, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));
             CfgVoucher = c.Bind(S, "Gutschein Rabatt %", 70, new ConfigDescription("[Host] So viel billiger ist der nächste Kauf nach dem Einlösen.", new AcceptableValueRange<int>(0, 100)));
             CfgVaseDmg = c.Bind(S, "Vase Schaden", 20, new ConfigDescription("[Host] Leben, die eine zerbrochene Vase dem Träger nimmt.", new AcceptableValueRange<int>(0, 100)));
             CfgPlasterHeal = c.Bind(S, "Pflaster Heilung", 20, new ConfigDescription("[Host] Leben pro Pflaster.", new AcceptableValueRange<int>(0, 100)));
@@ -295,11 +295,13 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 kv.Key.maxValue = Mathf.RoundToInt(kv.Value.Max / mult) + 1;
             }
             int added = 0;
+            var share = new List<string>();
             foreach (var lvl in __instance.moonsCatalogueList)
             {
                 if (lvl == null || lvl.spawnableScrap == null) continue;
                 lvl.spawnableScrap.RemoveAll(s => s.spawnableItem != null && ByItem.ContainsKey(s.spawnableItem));
                 if (!CfgOn.Value) continue;
+                int vanilla = lvl.spawnableScrap.Sum(s => s != null ? s.rarity : 0), own = 0;
                 foreach (var kv in ByItem)
                 {
                     var d = kv.Value;
@@ -307,10 +309,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     int w = Mathf.RoundToInt(Weight(d.Tier) * d.WeightFactor);
                     if (w <= 0) continue;
                     lvl.spawnableScrap.Add(new SpawnableItemWithRarity(kv.Key, w));
-                    added++;
+                    added++; own += w;
                 }
+                if (vanilla + own > 0) share.Add($"{lvl.PlanetName} {100f * own / (vanilla + own):0}%");
             }
             LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: {added} Einträge auf {__instance.moonsCatalogueList.Length} Monden (Wert-Faktor {mult}).");
+            if (share.Count > 0) LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Anteil an den Funden je Mond: " + string.Join(", ", share));
         }
 
         private static int Weight(Tier t) => t == Tier.Legendaer ? CfgLegend.Value : t == Tier.Selten ? CfgRare.Value : CfgCommon.Value;
