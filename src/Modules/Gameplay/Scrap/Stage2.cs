@@ -290,8 +290,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     s.Used++;
                     if (s.Used >= 3) { var scan = g.GetComponentInChildren<ScanNodeProperties>(); if (scan != null) scan.headerText = L.T("Leerer Feuerlöscher", "Empty extinguisher"); }
                     Cloud(holder, s);
-                    if (mine) Tip(s.Used >= 3 ? "Nebelwolke für 8 Sekunden. Der Feuerlöscher ist jetzt leer." : $"Nebelwolke für 8 Sekunden. Noch {3 - s.Used} Ladungen.",
-                                  s.Used >= 3 ? "Smoke cloud for 8 seconds. The extinguisher is now empty." : $"Smoke cloud for 8 seconds. {3 - s.Used} charges left.");
+                    if (mine) Tip(s.Used >= 3 ? "Nebelwolke für 8 Sekunden. Der Feuerlöscher ist jetzt leer." : (3 - s.Used == 1 ? "Nebelwolke für 8 Sekunden. Noch 1 Ladung." : $"Nebelwolke für 8 Sekunden. Noch {3 - s.Used} Ladungen."),
+                                  s.Used >= 3 ? "Smoke cloud for 8 seconds. The extinguisher is now empty." : (3 - s.Used == 1 ? "Smoke cloud for 8 seconds. 1 charge left." : $"Smoke cloud for 8 seconds. {3 - s.Used} charges left."));
                     break;
                 case Effect.Mirror:
                     s.Looking = !s.Looking;
