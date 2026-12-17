@@ -126,7 +126,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (!IsServer) return;
             bool active = held && G.playerHeldBy.isInsideFactory && !G.playerHeldBy.isPlayerDead;
             if (!active) { tpRunning = false; return; }
-            if (!tpRunning) { tpRunning = true; tpAt = Time.time + 0.6f; }
+            if (!tpRunning) { tpRunning = true; tpAt = Time.time + 2f; }   // 1.4.1: nach der Aufheb-Animation
             if (Time.time < tpAt) return;
             int players = StartOfRound.Instance.allPlayerScripts.Count(p => p != null && p.isPlayerControlled && !p.isPlayerDead);
             tpAt = Time.time + (players <= 1 ? 40f : players == 2 ? 30f : players == 3 ? 20f : 10f);
@@ -159,7 +159,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             }
             var rm = RoundManager.Instance;
             if (rm == null) return;
-            if (!HasNet) { NetPos = transform.position; NetYaw = transform.eulerAngles.y; HasNet = true; }
+            if (!HasNet || NetPos == Vector3.zero || (path == null && (NetPos - transform.position).sqrMagnitude > 9f))
+            {
+                // 1.4.1: immer von der echten Lage aus starten (Test: stand sonst bei 0,0,0)
+                NetPos = transform.position; NetYaw = transform.eulerAngles.y; HasNet = true;
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Patrick startet bei {NetPos}.");
+            }
             if (path == null)
             {
                 if (Time.time < pauseUntil) { Send(false); return; }
@@ -183,6 +188,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 }
                 if (best == null) { pauseUntil = Time.time + 2f; return; }
                 path = best; pathIdx = 1; moveT = 0f;
+                LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Patrick flieht {best.Length} Wegpunkte, Ziel {best[best.Length - 1]}.");
             }
             if (pathIdx >= path.Length) { path = null; pauseUntil = Time.time + UnityEngine.Random.Range(2f, 5f); Send(true); return; }
             var target = path[pathIdx];
@@ -284,6 +290,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     s.Used++;
                     if (s.Used >= 3) { var scan = g.GetComponentInChildren<ScanNodeProperties>(); if (scan != null) scan.headerText = L.T("Leerer Feuerlöscher", "Empty extinguisher"); }
                     Cloud(holder, s);
+                    if (mine) Tip(s.Used >= 3 ? "Nebelwolke für 8 Sekunden. Der Feuerlöscher ist jetzt leer." : $"Nebelwolke für 8 Sekunden. Noch {3 - s.Used} Ladungen.",
+                                  s.Used >= 3 ? "Smoke cloud for 8 seconds. The extinguisher is now empty." : $"Smoke cloud for 8 seconds. {3 - s.Used} charges left.");
                     break;
                 case Effect.Mirror:
                     s.Looking = !s.Looking;
@@ -482,6 +490,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         // ---------- Chronos ----------
         private static bool chronosOn;
+        private static float savedMove, savedClimb;
         private static readonly HashSet<int> pitched = new HashSet<int>();
         private static bool HoldsChronos(PlayerControllerB p)
         {
@@ -496,8 +505,10 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             chronosOn = false;
             if (__instance != Me || __instance.isPlayerDead || !HoldsChronos(__instance)) return;
             chronosOn = true;
-            __instance.movementSpeed *= 2f;
-            __instance.climbSpeed *= 2f;
+            savedMove = __instance.movementSpeed; savedClimb = __instance.climbSpeed;
+            if (savedMove <= 0.01f) return;   // 1.4.1: nie auf einem kaputten Wert aufbauen
+            __instance.movementSpeed = savedMove * 2f;
+            __instance.climbSpeed = savedClimb * 2f;
         }
 
         private static void ChronosAfter(PlayerControllerB __instance)
@@ -507,8 +518,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             {
                 if (!chronosOn) return;
                 chronosOn = false;
-                __instance.movementSpeed /= 2f;
-                __instance.climbSpeed /= 2f;
+                // 1.4.1: exakt zurücksetzen statt teilen (Teilen lief gegen 0, wenn ein anderes Modul den Wert setzte)
+                __instance.movementSpeed = savedMove;
+                __instance.climbSpeed = savedClimb;
                 // Ausdauer leert sich sehr schnell
                 float drain = __instance.isSprinting ? 0.22f : (__instance.isWalking ? 0.06f : 0f);
                 __instance.sprintMeter = Mathf.Max(0f, __instance.sprintMeter - drain * Time.deltaTime);
