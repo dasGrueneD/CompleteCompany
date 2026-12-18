@@ -33,6 +33,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public Bounds Bounds;
         public bool HasGlow;
         public bool Placeholder;
+        // 1.5.0: bewegliche Einzelteile (Spulen, Herz) – je eigenes Mesh, im Prefab als Kind "Teil_<name>" um die eigene Mitte
+        public List<(string Name, Mesh Mesh, List<PartStyle> Styles)> Moving = new List<(string, Mesh, List<PartStyle>)>();
     }
 
     internal static class ScrapModel
@@ -186,12 +188,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             foreach (var g in groups)
             {
                 if (g.P.Count == 0) continue;
+                if (g.Name.Equals("herz", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("spule", StringComparison.OrdinalIgnoreCase))
+                {
+                    var st = new List<PartStyle>();
+                    lm.Moving.Add((g.Name, Build(new List<Group> { g }, styles, st, lm), st));
+                    continue;
+                }
                 (g.Name.StartsWith("nadel", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("figur", StringComparison.OrdinalIgnoreCase) ? needle : main).Add(g);
             }
             lm.Main = Build(main, styles, lm.MainStyles, lm);
             if (needle.Count > 0) lm.Needle = Build(needle, styles, lm.NeedleStyles, lm);
             var b = lm.Main.bounds;
             if (lm.Needle != null) b.Encapsulate(lm.Needle.bounds);
+            foreach (var mv in lm.Moving) b.Encapsulate(mv.Mesh.bounds);
             lm.Bounds = b;
             return lm;
         }

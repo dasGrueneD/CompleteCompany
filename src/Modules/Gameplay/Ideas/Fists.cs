@@ -185,6 +185,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static void SquareUp(PlayerControllerB p)
         {
             if (Up || p.inSpecialInteractAnimation) return;
+            if (Scrap.Stage3.NoFists(p)) return;   // 1.5.0: blaue Pyramide (Geist) / Bracken-Herz: keine Fäuste
             if (p.isGrabbingObjectAnimation || p.throwingObject || p.activatingItem) return;
             var held = p.isHoldingObject ? p.currentlyHeldObjectServer : null;
             // 0.69.6: Fäuste lassen standardmäßig alles fallen (Tab-Platz bleibt). Griffbereit (KOE-13):

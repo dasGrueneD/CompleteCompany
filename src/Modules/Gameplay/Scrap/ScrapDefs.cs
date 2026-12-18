@@ -9,7 +9,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
     internal enum Tier { Gewoehnlich = 0, Selten = 1, Legendaer = 2 }
 
     internal enum Effect { None, Rattle, Trophy, Vase, Glowsticks, Coffee, Compass, Plasters, Gloves, CarBattery, Voucher,
-        MusicBox, Extinguisher, Briefcase, RedPyramid, Patrick, Mirror, Chronos }
+        MusicBox, Extinguisher, Briefcase, RedPyramid, Patrick, Mirror, Chronos,
+        Tape, BluePyramid, FlowerHeart }
 
     internal sealed class ScrapDef
     {
@@ -105,6 +106,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 JarvisDe = "Schau nicht zu lange hinein.", JarvisEn = "Don't look into it for too long." },
             new ScrapDef { Id = "chronos", De = "Chronos-Kondensator", En = "Chronos capacitor", Min = 90, Max = 120, Lb = 30, TwoHanded = true, Metal = true, ModelScale = 1.4f, HoldTilt = 22.57f, HoldYaw = 81.684f, HoldRoll = 64.582f, HoldDown = 0.007f, HoldFwd = 0.088f, HoldSide = -0.289f, HoldScale = 1.109f, Tier = Tier.Legendaer, Effect = Effect.Chronos,
                 JarvisDe = "Meine Uhr läuft plötzlich doppelt so schnell. Halt dich fest.", JarvisEn = "My clock suddenly runs twice as fast. Hold on." },
+
+            // ---------- Stufe 3 (Darius-Antworten 18.12.; Haltungen sind Platzhalter, Darius stellt sie mit F8 ein) ----------
+            new ScrapDef { Id = "tonbandgeraet", De = "Tonbandgerät", En = "Tape recorder", Min = 45, Max = 65, Lb = 6, ModelScale = 1.8f, HoldTilt = 6f, HoldYaw = 40f, HoldRoll = 0f, HoldDown = -0.09f, HoldFwd = 0.1f, HoldSide = -0.13f, HoldScale = 0.9f, Tier = Tier.Selten, Effect = Effect.Tape,
+                JarvisDe = "Es nimmt immer noch auf.", JarvisEn = "It's still recording." },
+            new ScrapDef { Id = "pyramide_blau", De = "Blaue Pyramide", En = "Blue pyramid", Min = 70, Max = 150, Lb = 6, ModelScale = 1.8f, HoldTilt = 0f, HoldYaw = 0f, HoldRoll = 0f, HoldDown = -0.04f, HoldFwd = 0.105f, HoldSide = 0.092f, HoldScale = 0.861f, Tier = Tier.Legendaer, Effect = Effect.BluePyramid,
+                JarvisDe = "Ich kann dich kaum noch sehen.", JarvisEn = "I can barely see you." },
+            new ScrapDef { Id = "blumen_herz", De = "Blumen-Herz", En = "Flower heart", Min = 85, Max = 110, Lb = 100, TwoHanded = true, ModelScale = 1.4f, HoldTilt = 10f, HoldYaw = 0f, HoldRoll = 0f, HoldDown = 0.05f, HoldFwd = 0.15f, HoldSide = -0.25f, HoldScale = 1f, Tier = Tier.Selten, Effect = Effect.FlowerHeart,
+                JarvisDe = "Es schlägt. Lauf lieber nicht damit.", JarvisEn = "It's beating. Better not run with it." },
         };
     }
 }

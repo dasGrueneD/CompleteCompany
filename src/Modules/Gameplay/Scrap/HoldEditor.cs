@@ -182,8 +182,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 foreach (var d in ScrapDefs.All)
                 {
                     if (!OwnScrap.ById.TryGetValue(d.Id, out var item) || item.spawnPrefab == null) continue;
-                    int row = i / 7, col = i % 7;   // 1.4.0: 20 Items -> Reihen à 7, sonst durch die Schiffswand
-                    var pos = me.transform.position + fwd * (1.3f + row * 0.6f) + right * ((col - 3f) * 0.45f) + Vector3.up * 0.6f;
+                    int row = i / 8, col = i % 8;   // 1.5.0: 23 Items -> Reihen à 8, sonst durch die Schiffswand
+                    var pos = me.transform.position + fwd * (1.3f + row * 0.6f) + right * ((col - 3.5f) * 0.42f) + Vector3.up * 0.6f;
                     pos = OnFloor(pos, me);
                     var go = Object.Instantiate(item.spawnPrefab, pos, Quaternion.LookRotation(-fwd, Vector3.up), sor.elevatorTransform);
                     var g = go.GetComponent<GrabbableObject>();
@@ -191,6 +191,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     g.isInShipRoom = true; g.isInElevator = true; g.isInFactory = false;
                     go.GetComponent<Unity.Netcode.NetworkObject>().Spawn(false);
                     g.SetScrapValue(Mathf.Max(1, (d.Min + d.Max) / 2));
+                    if (d.Effect == Effect.FlowerHeart) Stage3.MarkFresh(go);   // Test-Herz blüht erst, wenn es einmal draußen war
                     i++;
                 }
                 // Zweite Reihe: Vanilla-Items als Vergleich für die Haltung

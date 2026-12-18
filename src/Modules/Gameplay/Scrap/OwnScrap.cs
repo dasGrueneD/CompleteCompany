@@ -62,6 +62,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "StartDisconnect"), postfix: new HarmonyMethod(typeof(OwnScrap), nameof(Left)));
             ScrapEffects.Install();
             Stage2.Install();
+            Stage3.Install();
             HoldEditor.Install();
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
         }
@@ -166,6 +167,13 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 CopyRendererSettings(nmr);
                 nmr.sharedMaterials = ScrapModel.Materials(Template, model.NeedleStyles);
             }
+            AddMoving(mgo, model);
+            if (d.Effect == Effect.FlowerHeart)
+            {
+                // 1.5.0: blühende Fassung (nach dem ersten Mal im Schiff) – Meshes + Materialien vorbereiten, Tausch in Stage3
+                var bloom = ScrapModel.Load(d.Id + "_bluehend", null);
+                if (bloom != null) { Models[d.Id + "_bluehend"] = bloom; BloomMats = ScrapModel.Materials(Template, bloom.MainStyles); }
+            }
             if (model.HasGlow && d.Id.StartsWith("pyramide"))
             {
                 // 1.4.2 (Darius: "leuchten nicht"): kleines Licht in Kantenfarbe, damit die Pyramide sichtbar glüht
@@ -235,7 +243,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 ballProp.ballHitUpwardAmount = 0.35f;
                 if (DullClip != null) ballProp.ballHitFloorSFX = new[] { DullClip }; // kein Ball-Ploppen beim Aufkommen
             }
-            if (d.Effect >= Effect.MusicBox) prefab.AddComponent<Stage2Item>().Fx = d.Effect;
+            if (d.Effect >= Effect.MusicBox && d.Effect < Effect.Tape) prefab.AddComponent<Stage2Item>().Fx = d.Effect;
+            if (d.Effect >= Effect.Tape) prefab.AddComponent<Stage3Item>().Fx = d.Effect;
             var si = prefab.AddComponent<ScrapItem>();
             si.Id = d.Id;
             // Nadel: rote Spitze = +Z im Modell (3D-Thread v3.5), also kein Versatz
@@ -245,6 +254,30 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             nm.AddNetworkPrefab(prefab);
             ByItem[item] = d;
             ById[d.Id] = item;
+        }
+
+        internal static Material[] BloomMats;
+
+        /// <summary>Bewegliche Teile als Kinder "Teil_&lt;name&gt;", Drehpunkt = Mitte des Teils.</summary>
+        internal static void AddMoving(GameObject mgo, LoadedModel model)
+        {
+            foreach (var t in mgo.transform.Cast<Transform>().Where(c => c.name.StartsWith("Teil_")).ToList()) Object.DestroyImmediate(t.gameObject);
+            foreach (var mv in model.Moving)
+            {
+                var mesh = Object.Instantiate(mv.Mesh);
+                var c = mesh.bounds.center;
+                var vs = mesh.vertices;
+                for (int i = 0; i < vs.Length; i++) vs[i] -= c;
+                mesh.vertices = vs; mesh.RecalculateBounds();
+                var go = new GameObject("Teil_" + mv.Name);
+                go.transform.SetParent(mgo.transform, false);
+                go.transform.localPosition = c;
+                go.layer = mgo.layer;
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var r = go.AddComponent<MeshRenderer>();
+                CopyRendererSettings(r);
+                r.sharedMaterials = ScrapModel.Materials(Template, mv.Styles);
+            }
         }
 
         /// <summary>Inventarbild assets/schrott/&lt;id&gt;/&lt;id&gt;_icon.png (256x256, transparent). Fehlt es, bleibt das Bild der Vorlage.</summary>
