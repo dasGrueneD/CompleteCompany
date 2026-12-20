@@ -7,14 +7,6 @@
   "textur": "adern_farbe.png",
   "maske": "adern_maske.png"
  },
- "blaetter": {
-  "farbe": "#4f8a2c",
-  "glanz": 0.35,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "blaetter_farbe.png",
-  "maske": "blaetter_maske.png"
- },
  "gefaesse": {
   "farbe": "#261c1f",
   "glanz": 0.75,
@@ -49,14 +41,6 @@
   "textur": "rahmen_farbe.png",
   "maske": "rahmen_maske.png"
  },
- "ranken": {
-  "farbe": "#3e5a24",
-  "glanz": 0.3,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "ranken_farbe.png",
-  "maske": "ranken_maske.png"
- },
  "sockel": {
   "farbe": "#232325",
   "glanz": 0.35,
@@ -64,13 +48,5 @@
   "leuchten": false,
   "textur": "sockel_farbe.png",
   "maske": "sockel_maske.png"
- },
- "staender": {
-  "farbe": "#3a3b3e",
-  "glanz": 0.6,
-  "metall": 1.0,
-  "leuchten": false,
-  "textur": "staender_farbe.png",
-  "maske": "staender_maske.png"
  }
 }
