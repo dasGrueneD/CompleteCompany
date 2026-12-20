@@ -265,7 +265,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             foreach (var mv in model.Moving)
             {
                 var mesh = Object.Instantiate(mv.Mesh);
-                var c = mesh.bounds.center;
+                var c = model.Pivots.TryGetValue(mv.Name, out var pv) ? pv : mesh.bounds.center;
                 var vs = mesh.vertices;
                 for (int i = 0; i < vs.Length; i++) vs[i] -= c;
                 mesh.vertices = vs; mesh.RecalculateBounds();

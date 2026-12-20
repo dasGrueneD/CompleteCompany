@@ -35,6 +35,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         public bool Placeholder;
         // 1.5.0: bewegliche Einzelteile (Spulen, Herz) – je eigenes Mesh, im Prefab als Kind "Teil_<name>" um die eigene Mitte
         public List<(string Name, Mesh Mesh, List<PartStyle> Styles)> Moving = new List<(string, Mesh, List<PartStyle>)>();
+        public Dictionary<string, Vector3> Pivots = new Dictionary<string, Vector3>();   // Drehpunkt, falls nicht die Mitte des ganzen Teils
     }
 
     internal static class ScrapModel
@@ -185,16 +186,29 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
             var lm = new LoadedModel();
             var main = new List<Group>(); var needle = new List<Group>();
+            var heartGroups = new List<Group>();
             foreach (var g in groups)
             {
                 if (g.P.Count == 0) continue;
-                if (g.Name.Equals("herz", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("spule", StringComparison.OrdinalIgnoreCase))
+                if (g.Name.Equals("herz", StringComparison.OrdinalIgnoreCase) || g.Name.Equals("gefaesse", StringComparison.OrdinalIgnoreCase) || g.Name.Equals("adern", StringComparison.OrdinalIgnoreCase))
+                {
+                    heartGroups.Add(g);   // v3: Herz + Gefäße + Adern pochen gemeinsam um die Mitte von "herz"
+                    continue;
+                }
+                if (g.Name.StartsWith("spule", StringComparison.OrdinalIgnoreCase))
                 {
                     var st = new List<PartStyle>();
                     lm.Moving.Add((g.Name, Build(new List<Group> { g }, styles, st, lm), st));
                     continue;
                 }
                 (g.Name.StartsWith("nadel", StringComparison.OrdinalIgnoreCase) || g.Name.StartsWith("figur", StringComparison.OrdinalIgnoreCase) ? needle : main).Add(g);
+            }
+            if (heartGroups.Count > 0)
+            {
+                var st = new List<PartStyle>();
+                lm.Moving.Add(("herz", Build(heartGroups, styles, st, lm), st));
+                var hz = heartGroups.FirstOrDefault(x => x.Name.Equals("herz", StringComparison.OrdinalIgnoreCase));
+                if (hz != null) { var hb = new Bounds(hz.P[0], Vector3.zero); foreach (var v in hz.P) hb.Encapsulate(v); lm.Pivots["herz"] = hb.center; }
             }
             lm.Main = Build(main, styles, lm.MainStyles, lm);
             if (needle.Count > 0) lm.Needle = Build(needle, styles, lm.NeedleStyles, lm);
