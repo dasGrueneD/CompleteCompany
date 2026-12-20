@@ -1,37 +1,4 @@
 {
- "adern": {
-  "farbe": "#4a0a12",
-  "glanz": 0.6,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "adern_farbe.png",
-  "maske": "adern_maske.png"
- },
- "blaetter": {
-  "farbe": "#4f8a2c",
-  "glanz": 0.35,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "blaetter_farbe.png",
-  "maske": "blaetter_maske.png"
- },
- "blueten": {
-  "farbe": "#ef7fb0",
-  "glanz": 0.4,
-  "metall": 0.0,
-  "leuchten": false,
-  "leuchten_staerke": 0.1,
-  "textur": "blueten_farbe.png",
-  "maske": "blueten_maske.png"
- },
- "bluetenmitte": {
-  "farbe": "#ffd84a",
-  "glanz": 0.4,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "bluetenmitte_farbe.png",
-  "maske": "bluetenmitte_maske.png"
- },
  "glas": {
   "farbe": "#e4f0f5",
   "glanz": 0.95,
@@ -43,35 +10,35 @@
   "maske": "glas_maske.png"
  },
  "herz": {
-  "farbe": "#a3121c",
-  "glanz": 0.75,
+  "farbe": "#e8202e",
+  "glanz": 0.85,
   "metall": 0.0,
   "leuchten": false,
   "textur": "herz_farbe.png",
   "maske": "herz_maske.png"
  },
  "rahmen": {
-  "farbe": "#8a7a52",
-  "glanz": 0.6,
+  "farbe": "#b9bec4",
+  "glanz": 0.8,
   "metall": 1.0,
   "leuchten": false,
   "textur": "rahmen_farbe.png",
   "maske": "rahmen_maske.png"
  },
- "ranken": {
-  "farbe": "#3e5a24",
-  "glanz": 0.3,
-  "metall": 0.0,
-  "leuchten": false,
-  "textur": "ranken_farbe.png",
-  "maske": "ranken_maske.png"
- },
  "sockel": {
-  "farbe": "#2a2420",
-  "glanz": 0.35,
-  "metall": 0.3,
+  "farbe": "#b9bec4",
+  "glanz": 0.7,
+  "metall": 1.0,
   "leuchten": false,
   "textur": "sockel_farbe.png",
   "maske": "sockel_maske.png"
+ },
+ "staender": {
+  "farbe": "#b9bec4",
+  "glanz": 0.8,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "staender_farbe.png",
+  "maske": "staender_maske.png"
  }
 }
