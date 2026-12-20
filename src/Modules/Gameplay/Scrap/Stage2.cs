@@ -231,6 +231,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForClosestPlayer)), postfix: new HarmonyMethod(typeof(Stage2), nameof(HideFound)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.GetAllPlayersInLineOfSight)), postfix: new HarmonyMethod(typeof(Stage2), nameof(HideAll)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "Update"), prefix: new HarmonyMethod(typeof(Stage2), nameof(ChronosBefore)), postfix: new HarmonyMethod(typeof(Stage2), nameof(ChronosAfter)));
+            Stamina.SpeedFactors.Add(ChronosFactor);
             h.Patch(AccessTools.Method(typeof(DepositItemsDesk), "SellItemsOnServer"), prefix: new HarmonyMethod(typeof(Stage2), nameof(PyramidBonus)) { priority = Priority.High });
 
             Messages.On(MsgAlarm, r => { r.ReadValueSafe(out ulong id); Alarm(id); });
@@ -503,16 +504,23 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return d != null && d.Effect == Effect.Chronos;
         }
 
+        private static bool chronosOwnSave;
         private static void ChronosBefore(PlayerControllerB __instance)
         {
-            chronosOn = false;
+            chronosOn = false; chronosOwnSave = false;
             if (__instance != Me || __instance.isPlayerDead || !HoldsChronos(__instance)) return;
             chronosOn = true;
+            if (Stamina.Installed) return;   // 1.5.x: Tempo x2 läuft über Stamina.SpeedFactors (eine Sicherung)
             savedMove = __instance.movementSpeed; savedClimb = __instance.climbSpeed;
-            if (savedMove <= 0.01f) return;   // 1.4.1: nie auf einem kaputten Wert aufbauen
+            if (savedMove <= 0.01f || float.IsNaN(savedMove) || float.IsInfinity(savedMove)) return;
+            chronosOwnSave = true;
             __instance.movementSpeed = savedMove * 2f;
             __instance.climbSpeed = savedClimb * 2f;
         }
+
+        /// <summary>Faktor für Stamina.SpeedFactors: Chronos in der Hand = Laufen und Klettern x2.</summary>
+        internal static Vector2 ChronosFactor(PlayerControllerB p)
+            => p == Me && !p.isPlayerDead && HoldsChronos(p) ? new Vector2(2f, 2f) : Vector2.one;
 
         private static void ChronosAfter(PlayerControllerB __instance)
         {
@@ -522,9 +530,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 HideArmsForPyramid(__instance);
                 if (!chronosOn) return;
                 chronosOn = false;
-                // 1.4.1: exakt zurücksetzen statt teilen (Teilen lief gegen 0, wenn ein anderes Modul den Wert setzte)
-                __instance.movementSpeed = savedMove;
-                __instance.climbSpeed = savedClimb;
+                if (chronosOwnSave)
+                {
+                    chronosOwnSave = false;
+                    __instance.movementSpeed = savedMove;
+                    __instance.climbSpeed = savedClimb;
+                }
                 // Ausdauer leert sich sehr schnell
                 float drain = __instance.isSprinting ? 0.22f : (__instance.isWalking ? 0.06f : 0f);
                 __instance.sprintMeter = Mathf.Max(0f, __instance.sprintMeter - drain * Time.deltaTime);
