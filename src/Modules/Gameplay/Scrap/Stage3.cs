@@ -216,6 +216,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "Update"), prefix: new HarmonyMethod(typeof(Stage3), nameof(SpeedBefore)), postfix: new HarmonyMethod(typeof(Stage3), nameof(SpeedAfter)));
             Stamina.SpeedFactors.Add(HeartFactor);
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.BeginGrabObject)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoGrab)));
+            // Test 1.5.0: Aufheben ging trotzdem (anderer Weg als BeginGrabObject) -> auch die Anfrage an den Host sperren
+            h.Patch(AccessTools.Method(typeof(PlayerControllerB), "GrabObjectServerRpc"), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoGrabRpc)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DiscardHeldObject)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDrop)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DamagePlayer)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDamage)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.KillPlayer)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoKill)));
@@ -287,6 +289,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         internal static bool NoFists(PlayerControllerB p) => Ghost(p) || HeartState(p) == 2;
 
         private static bool NoGrab(PlayerControllerB __instance) => !(__instance == Me && Ghost(__instance));
+        private static bool NoGrabRpc(PlayerControllerB __instance)
+        {
+            if (__instance != Me || !Ghost(__instance)) return true;
+            // eigene Anfrage stoppen; Vanilla-GrabObject räumt bei grabInvalidated selbst auf (Gewicht, Animation)
+            __instance.grabInvalidated = true;
+            LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Geist kann nichts aufheben.");
+            return false;
+        }
 
         private static bool NoDrop(PlayerControllerB __instance)
         {
