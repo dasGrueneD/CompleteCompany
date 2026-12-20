@@ -214,6 +214,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             Beat = MakeBeat();
             h.Patch(AccessTools.Method(typeof(HUDManager), "Update"), postfix: new HarmonyMethod(typeof(Stage3), nameof(Tick)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "Update"), prefix: new HarmonyMethod(typeof(Stage3), nameof(SpeedBefore)), postfix: new HarmonyMethod(typeof(Stage3), nameof(SpeedAfter)));
+            Stamina.SpeedFactors.Add(HeartFactor);
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.BeginGrabObject)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoGrab)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DiscardHeldObject)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDrop)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DamagePlayer)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDamage)));
@@ -559,12 +560,17 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private static void SpeedBefore(PlayerControllerB __instance)
         {
             heartFast = false;
+            if (Stamina.Installed) return;   // 1.5.x: läuft über Stamina.SpeedFactors (eine Sicherung)
             if (__instance != Me || __instance.isPlayerDead || !__instance.isSprinting || HeldHeart(__instance) == null) return;
             savedMove = __instance.movementSpeed;
-            if (savedMove <= 0.01f) return;
+            if (savedMove <= 0.01f || float.IsNaN(savedMove) || float.IsInfinity(savedMove)) return;
             heartFast = true;
             __instance.movementSpeed = savedMove * 2f;
         }
+
+        /// <summary>Faktor für Stamina.SpeedFactors: mit dem Herz sprinten = Laufen x2.</summary>
+        internal static Vector2 HeartFactor(PlayerControllerB p)
+            => p == Me && !p.isPlayerDead && p.isSprinting && HeldHeart(p) != null ? new Vector2(2f, 1f) : Vector2.one;
 
         private static void SpeedAfter(PlayerControllerB __instance)
         {
