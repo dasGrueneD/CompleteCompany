@@ -138,12 +138,12 @@ namespace LethalFlow.Modules.Gameplay
             speedSaved = false;
             if (!IsLocal(__instance)) return;
             bool synced = HostSync.Synced;
-            var extra = Extra(__instance);
-            if (!synced && extra == Vector2.one) return;
+            var factor = Extra(__instance);
+            if (!synced && factor == Vector2.one) return;
             ref float speed = ref movementSpeed(__instance);
             savedSpeed = speed; savedClimb = __instance.climbSpeed; speedSaved = true;
-            speed *= extra.x;
-            __instance.climbSpeed *= extra.y;
+            speed *= factor.x;
+            __instance.climbSpeed *= factor.y;
             if (!synced) return;
 
             speed *= V("Gehen");
