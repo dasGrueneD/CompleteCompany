@@ -216,7 +216,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
     internal static class Stage2
     {
-        internal const string MsgAlarm = "scrap.case", MsgTp = "scrap.tp", MsgHop = "scrap.hop", MsgSqueak = "scrap.squeak";
+        internal const string MsgAlarm = "scrap.case", MsgTp = "scrap.tp", MsgHop = "scrap.hop", MsgSqueak = "scrap.squeak", MsgTpSound = "scrap.tpsnd";
         internal const float PatrickSpeed = 7.5f;
         internal static AudioClip Melody, Whisper;
         private static AudioClip alarmClip, squeakClip, sprayClip;
@@ -236,6 +236,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
             Messages.On(MsgAlarm, r => { r.ReadValueSafe(out ulong id); Alarm(id); });
             Messages.On(MsgTp, r => { r.ReadValueSafe(out Vector3 pos); TeleportMe(pos); });
+            Messages.On(MsgTpSound, r => { r.ReadValueSafe(out int idx); TpSound(idx); });
             Messages.On(MsgHop, r =>
             {
                 r.ReadValueSafe(out ulong id); r.ReadValueSafe(out Vector3 pos); r.ReadValueSafe(out float yaw);
@@ -448,14 +449,44 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var pos = node.transform.position;
             if (NavMesh.SamplePosition(pos, out var hit, 4f, NavMesh.AllAreas)) pos = hit.position;
             LethalFlowPlugin.Log.LogInfo($"Eigener Schrott: Pyramide teleportiert {who.playerUsername}.");
+            // Darius 22.12.: Teleport-Ton wie beim Schiffs-Teleporter. Mit blauer Pyramide hört ihn nur der Teleportierte selbst.
+            if (!Stage3.Ghost(who))
+            {
+                int idx = (int)who.playerClientId;
+                if (who != Me) TpSound(idx);
+                Messages.SendToClients(MsgTpSound, 8, w => w.WriteValueSafe(idx));
+            }
             if (who == Me) TeleportMe(pos);
             else Messages.SendToClient(who.actualClientId, MsgTp, 16, w => w.WriteValueSafe(pos));
+        }
+
+        private static AudioClip beamClip;
+        private static bool beamSearched;
+        private static AudioClip BeamClip()
+        {
+            if (beamSearched) return beamClip;
+            beamSearched = true;
+            var tp = Resources.FindObjectsOfTypeAll<ShipTeleporter>().FirstOrDefault(t => t != null && t.beamUpPlayerBodySFX != null);
+            beamClip = tp != null ? tp.beamUpPlayerBodySFX
+                : Resources.FindObjectsOfTypeAll<AudioClip>().FirstOrDefault(c => c != null && c.name.IndexOf("BeamUp", StringComparison.OrdinalIgnoreCase) >= 0);
+            LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Pyramiden-Teleport-Ton " + (beamClip != null ? beamClip.name : "nicht gefunden") + ".");
+            return beamClip;
+        }
+
+        /// <summary>Teleport-Ton bei einem anderen Spieler (3D, an seiner Position).</summary>
+        private static void TpSound(int idx)
+        {
+            var all = StartOfRound.Instance != null ? StartOfRound.Instance.allPlayerScripts : null;
+            if (all == null || idx < 0 || idx >= all.Length || all[idx] == null || all[idx] == Me) return;
+            var clip = BeamClip();
+            if (clip != null && all[idx].movementAudio != null) all[idx].movementAudio.PlayOneShot(clip);
         }
 
         private static void TeleportMe(Vector3 pos)
         {
             var me = Me;
             if (me == null || me.isPlayerDead) return;
+            try { var clip = BeamClip(); if (clip != null && me.movementAudio != null) me.movementAudio.PlayOneShot(clip); } catch { }
             me.TeleportPlayer(pos);
             me.isInsideFactory = true;
             try { HUDManager.Instance.ShakeCamera(ScreenShakeType.Big); } catch { }

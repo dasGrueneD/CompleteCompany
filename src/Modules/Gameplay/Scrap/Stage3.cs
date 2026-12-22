@@ -486,7 +486,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             if (me == null || me.ItemSlots == null) return false;
             foreach (var o in me.ItemSlots) if (o is WalkieTalkie w && w.isBeingUsed) return true;
-            return false;
+            return me.ItemOnlySlot is WalkieTalkie u && u.isBeingUsed;   // Tab-Platz (v80)
         }
 
         private static void Others(PlayerControllerB me)
