@@ -427,6 +427,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             // Darius 22.12.: kaputt ist kaputt – Scherben lassen sich nicht mehr aufheben
             g.grabbable = false;
             g.grabbableToEnemies = false;
+            // Test 1.5.3: sonst bleibt "Greifen : [E]" beim Hinsehen – Greif-Kollider aus (Scan-Knoten hat seinen eigenen)
+            foreach (var c in g.GetComponents<Collider>()) if (c != null && !c.isTrigger) c.enabled = false;
             if (g.isHeld && g.playerHeldBy != null && g.playerHeldBy == Me) { try { Me.DiscardHeldObject(); } catch { } }
             SetHeader(g, L.T("Scherben", "Shards"));
             var m = g.transform.Find("Modell");
