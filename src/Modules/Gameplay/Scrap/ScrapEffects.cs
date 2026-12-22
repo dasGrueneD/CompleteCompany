@@ -375,6 +375,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         internal static void VaseLeftHand(GrabbableObject g, PlayerControllerB holder, bool holderInShip)
         {
             if (holder == null || holder != Me || holderInShip) return;
+            if (holder.isCrouching && !holder.isPlayerDead) return;   // Darius 22.12.: geduckt (schleichen) vorsichtig abgelegt = bleibt heil
             var s = g.GetComponent<ScrapItem>();
             if (s == null || s.Broken) return;
             var parent = g.transform.parent;
@@ -423,6 +424,10 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (g == null || s == null || s.Broken) return;
             s.Broken = true;
             g.SetScrapValue(0);
+            // Darius 22.12.: kaputt ist kaputt – Scherben lassen sich nicht mehr aufheben
+            g.grabbable = false;
+            g.grabbableToEnemies = false;
+            if (g.isHeld && g.playerHeldBy != null && g.playerHeldBy == Me) { try { Me.DiscardHeldObject(); } catch { } }
             SetHeader(g, L.T("Scherben", "Shards"));
             var m = g.transform.Find("Modell");
             if (m != null) { m.localScale = new Vector3(1.15f, 0.25f, 1.15f); m.localPosition = new Vector3(0f, -g.itemProperties.verticalOffset * 0.7f, 0f); }
