@@ -461,8 +461,16 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             bool onlySelf = Stage3.Ghost(who);
             Fx(idx, 0, onlySelf);
             Messages.SendToClients(MsgTpSound, 8, w => { w.WriteValueSafe(idx); w.WriteValueSafe((byte)0); w.WriteValueSafe(onlySelf); });
-            yield return new WaitForSeconds(BeamBuildup);
-            bool ok = who != null && who.isPlayerControlled && !who.isPlayerDead && who.isInsideFactory;
+            // Verlässt der Spieler während des Aufbaus das Gebäude (oder stirbt), sofort abbrechen,
+            // damit Partikel und Ton nicht noch zu Ende laufen.
+            bool ok = true;
+            for (float t = 0f; t < BeamBuildup; t += Time.deltaTime)
+            {
+                ok = who != null && who.isPlayerControlled && !who.isPlayerDead && who.isInsideFactory;
+                if (!ok) break;
+                yield return null;
+            }
+            ok = ok && who != null && who.isPlayerControlled && !who.isPlayerDead && who.isInsideFactory;
             onlySelf = ok && Stage3.Ghost(who);
             byte ph = (byte)(ok ? 1 : 2);
             Fx(idx, ph, onlySelf);
@@ -488,7 +496,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     if (clip != null && p.movementAudio != null) p.movementAudio.PlayOneShot(clip);
                     return;
                 }
-                if (p.beamOutBuildupParticle != null) p.beamOutBuildupParticle.Stop();
+                if (p.beamOutBuildupParticle != null) p.beamOutBuildupParticle.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                if (phase == 2 && p.movementAudio != null) p.movementAudio.Stop();   // Teleport-Ton abbrechen
                 if (phase == 1 && p.beamOutParticle != null && HUDManager.Instance != null) HUDManager.Instance.StartCoroutine(OutFx(p));
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Pyramiden-Teleport-Effekt: " + e.Message); }

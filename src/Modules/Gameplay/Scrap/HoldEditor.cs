@@ -263,7 +263,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             GUILayout.Label((en ? "Bigger / smaller" : "Größer / kleiner") + Two(kBig, kSmall) + (p.Scale * 100f).ToString("0", CultureInfo.InvariantCulture) + " %", line);
             GUILayout.Space(8);
             GUILayout.Label(en ? $"Hold {kFine.Name} = fine.  {kReset.Name} = default.  {kToggle.Name} = save and close." : $"{kFine.Name} halten = fein.  {kReset.Name} = Standard.  {kToggle.Name} = speichern und schließen.", line);
-            GUILayout.Label(en ? "Change keys: Modify Flow > Other (beta only)" : "Tasten ändern: Modify Flow > Sonstige (Nur Beta Version)", line);
+            GUILayout.Label(en ? "Change keys: Modify Flow > Beta tools" : "Tasten ändern: Modify Flow > Beta-Werkzeuge", line);
             GUILayout.Label(overrides.ContainsKey(cur.Id) ? (en ? "<i>changed (only on this PC)</i>" : "<i>geändert (nur auf diesem PC)</i>") : (en ? "<i>default</i>" : "<i>Standard</i>"), line);
             GUILayout.EndArea();
             GUI.matrix = m;
