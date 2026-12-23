@@ -9,7 +9,7 @@
  },
  "schnuere": {
   "farbe": "#e6e2d8",
-  "glanz": 0.2,
+  "glanz": 0.25,
   "metall": 0.0,
   "leuchten": false,
   "textur": "schnuere_farbe.png",
