@@ -496,7 +496,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
     // Faust. Achsen-unabhängig über FromToRotation in Weltkoordinaten, gilt für die Ego-Arme und den ganzen Körper.
     internal static class FistPose
     {
-        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk; }
+        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk, noGlove; public Renderer skin; }
         private sealed class State
         {
             public readonly List<Arm[]> sets = new List<Arm[]>();   // je Satz: [0] links, [1] rechts
@@ -647,11 +647,24 @@ namespace LethalFlow.Modules.Gameplay.Ideas
 
         private static void PlaceGlove(PlayerControllerB p, Arm a, int side, Vector3 up)
         {
+            if (a.noGlove) return;
             if (a.glove == null)
             {
                 a.glove = MakeGlove(p, a, side);
-                if (a.glove == null) return;
+                if (a.glove == null) { a.noGlove = true; return; }
             }
+            // 1.5.8: nur wenn das Modell, das diese Knochen benutzt, gerade gezeichnet wird (sonst lag z. B. ein
+            // Handschuh einer ungenutzten Detailstufe am Boden)
+            bool drawn = a.skin != null && a.skin.enabled && a.skin.gameObject.activeInHierarchy;
+            if (!drawn)
+            {
+                if (a.glove.activeSelf) a.glove.SetActive(false);
+                if (a.shrunk) { a.hand.localScale = a.handScale; a.shrunk = false; }
+                return;
+            }
+            var mr0 = a.glove.GetComponent<MeshRenderer>();
+            if (mr0 != null && mr0.shadowCastingMode != a.skin.shadowCastingMode) mr0.shadowCastingMode = a.skin.shadowCastingMode;
+            if (a.glove.layer != a.skin.gameObject.layer) a.glove.layer = a.skin.gameObject.layer;
             if (!a.glove.activeSelf) a.glove.SetActive(true);
             // 1.5.7: Richtung = vom Handgelenk zur Faust-Mitte (Drehung der Hand, Größe egal), die eigene Hand verschwindet im Handschuh
             Vector3 dir = a.hand.rotation * Vector3.Scale(a.fistLocal, a.handScale);
@@ -678,6 +691,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             }
             var m = gloveModels[side];
             if (m == null || m.Main == null || Scrap.OwnScrap.Template == null) return null;
+            // das Modell, das genau diese Hand benutzt
+            foreach (var smr in p.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (smr != null && smr.bones != null && System.Array.IndexOf(smr.bones, a.hand) >= 0) { a.skin = smr; break; }
+            if (a.skin == null) return null;
             var go = new GameObject(side == 0 ? "LF_Handschuh_L" : "LF_Handschuh_R");
             go.transform.SetParent(a.lower, false);   // nicht an die Hand: die wird verkleinert
             go.AddComponent<MeshFilter>().sharedMesh = m.Main;
@@ -685,7 +702,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             mr.sharedMaterials = Scrap.ScrapModel.Materials(Scrap.OwnScrap.Template, m.MainStyles);
             // gleiche Sichtbarkeit wie das Modell, an dessen Knochen der Handschuh hängt (Ego-Arme nur für einen selbst,
             // eigener Körper nur als Schatten)
-            Renderer skin = a.ego ? (Renderer)p.thisPlayerModelArms : p.thisPlayerModel;
+            Renderer skin = a.skin;
             if (skin != null)
             {
                 go.layer = skin.gameObject.layer;
