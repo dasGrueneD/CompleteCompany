@@ -19,13 +19,14 @@ namespace LethalFlow.Modules.Gameplay.Shadow
     {
         internal const string MsgPlace = "shadow.portals", MsgPress = "shadow.press";
         private const int Count = 3;
-        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f;
+        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, GlowNear = 60f;
 
         private sealed class Portal
         {
             public Vector3 Pos; public GameObject Go; public Vector3 Pad, Button;
             public Animator PadAnim, ButtonAnim; public AudioSource PadAudio, ButtonAudio;
             public AudioClip Press, Spin, Beam, Body; public float ReadyAt;
+            public UnityEngine.Rendering.HighDefinition.HDAdditionalLightData Glow;
         }
         private static readonly List<Portal> portals = new List<Portal>();
         private static AudioClip hum;
@@ -64,14 +65,20 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             Messages.SendToClients(MsgPlace, 4 + 12 * l.Count, w => { int n = l.Count; w.WriteValueSafe(n); foreach (var v in l) w.WriteValueSafe(v); });
         }
 
+        /// <summary>Platz draußen vor dem Haupteingang.</summary>
+        internal static Vector3 Exit()
+        {
+            var door = Object.FindObjectsOfType<EntranceTeleport>().FirstOrDefault(e => e.isEntranceToBuilding && e.entranceId == 0);
+            return door != null && door.entrancePoint != null ? door.entrancePoint.position : StartOfRound.Instance.elevatorTransform.position;
+        }
+
         private static List<Vector3> Pick()
         {
             var res = new List<Vector3>();
             var rm = RoundManager.Instance;
             var nodes = rm != null ? rm.outsideAINodes : null;
             if (nodes == null || nodes.Length == 0) nodes = GameObject.FindGameObjectsWithTag("OutsideAINode");
-            var door = Object.FindObjectsOfType<EntranceTeleport>().FirstOrDefault(e => e.isEntranceToBuilding && e.entranceId == 0);
-            Vector3 start = door != null && door.entrancePoint != null ? door.entrancePoint.position : StartOfRound.Instance.elevatorTransform.position;
+            Vector3 start = Exit();
             bool hasStart = NavMesh.SamplePosition(start, out var sh, 8f, NavMesh.AllAreas);
             var path = new NavMeshPath();
             var good = new List<Vector3>();
@@ -150,9 +157,10 @@ namespace LethalFlow.Modules.Gameplay.Shadow
                 Strip(go);
                 foreach (var an in go.GetComponentsInChildren<Animator>(true)) an.fireEvents = false;   // die Empfänger der Animations-Ereignisse sind weg
             }
-            var lgo = new GameObject("Licht"); lgo.transform.SetParent(root.transform, false); lgo.transform.localPosition = Vector3.up * 2.2f;
+            var lgo = new GameObject("Licht"); lgo.transform.SetParent(root.transform, false); lgo.transform.localPosition = Vector3.up * 2.9f;
             var li = lgo.AddComponent<Light>(); li.type = LightType.Point; li.color = new Color(0.45f, 0.7f, 1f); li.range = 14f;
-            lgo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>().SetIntensity(1800f, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
+            p.Glow = lgo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            p.Glow.SetIntensity(GlowFar, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
             // tiefes Brummen, weit zu hören
             var au = lgo.AddComponent<AudioSource>();
             au.clip = hum != null ? hum : hum = Hum(); au.loop = true; au.spatialBlend = 1f; au.volume = 0.6f; au.dopplerLevel = 0f;
@@ -220,6 +228,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         // ================= Bedienung =================
         internal static void Tick(PlayerControllerB me, bool shadow)
         {
+            Tip = null;
             for (int i = 0; i < portals.Count; i++)
             {
                 var p = portals[i];
@@ -232,7 +241,9 @@ namespace LethalFlow.Modules.Gameplay.Shadow
                         p.Go.SetActive(shadow);
                         if (shadow && p.ButtonAnim != null) p.ButtonAnim.SetBool("GlassOpen", true);   // Klappe immer offen
                     }
-                    if (shadow) Use(me, p, i);
+                    if (!shadow) continue;
+                    Dim(me, p);
+                    Use(me, p, i);
                 }
                 catch (Exception e)
                 {
@@ -241,6 +252,18 @@ namespace LethalFlow.Modules.Gameplay.Shadow
                     if (p.Go != null) Object.Destroy(p.Go);
                 }
             }
+        }
+
+        /// <summary>Hinweis am Knopf. Das Spiel schreibt cursorTip erst in LateUpdate, darum setzt ihn ShadowScene.NoShipTrigger danach.</summary>
+        internal static string Tip;
+
+        // Aus der Ferne hell, auf der Plattform gedimmt: sonst überstrahlt das Licht direkt am Kopf das ganze Bild
+        private static void Dim(PlayerControllerB me, Portal p)
+        {
+            if (p.Glow == null || me.gameplayCamera == null) return;
+            float k = Mathf.InverseLerp(1.5f, 6f, Vector3.Distance(me.gameplayCamera.transform.position, p.Pad + Vector3.up * 2f));
+            p.Glow.SetIntensity(Mathf.Lerp(GlowNear, GlowFar, k * k), UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
+            p.Glow.volumetricDimmer = Mathf.Lerp(0.15f, 1f, k);
         }
 
         private static void Use(PlayerControllerB me, Portal p, int i)
@@ -253,7 +276,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             var act = IngamePlayerSettings.Instance.playerInput.actions.FindAction("Interact");
             float left = p.ReadyAt - Time.time;
             string key = UnityEngine.InputSystem.InputActionRebindingExtensions.GetBindingDisplayString(act, 0);
-            me.cursorTip.text = left > 0f ? $"[Cooldown: {Mathf.CeilToInt(left)} sec.]" : L.T($"Portal öffnen : [{key}]", $"Open portal : [{key}]");
+            Tip = left > 0f ? $"[Cooldown: {Mathf.CeilToInt(left)} sec.]" : L.T($"Portal öffnen : [{key}]", $"Open portal : [{key}]");
             if (left > 0f || !act.WasPressedThisFrame()) return;
             if (HostSync.IsHost) HostPress(i); else Messages.SendToHost(MsgPress, 4, w => w.WriteValueSafe(i));
         }

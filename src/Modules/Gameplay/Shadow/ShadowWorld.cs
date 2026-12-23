@@ -31,6 +31,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             h.Patch(AccessTools.Method(typeof(ElevatorAnimationEvents), nameof(ElevatorAnimationEvents.ElevatorFullyRunning)), prefix: new HarmonyMethod(typeof(ShadowWorld), nameof(ShipGone)));
             ShadowScene.Install(h);
             ShadowPortals.Install();
+            ShadowEnemies.Install(h);
             h.Patch(AccessTools.Method(typeof(StartOfRound), "EndOfGame"), prefix: new HarmonyMethod(typeof(ShadowWorld), nameof(ClearAll)));
             h.Patch(AccessTools.Method(typeof(HUDManager), "Update"), postfix: new HarmonyMethod(typeof(ShadowWorld), nameof(Tick)));
             Messages.OnHost(MsgReq, (sender, r) => { r.ReadValueSafe(out int idx); r.ReadValueSafe(out byte w); HostSet(idx, w); });
@@ -41,6 +42,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
 
         // ---------- Abfragen ----------
         internal static byte World(PlayerControllerB p) => p != null && worlds.TryGetValue((int)p.playerClientId, out var w) ? w : (byte)0;
+        internal static bool Any => worlds.Count > 0;
         internal static bool InShadow(PlayerControllerB p) => p != null && !p.isPlayerDead && World(p) != 0;
         /// <summary>a und b sind lebendig und in verschiedenen Welten (sehen und hören sich nicht).</summary>
         internal static bool Separated(PlayerControllerB a, PlayerControllerB b) =>
@@ -58,8 +60,10 @@ namespace LethalFlow.Modules.Gameplay.Shadow
 
         private static void HostSet(int idx, byte w)
         {
+            bool first = worlds.Count == 0;
             if (w != 0) ShadowPortals.HostPlace();
             Apply(idx, w);
+            if (w != 0) ShadowEnemies.HostGiant(first);
             Messages.SendToClients(MsgSet, 8, x => { x.WriteValueSafe(idx); x.WriteValueSafe(w); });
         }
 
@@ -101,6 +105,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             Local(InShadow(me));
             if (flipOn) ShadowScene.Tick(me);
             ShadowPortals.Tick(me, flipOn);
+            ShadowEnemies.Tick(me);
         }
         private static bool wasBeaming;
         /// <summary>Eigener Spieler hat die Schattenwelt gerade betreten.</summary>
@@ -138,6 +143,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             worlds.Clear();
             Local(false);
             ShadowPortals.Clear();
+            ShadowEnemies.Clear();
         }
     }
 }

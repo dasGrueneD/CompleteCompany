@@ -54,64 +54,63 @@ namespace LethalFlow.Modules.Gameplay.Shadow
                     v.y = new ParticleSystem.MinMaxCurve(-0.45f, -0.1f);
                     v.z = new ParticleSystem.MinMaxCurve(d.z - 0.25f, d.z + 0.25f);
                 }
-                Lightning(cam);
+                Lightning();
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Schattenwelt Stimmung: " + e.Message); }
         }
 
         // ================= Schiff =================
-        private static readonly HashSet<Renderer> rends = new HashSet<Renderer>();
+        private static readonly ShadowHide hide = new ShadowHide();
         private static readonly HashSet<GrabbableObject> items = new HashSet<GrabbableObject>();
-        private static readonly HashSet<Light> lights = new HashSet<Light>();
-        private static readonly HashSet<AudioSource> sounds = new HashSet<AudioSource>();
         private static readonly HashSet<Collider> cols = new HashSet<Collider>();
         private static Collider body;
 
         private static bool OfPlayer(Component c) => c.GetComponentInParent<PlayerControllerB>() != null;
+        private static Transform Ship => StartOfRound.Instance != null ? StartOfRound.Instance.elevatorTransform : null;
 
         private static void HideShip(PlayerControllerB me)
         {
-            var ship = StartOfRound.Instance != null ? StartOfRound.Instance.elevatorTransform : null;
+            var ship = Ship;
             if (ship == null) return;
             // Was die Crew inzwischen aus dem Schiff getragen hat, wieder zeigen
             foreach (var g in items.Where(g => g == null || !g.transform.IsChildOf(ship) || g.isHeld).ToList())
             {
                 items.Remove(g);
-                if (g != null) foreach (var r in g.GetComponentsInChildren<Renderer>(true)) if (rends.Remove(r)) r.forceRenderingOff = false;
+                if (g != null) hide.Release(g.gameObject);
             }
-            foreach (var r in ship.GetComponentsInChildren<Renderer>(true))
+            // Eigenes Ablegen am unsichtbaren Schiff: Item bleibt sichtbar, solange man daneben steht
+            foreach (var g in ship.GetComponentsInChildren<GrabbableObject>(true))
+                if (!g.isHeld && Vector3.Distance(g.transform.position, me.transform.position) >= 5f) items.Add(g);
+            bool Skip(Component c)
             {
-                if (r == null || r.forceRenderingOff || rends.Contains(r) || OfPlayer(r)) continue;
-                var g = r.GetComponentInParent<GrabbableObject>();
-                if (g != null)
-                {
-                    // Eigenes Ablegen am unsichtbaren Schiff: Item bleibt sichtbar, solange man daneben steht
-                    if (g.isHeld || (!items.Contains(g) && Vector3.Distance(g.transform.position, me.transform.position) < 5f)) continue;
-                    items.Add(g);
-                }
-                r.forceRenderingOff = true; rends.Add(r);
+                if (OfPlayer(c)) return true;
+                var g = c.GetComponentInParent<GrabbableObject>();
+                return g != null && !items.Contains(g);
             }
-            foreach (var l in ship.GetComponentsInChildren<Light>()) if (l != null && l.enabled && !OfPlayer(l)) { l.enabled = false; lights.Add(l); }
-            foreach (var a in ship.GetComponentsInChildren<AudioSource>()) if (a != null && !a.mute && !OfPlayer(a)) { a.mute = true; sounds.Add(a); }
+            hide.Hide(ship, Skip);
+            // Anzüge und manche Möbel folgen dem Schiff nur, sie hängen nicht darunter
+            var loose = Object.FindObjectsOfType<AutoParentToShip>().Where(x => !x.transform.IsChildOf(ship)).Select(x => x.transform).ToList();
+            foreach (var t in loose) hide.Hide(t, Skip);
+            hide.Hide(LethalFlow.Modules.Ship.DroneBody.Holder, Skip);
             body = me.thisController;
-            if (body != null)
-                foreach (var c in ship.GetComponentsInChildren<Collider>())
-                    if (c != null && c.enabled && !c.isTrigger && c != body && !OfPlayer(c)) { Physics.IgnoreCollision(body, c, true); cols.Add(c); }
+            if (body == null) return;
+            loose.Add(ship);
+            foreach (var t in loose)
+                foreach (var c in t.GetComponentsInChildren<Collider>())
+                    if (c.enabled && !c.isTrigger && c != body && !OfPlayer(c)) { Physics.IgnoreCollision(body, c, true); cols.Add(c); }
         }
 
         private static void ShowShip()
         {
-            foreach (var r in rends) if (r != null) r.forceRenderingOff = false;
-            foreach (var l in lights) if (l != null) l.enabled = true;
-            foreach (var a in sounds) if (a != null) a.mute = false;
+            hide.Show();
             if (body != null) foreach (var c in cols) if (c != null) Physics.IgnoreCollision(body, c, false);
-            rends.Clear(); items.Clear(); lights.Clear(); sounds.Clear(); cols.Clear(); body = null;
+            items.Clear(); cols.Clear(); body = null;
         }
 
         private static bool OfShip(Transform t)
         {
-            var ship = StartOfRound.Instance != null ? StartOfRound.Instance.elevatorTransform : null;
-            return ship != null && t != null && t.IsChildOf(ship);
+            var ship = Ship;
+            return ship != null && t != null && (t.IsChildOf(ship) || t.GetComponentInParent<AutoParentToShip>() != null);
         }
 
         // Hebel, Türen, Terminal und Ladestation des unsichtbaren Schiffs nicht benutzbar
@@ -121,10 +120,13 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             var hc = __instance.hit.collider;
             var g = hc != null ? hc.GetComponent<GrabbableObject>() : null;
             bool ship = __instance.hoveringOverTrigger != null && OfShip(__instance.hoveringOverTrigger.transform);
-            if (!ship && !(g != null && items.Contains(g))) return;
-            __instance.hoveringOverTrigger = null;
-            __instance.cursorIcon.enabled = false;
-            __instance.cursorTip.text = "";
+            if (ship || (g != null && items.Contains(g)))
+            {
+                __instance.hoveringOverTrigger = null;
+                __instance.cursorIcon.enabled = false;
+                __instance.cursorTip.text = "";
+            }
+            if (ShadowPortals.Tip != null) __instance.cursorTip.text = ShadowPortals.Tip;
         }
 
         private static bool NoShipGrab(PlayerControllerB __instance)
@@ -139,18 +141,17 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         // ================= Stimmung =================
         private static Volume vol;
         private static ParticleSystem ash;
-        private static Light flash;
-        private static HDAdditionalLightData flashData;
+        private static Volume flash;   // Blitz färbt das ganze Bild und den Nebel: ein Licht am Himmel verschluckt der Nebel
         private static AudioSource thunder, drone;
 
         private static void Mood(bool want)
         {
             if (want && vol == null) MakeVolume();
             if (want && ash == null) MakeAsh();
-            if (want && flash == null) MakeStorm();
+            if (want && thunder == null) MakeStorm();
             if (vol != null) { vol.weight = want ? 1f : 0f; vol.enabled = want; }
             if (ash != null) { ash.gameObject.SetActive(want); if (want) ash.Play(); }
-            if (flash != null) { flash.enabled = false; flash.transform.parent.gameObject.SetActive(want); }
+            if (flash != null) { flash.weight = 0f; flash.gameObject.SetActive(want); }
             if (drone != null && want) drone.Play();
             flashStart = -99f;
         }
@@ -203,14 +204,18 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         {
             var root = new GameObject("LFSchattenGewitter");
             Object.DontDestroyOnLoad(root);
-            var go = new GameObject("Blitz");
-            go.transform.SetParent(root.transform, false);
-            go.transform.rotation = Quaternion.Euler(55f, 40f, 0f);
-            // Punktlicht hoch über dem Spieler: ein zweites Richtungslicht mit Schatten verträgt HDRP nicht
-            flash = go.AddComponent<Light>();
-            flash.type = LightType.Point; flash.range = 140f; flash.color = new Color(1f, 0.12f, 0.08f); flash.shadows = LightShadows.None;
-            flashData = go.AddComponent<HDAdditionalLightData>();
-            flash.enabled = false;
+            if (vol != null) root.layer = vol.gameObject.layer;
+            flash = root.AddComponent<Volume>();
+            flash.isGlobal = true; flash.priority = 910f; flash.weight = 0f;
+            var prof = ScriptableObject.CreateInstance<VolumeProfile>();
+            var ca = prof.Add<ColorAdjustments>(false);
+            ca.saturation.Override(0f);
+            ca.colorFilter.Override(new Color(1f, 0.32f, 0.26f));
+            ca.postExposure.Override(1.6f);
+            var fog = prof.Add<Fog>(false);
+            fog.tint.Override(new Color(1f, 0.3f, 0.25f));
+            fog.albedo.Override(new Color(0.95f, 0.35f, 0.3f));
+            flash.sharedProfile = prof;
             thunder = root.AddComponent<AudioSource>();
             thunder.spatialBlend = 0f; thunder.volume = 0.5f; thunder.clip = Noise("LFSchattenDonner", 5f, false);
             drone = root.AddComponent<AudioSource>();
@@ -243,23 +248,19 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             return clip;
         }
 
-        private static void Lightning(Camera cam)
+        private static void Lightning()
         {
-            if (flash == null || cam == null) return;
+            if (flash == null) return;
             if (Time.time > flashAt)
             {
                 flashAt = Time.time + UnityEngine.Random.Range(18f, 45f);
                 flashStart = Time.time;
-                var o = UnityEngine.Random.insideUnitCircle.normalized * 35f;
-                flash.transform.position = cam.transform.position + new Vector3(o.x, 45f, o.y);
                 thunder.pitch = UnityEngine.Random.Range(0.8f, 1.1f);
                 thunder.PlayDelayed(UnityEngine.Random.Range(0.6f, 2f));
             }
             float t = Time.time - flashStart;
-            // zwei kurze Zuckungen
-            float w = t < 0f || t > 0.7f ? 0f : Mathf.Max(Mathf.Exp(-t * 14f), t > 0.22f ? 0.8f * Mathf.Exp(-(t - 0.22f) * 9f) : 0f);
-            flash.enabled = w > 0.01f;
-            if (flash.enabled) flashData.SetIntensity(w * 900000f, LightUnit.Lumen);
+            // zwei Zuckungen, die zweite klingt langsamer aus
+            flash.weight = t < 0f || t > 1.2f ? 0f : Mathf.Clamp01(Mathf.Max(Mathf.Exp(-t * 10f), t > 0.25f ? 0.85f * Mathf.Exp(-(t - 0.25f) * 5f) : 0f));
         }
     }
 }
