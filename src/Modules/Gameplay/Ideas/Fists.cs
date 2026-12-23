@@ -457,6 +457,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         [HarmonyPatch(typeof(PlayerControllerB), "LateUpdate"), HarmonyPostfix]
         private static void Regen(PlayerControllerB __instance)
         {
+            // 1.5.7: Fäuste oben, aber Handschuhe sind (z. B. nach dem Ablegen eines anderen Items) in die Hand gerutscht -> einstecken
+            if (Up && __instance == Me && __instance.isHoldingObject && !__instance.isGrabbingObjectAnimation
+                && Scrap.ScrapEffects.IsGloves(__instance.currentlyHeldObjectServer))
+            { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
             if (__instance != Me || !HaltRegen || !freezeRegen) return;
             __instance.sprintMeter = Mathf.Clamp(__instance.sprintMeter, 0f, recordedStamina);
             if (__instance.sprintMeterUI != null) __instance.sprintMeterUI.fillAmount = __instance.sprintMeter;
@@ -492,7 +496,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
     // Faust. Achsen-unabhängig über FromToRotation in Weltkoordinaten, gilt für die Ego-Arme und den ganzen Körper.
     internal static class FistPose
     {
-        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; }
+        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk; }
         private sealed class State
         {
             public readonly List<Arm[]> sets = new List<Arm[]>();   // je Satz: [0] links, [1] rechts
@@ -502,7 +506,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static readonly Dictionary<PlayerControllerB, State> states = new Dictionary<PlayerControllerB, State>();
         private const float JabTime = 0.38f;
 
-        internal static void Clear() => states.Clear();
+        internal static void Clear() { foreach (var s in states.Values) HideGloves(s); states.Clear(); }
 
         private static State Get(PlayerControllerB p, bool create)
         {
@@ -540,7 +544,12 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (upper == null) return null;
             var lower = Find(upper, "arm." + side + "_lower");
             var hand = lower != null ? Find(lower, "hand." + side) : null;
-            return lower != null && hand != null ? new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation } : null;
+            if (lower == null || hand == null) return null;
+            // 1.5.7: Mitte der Faust (alle Finger-Knochen) im Raum der Hand, solange die Hand noch normal groß ist
+            Vector3 c = Vector3.zero; int n = 0;
+            foreach (var t in hand.GetComponentsInChildren<Transform>(true)) { if (t == hand || t.name.StartsWith("LF_") || t.name.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 || t.GetComponentInParent<GrabbableObject>() != null) continue; c += t.position; n++; }
+            Vector3 fl = n > 0 ? hand.InverseTransformPoint(c / n) : hand.InverseTransformPoint(hand.position + (hand.position - lower.position));
+            return new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation, fistLocal = fl, handScale = hand.localScale };
         }
 
         internal static void SetGuard(PlayerControllerB p, bool on) { var s = Get(p, on); if (s != null) s.guard = on; }
@@ -571,7 +580,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             s.guardW = Mathf.MoveTowards(s.guardW, s.guard ? 1f : 0f, Time.deltaTime * 6f);
             float jl = JabW(s.jabStart[0]), jr = JabW(s.jabStart[1]);
             bool show = !(s.guardW <= 0f && jl <= 0f && jr <= 0f) && !(p.isPlayerDead || p.inSpecialInteractAnimation || p.isClimbingLadder || p.inVehicleAnimation);
-            bool gloves = show && Scrap.ScrapEffects.HasGloves(p);
+            bool gloves = show && s.guard && Scrap.ScrapEffects.HasGloves(p);   // nur solange die Fäuste oben sind (beim Runternehmen sofort weg)
             if (!gloves) HideGloves(s);
             if (!show) return;
             var cam = p.gameplayCamera != null ? p.gameplayCamera.transform : p.transform;
@@ -628,7 +637,12 @@ namespace LethalFlow.Modules.Gameplay.Ideas
 
         private static void HideGloves(State s)
         {
-            foreach (var set in s.sets) foreach (var a in set) if (a != null && a.glove != null && a.glove.activeSelf) a.glove.SetActive(false);
+            foreach (var set in s.sets) foreach (var a in set)
+            {
+                if (a == null) continue;
+                if (a.glove != null && a.glove.activeSelf) a.glove.SetActive(false);
+                if (a.shrunk && a.hand != null) { a.hand.localScale = a.handScale; a.shrunk = false; }
+            }
         }
 
         private static void PlaceGlove(PlayerControllerB p, Arm a, int side, Vector3 up)
@@ -639,10 +653,18 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                 if (a.glove == null) return;
             }
             if (!a.glove.activeSelf) a.glove.SetActive(true);
-            Vector3 dir = a.hand.position - a.lower.position;
-            if (dir.sqrMagnitude < 1e-6f) return;
-            a.glove.transform.SetPositionAndRotation(a.hand.position, Quaternion.LookRotation(dir.normalized, up));
-            a.glove.transform.localScale = Vector3.one * (GloveSize / Mathf.Max(1e-4f, a.hand.lossyScale.x));   // Weltgröße = Modell in Metern x GloveSize
+            // 1.5.7: Richtung = vom Handgelenk zur Faust-Mitte (Drehung der Hand, Größe egal), die eigene Hand verschwindet im Handschuh
+            Vector3 dir = a.hand.rotation * Vector3.Scale(a.fistLocal, a.handScale);
+            if (dir.sqrMagnitude < 1e-8f) dir = a.hand.position - a.lower.position;
+            if (dir.sqrMagnitude < 1e-8f) return;
+            dir.Normalize();
+            Vector3 upv = Vector3.ProjectOnPlane(up, dir);
+            if (upv.sqrMagnitude < 1e-6f) upv = Vector3.ProjectOnPlane(Vector3.up, dir);
+            a.glove.transform.SetPositionAndRotation(a.hand.position, Quaternion.LookRotation(dir, upv));
+            var ps = a.glove.transform.parent != null ? a.glove.transform.parent.lossyScale.x : 1f;
+            a.glove.transform.localScale = Vector3.one * (GloveSize / Mathf.Max(1e-4f, ps));   // Weltgröße = Modell in Metern x GloveSize
+            if (!a.shrunk) { a.hand.localScale = a.handScale * 0.01f; a.shrunk = true; }
+            else if (a.hand.localScale != a.handScale * 0.01f) a.hand.localScale = a.handScale * 0.01f;   // falls der Animator die Größe zurücksetzt
         }
 
         private static GameObject MakeGlove(PlayerControllerB p, Arm a, int side)
@@ -657,7 +679,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             var m = gloveModels[side];
             if (m == null || m.Main == null || Scrap.OwnScrap.Template == null) return null;
             var go = new GameObject(side == 0 ? "LF_Handschuh_L" : "LF_Handschuh_R");
-            go.transform.SetParent(a.hand, false);
+            go.transform.SetParent(a.lower, false);   // nicht an die Hand: die wird verkleinert
             go.AddComponent<MeshFilter>().sharedMesh = m.Main;
             var mr = go.AddComponent<MeshRenderer>();
             mr.sharedMaterials = Scrap.ScrapModel.Materials(Scrap.OwnScrap.Template, m.MainStyles);
