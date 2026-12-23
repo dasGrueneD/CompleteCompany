@@ -501,14 +501,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         // ---------- Boxhandschuhe (wirken in Fists.cs) ----------
-        internal static bool HasGloves()
+        internal static bool HasGloves() => HasGloves(Me);
+        internal static bool HasGloves(PlayerControllerB p)
         {
-            var p = Me;
-            if (p == null) return false;
+            if (p == null || p.ItemSlots == null) return false;
             foreach (var o in p.ItemSlots) if (IsGloves(o)) return true;
             return IsGloves(p.ItemOnlySlot);
         }
-        private static bool IsGloves(GrabbableObject o) { var d = OwnScrap.Def(o); return d != null && d.Effect == Effect.Gloves; }
+        internal static bool IsGloves(GrabbableObject o) { var d = OwnScrap.Def(o); return d != null && d.Effect == Effect.Gloves; }
         internal static float GloveRange => HasGloves() ? 1.4f : 1f;
         internal static float GloveCooldown => HasGloves() ? 0.6f : 1f;
         internal static float GloveDamage => HasGloves() ? 2f : 1f;

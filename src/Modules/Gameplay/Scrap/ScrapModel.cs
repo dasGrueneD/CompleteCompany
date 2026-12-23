@@ -51,6 +51,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return m;
         }
 
+        /// <summary>1.5.6: Modell in echten Metern (ohne ModelScale), null wenn die Datei fehlt.</summary>
+        internal static LoadedModel LoadRaw(string id)
+        {
+            string obj = Path.Combine(Dir, id, id + ".obj");
+            if (!File.Exists(obj)) return null;
+            try { return FromObj(obj, ReadStyles(Path.Combine(Dir, id, "farben.json")), 1f); }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Modell " + id + " nicht lesbar: " + e.Message); return null; }
+        }
+
         internal static LoadedModel Load(string id, ScrapDef placeholderFor)
         {
             string obj = Path.Combine(Dir, id, id + ".obj");

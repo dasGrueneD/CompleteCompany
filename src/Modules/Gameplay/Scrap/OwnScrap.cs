@@ -42,6 +42,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             ScrapModel.GlassSmooth = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Glanz", 0.97f, "Glätte des Glases (0 = matt, 1 = spiegelnd). Weniger Glanz = weniger Verschmieren der Glanzlichter. Neustart nötig.").Value);
             ScrapModel.GlassOpacity = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Deckkraft", 0.04f, "Nur mit „Glas nach Nachbearbeitung“: wie stark das Glas sichtbar ist (0 = unsichtbar). Neustart nötig.").Value);
             ScrapModel.GlassTint = Mathf.Clamp01(c.Bind(HoldEditor.KeySection, "Glas Helligkeit", 0.6f, "Nur mit „Glas nach Nachbearbeitung“: Helligkeit der Glasfarbe (Glas wird nicht beleuchtet). Neustart nötig.").Value);
+            LethalFlow.Modules.Gameplay.Ideas.FistPose.GloveSize = Mathf.Clamp(c.Bind(HoldEditor.KeySection, "Faust-Handschuhe Größe", 1f, "Größe der Boxhandschuhe an den Fäusten (1 = wie das Modell).").Value, 0.3f, 3f);
             CfgOn = c.Bind(S, "Auf den Monden", true, "[Host] Eigene Schrott-Items (Konservendose, Vase, Kompass usw.) liegen auf den Monden.");
             CfgCommon = c.Bind(S, "Häufigkeit gewöhnlich", 12, new ConfigDescription("[Host] Gewicht in der Schrott-Auslosung (Spiel-Items haben etwa 10–80).", new AcceptableValueRange<int>(0, 100)));
             CfgRare = c.Bind(S, "Häufigkeit selten", 8, new ConfigDescription("[Host]", new AcceptableValueRange<int>(0, 100)));

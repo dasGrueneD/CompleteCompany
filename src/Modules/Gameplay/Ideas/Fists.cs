@@ -188,6 +188,9 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (Scrap.Stage3.NoFists(p)) return;   // 1.5.0: blaue Pyramide (Geist) / Bracken-Herz: keine Fäuste
             if (p.isGrabbingObjectAnimation || p.throwingObject || p.activatingItem) return;
             var held = p.isHoldingObject ? p.currentlyHeldObjectServer : null;
+            // 1.5.6: Boxhandschuhe fallen nie, die Fäuste SIND dann die Handschuhe. In der Hand: einstecken.
+            int keepG = Scrap.ScrapEffects.HasGloves(p) ? Gameplay.Feel.DropAll.KeepGloves : 0;
+            if (held != null && Scrap.ScrapEffects.IsGloves(held)) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); held = null; }
             // 0.69.6: Fäuste lassen standardmäßig alles fallen (Tab-Platz bleibt). Griffbereit (KOE-13):
             // Stufe 1 = nur Plätze 1-4 fallen, Stufe 2 = nur das Teil in der Hand. Klassik = Stufe 2.
             int grip = Skills.Skills.Level("KOE-13");
@@ -204,9 +207,9 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                     if (held.itemProperties.twoHanded) p.DiscardHeldObject();
                     else { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); }
                 }
-                Gameplay.Feel.DropAll.DropSynced(p, 4);
+                Gameplay.Feel.DropAll.DropSynced(p, 4 + keepG);
             }
-            else Gameplay.Feel.DropAll.DropSynced(p, 99);
+            else Gameplay.Feel.DropAll.DropSynced(p, 99 + keepG);
             Dim(p, true);
             p.performingEmote = false;
             p.StopPerformingEmoteServerRpc();
@@ -489,7 +492,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
     // Faust. Achsen-unabhängig über FromToRotation in Weltkoordinaten, gilt für die Ego-Arme und den ganzen Körper.
     internal static class FistPose
     {
-        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; }
+        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; }
         private sealed class State
         {
             public readonly List<Arm[]> sets = new List<Arm[]>();   // je Satz: [0] links, [1] rechts
@@ -567,8 +570,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (!states.TryGetValue(p, out var s) || s.sets.Count == 0) return;
             s.guardW = Mathf.MoveTowards(s.guardW, s.guard ? 1f : 0f, Time.deltaTime * 6f);
             float jl = JabW(s.jabStart[0]), jr = JabW(s.jabStart[1]);
-            if (s.guardW <= 0f && jl <= 0f && jr <= 0f) return;
-            if (p.isPlayerDead || p.inSpecialInteractAnimation || p.isClimbingLadder || p.inVehicleAnimation) return;
+            bool show = !(s.guardW <= 0f && jl <= 0f && jr <= 0f) && !(p.isPlayerDead || p.inSpecialInteractAnimation || p.isClimbingLadder || p.inVehicleAnimation);
+            bool gloves = show && Scrap.ScrapEffects.HasGloves(p);
+            if (!gloves) HideGloves(s);
+            if (!show) return;
             var cam = p.gameplayCamera != null ? p.gameplayCamera.transform : p.transform;
             foreach (var set in s.sets)
             {
@@ -610,8 +615,62 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                     Aim(a.upper, a.lower.position, elbow, w);
                     Aim(a.lower, a.hand.position, fist, w);
                     a.hand.localRotation = Quaternion.Slerp(a.hand.localRotation, a.handLocal, w);
+                    if (gloves) PlaceGlove(p, a, i, u);
                 }
             }
+        }
+
+        // ---------- 1.5.6: Fäuste aus Boxhandschuhen ----------
+        // Modelle assets/schrott/faust_links|faust_rechts: Ursprung = Handgelenk, +Z = Schlagrichtung, +Y = Handrücken.
+        private static readonly Scrap.LoadedModel[] gloveModels = new Scrap.LoadedModel[2];
+        private static bool glovesLoaded;
+        internal static float GloveSize = 1f;
+
+        private static void HideGloves(State s)
+        {
+            foreach (var set in s.sets) foreach (var a in set) if (a != null && a.glove != null && a.glove.activeSelf) a.glove.SetActive(false);
+        }
+
+        private static void PlaceGlove(PlayerControllerB p, Arm a, int side, Vector3 up)
+        {
+            if (a.glove == null)
+            {
+                a.glove = MakeGlove(p, a, side);
+                if (a.glove == null) return;
+            }
+            if (!a.glove.activeSelf) a.glove.SetActive(true);
+            Vector3 dir = a.hand.position - a.lower.position;
+            if (dir.sqrMagnitude < 1e-6f) return;
+            a.glove.transform.SetPositionAndRotation(a.hand.position, Quaternion.LookRotation(dir.normalized, up));
+            a.glove.transform.localScale = Vector3.one * (GloveSize / Mathf.Max(1e-4f, a.hand.lossyScale.x));   // Weltgröße = Modell in Metern x GloveSize
+        }
+
+        private static GameObject MakeGlove(PlayerControllerB p, Arm a, int side)
+        {
+            if (!glovesLoaded)
+            {
+                glovesLoaded = true;
+                gloveModels[0] = Scrap.ScrapModel.LoadRaw("faust_links");
+                gloveModels[1] = Scrap.ScrapModel.LoadRaw("faust_rechts");
+                if (gloveModels[0] == null || gloveModels[1] == null) LethalFlowPlugin.Log.LogWarning("Faustkampf: Handschuh-Modelle (faust_links/faust_rechts) fehlen, Fäuste ohne Handschuhe.");
+            }
+            var m = gloveModels[side];
+            if (m == null || m.Main == null || Scrap.OwnScrap.Template == null) return null;
+            var go = new GameObject(side == 0 ? "LF_Handschuh_L" : "LF_Handschuh_R");
+            go.transform.SetParent(a.hand, false);
+            go.AddComponent<MeshFilter>().sharedMesh = m.Main;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = Scrap.ScrapModel.Materials(Scrap.OwnScrap.Template, m.MainStyles);
+            // gleiche Sichtbarkeit wie das Modell, an dessen Knochen der Handschuh hängt (Ego-Arme nur für einen selbst,
+            // eigener Körper nur als Schatten)
+            Renderer skin = a.ego ? (Renderer)p.thisPlayerModelArms : p.thisPlayerModel;
+            if (skin != null)
+            {
+                go.layer = skin.gameObject.layer;
+                mr.shadowCastingMode = skin.shadowCastingMode;
+                mr.renderingLayerMask = skin.renderingLayerMask;
+            }
+            return go;
         }
 
         private static void Aim(Transform bone, Vector3 childPos, Vector3 target, float w)

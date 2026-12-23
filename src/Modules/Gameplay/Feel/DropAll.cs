@@ -61,13 +61,23 @@ namespace LethalFlow.Modules.Gameplay.Feel
         }
 
         /// <summary>Wie Drop, aber Plätze ab keepFrom bleiben. Ein Teil dort darf nicht in der Hand sein (vorher einstecken).</summary>
+        /// <summary>1.5.6: keepFrom + KeepGloves = zusätzlich bleiben die Boxhandschuhe (Fäuste hoch), auf allen PCs gleich.</summary>
+        internal const int KeepGloves = 1000;
         internal static void DropKeep(PlayerControllerB p, int keepFrom)
         {
             if (p == null || p.isPlayerDead) return;
+            bool gloves = keepFrom >= KeepGloves;
+            if (gloves) keepFrom -= KeepGloves;
             int n = p.ItemSlots.Length;
-            if (keepFrom >= n) { Drop(p); return; }
+            if (keepFrom >= n && !gloves) { Drop(p); return; }
             var kept = new GrabbableObject[n];
-            for (int i = Mathf.Max(0, keepFrom); i < n; i++) { kept[i] = p.ItemSlots[i]; p.ItemSlots[i] = null; }
+            for (int i = 0; i < n; i++)
+            {
+                var g = p.ItemSlots[i];
+                if (g == null) continue;
+                if (i < keepFrom && !(gloves && Scrap.ScrapEffects.IsGloves(g))) continue;
+                kept[i] = g; p.ItemSlots[i] = null;
+            }
             try { Drop(p); }
             finally
             {
