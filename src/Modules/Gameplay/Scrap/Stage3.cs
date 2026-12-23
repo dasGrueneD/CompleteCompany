@@ -498,17 +498,18 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 bool ghost = Ghost(p);
                 bool alarm = ghost && CaseAlarm(p);
                 bool brk = HeartState(p) == 2 && p.isPlayerControlled && !p.isPlayerDead;
-                SetHidden(p, (ghost && !(alarm && LitByMe(me, p))) || brk);
+                bool other = Shadow.ShadowWorld.Separated(me, p);   // 1.6.0: andere Welt = unsichtbar und stumm, auch über Funk
+                SetHidden(p, (ghost && !(alarm && LitByMe(me, p))) || brk || other);
                 Bracken(p, brk);
                 // Stimme: stumm, außer man hört ihn über das eigene Funkgerät
                 var src = p.currentVoiceChatAudioSource;
                 if (src != null)
                 {
-                    bool mute = ghost && !(p.speakingToWalkieTalkie && MyWalkieOn(me));
+                    bool mute = other || (ghost && !(p.speakingToWalkieTalkie && MyWalkieOn(me)));
                     if (mute) { src.mute = true; muted.Add(src); }
                     else if (muted.Remove(src)) src.mute = false;
                 }
-                if (ghost) Footsteps(p, id); else lastStep.Remove(id);
+                if (ghost && !other) Footsteps(p, id); else lastStep.Remove(id);
             }
         }
 

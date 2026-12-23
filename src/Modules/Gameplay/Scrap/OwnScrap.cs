@@ -64,6 +64,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             ScrapEffects.Install();
             Stage2.Install();
             Stage3.Install();
+            // 1.6.0: gelbe Pyramide -> Schattenwelt (Pyramide irgendwo im Inventar, auch Tab-Platz)
+            Shadow.ShadowWorld.Install();
+            Shadow.ShadowWorld.CarriesYellow = p =>
+            {
+                if (p == null || p.ItemSlots == null) return false;
+                foreach (var o in p.ItemSlots) { var d = Def(o); if (d != null && d.Effect == Effect.YellowPyramid) return true; }
+                var t = Def(p.ItemOnlySlot); return t != null && t.Effect == Effect.YellowPyramid;
+            };
             HoldEditor.Install();
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
         }

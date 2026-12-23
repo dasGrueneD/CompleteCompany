@@ -10,7 +10,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
     internal enum Effect { None, Rattle, Trophy, Vase, Glowsticks, Coffee, Compass, Plasters, Gloves, CarBattery, Voucher,
         MusicBox, Extinguisher, Briefcase, RedPyramid, Patrick, Mirror, Chronos,
-        Tape, BluePyramid, FlowerHeart }
+        Tape, BluePyramid, FlowerHeart, YellowPyramid }
 
     internal sealed class ScrapDef
     {
@@ -114,6 +114,10 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 JarvisDe = "Ich kann dich kaum noch sehen.", JarvisEn = "I can barely see you." },
             new ScrapDef { Id = "blumen_herz", De = "Blumen-Herz", En = "Flower heart", Min = 85, Max = 110, Lb = 100, TwoHanded = true, ModelScale = 1.4f, HoldTilt = 28.195f, HoldYaw = -135.422f, HoldRoll = 0f, HoldDown = -0.297f, HoldFwd = 0.147f, HoldSide = -0.051f, HoldScale = 0.755f, Tier = Tier.Selten, Effect = Effect.FlowerHeart,
                 JarvisDe = "Es schlägt. Lauf lieber nicht damit.", JarvisEn = "It's beating. Better not run with it." },
+
+            // ---------- Stufe 4 (Darius-Antworten 23.12., analyse/schrott-stufe4-antworten.md) ----------
+            new ScrapDef { Id = "pyramide_gelb", De = "Gelbe Pyramide", En = "Yellow pyramid", Min = 70, Max = 150, Lb = 6, ModelScale = 1.8f, HoldTilt = 0f, HoldYaw = 0f, HoldRoll = 0f, HoldDown = -0.04f, HoldFwd = 0.105f, HoldSide = 0.092f, HoldScale = 0.861f, Tier = Tier.Legendaer, Effect = Effect.YellowPyramid,
+                JarvisDe = "Irgendwas stimmt mit der Welt nicht. Alles ist seitenverkehrt.", JarvisEn = "Something is wrong with the world. Everything is mirrored." },
         };
     }
 }
