@@ -66,6 +66,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             Stage3.Install();
             // 1.6.0: gelbe Pyramide -> Schattenwelt (Pyramide irgendwo im Inventar, auch Tab-Platz)
             Shadow.ShadowWorld.Install();
+            Shadow.ShadowWorld.Entered += ScrapEffects.JarvisShadow;
             Shadow.ShadowWorld.CarriesYellow = p =>
             {
                 if (p == null || p.ItemSlots == null) return false;

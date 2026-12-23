@@ -172,6 +172,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             var d = ScrapDefs.All.FirstOrDefault(x => x.Id == s.Id);
             if (d == null || string.IsNullOrEmpty(d.JarvisDe)) return;
+            if (d.Effect == Effect.YellowPyramid) return;   // 1.6.1: erst beim Betreten der Schattenwelt (JarvisShadow)
             if (Time.time < jarvisAt || !saidThisRound.Add(d.Id)) return;
             jarvisAt = Time.time + 30f;
             try
@@ -181,6 +182,19 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (j != null && Jarvis.Jarvis.Ear != null) j.SayText(L.J(d.JarvisDe, d.JarvisEn));
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Eigener Schrott: Jarvis: " + e.Message); }
+        }
+
+        internal static void JarvisShadow()
+        {
+            var d = ScrapDefs.All.FirstOrDefault(x => x.Effect == Effect.YellowPyramid);
+            if (d == null || !saidThisRound.Add(d.Id)) return;
+            try
+            {
+                if (!Jarvis.Jarvis.Unlocked) return;
+                var j = Jarvis.JarvisBehaviour.Instance;
+                if (j != null && Jarvis.Jarvis.Ear != null) j.SayText(L.J(d.JarvisDe, d.JarvisEn));
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Schattenwelt: Jarvis: " + e.Message); }
         }
 
         // ---------- Linksklick ----------

@@ -28,7 +28,9 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             installed = true;
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(EntranceTeleport), nameof(EntranceTeleport.TeleportPlayer)), postfix: new HarmonyMethod(typeof(ShadowWorld), nameof(AfterEntrance)));
-            h.Patch(AccessTools.Method(typeof(StartOfRound), nameof(StartOfRound.ShipLeave)), postfix: new HarmonyMethod(typeof(ShadowWorld), nameof(ShipLeaves)));
+            h.Patch(AccessTools.Method(typeof(ElevatorAnimationEvents), nameof(ElevatorAnimationEvents.ElevatorFullyRunning)), prefix: new HarmonyMethod(typeof(ShadowWorld), nameof(ShipGone)));
+            ShadowScene.Install(h);
+            ShadowPortals.Install();
             h.Patch(AccessTools.Method(typeof(StartOfRound), "EndOfGame"), prefix: new HarmonyMethod(typeof(ShadowWorld), nameof(ClearAll)));
             h.Patch(AccessTools.Method(typeof(HUDManager), "Update"), postfix: new HarmonyMethod(typeof(ShadowWorld), nameof(Tick)));
             Messages.OnHost(MsgReq, (sender, r) => { r.ReadValueSafe(out int idx); r.ReadValueSafe(out byte w); HostSet(idx, w); });
@@ -56,6 +58,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
 
         private static void HostSet(int idx, byte w)
         {
+            if (w != 0) ShadowPortals.HostPlace();
             Apply(idx, w);
             Messages.SendToClients(MsgSet, 8, x => { x.WriteValueSafe(idx); x.WriteValueSafe(w); });
         }
@@ -75,8 +78,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             if (on == flipOn) return;
             flipOn = on;
             var s = IngamePlayerSettings.Instance;
-            if (s == null) return;
-            try
+            if (s != null) try
             {
                 if (on) { flipBefore = s.flipCamera; s.flipCamera = true; }
                 else s.flipCamera = flipBefore;
@@ -84,14 +86,25 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Schattenwelt Spiegel: " + e.Message); }
             LethalFlowPlugin.Log.LogInfo("Schattenwelt: eigene Sicht " + (on ? "gespiegelt." : "wieder normal."));
+            ShadowScene.Set(on);
+            if (on) Entered?.Invoke();
         }
 
         private static void Tick()
         {
             var me = Me;
             if (me == null) return;
+            // Tot oder auf anderem Weg im Gebäude (Rückwärts-Teleporter) oder vom Schiffs-Teleporter geholt = zurück in die normale Welt
+            bool beaming = me.shipTeleporterId == 1;
+            if (World(me) != 0 && (me.isPlayerDead || me.isInsideFactory || (wasBeaming && !beaming))) Request(me, 0);
+            wasBeaming = beaming;
             Local(InShadow(me));
+            if (flipOn) ShadowScene.Tick(me);
+            ShadowPortals.Tick(me, flipOn);
         }
+        private static bool wasBeaming;
+        /// <summary>Eigener Spieler hat die Schattenwelt gerade betreten.</summary>
+        internal static Action Entered;
 
         // ---------- Auslöser gelbe Pyramide ----------
         internal static Func<PlayerControllerB, bool> CarriesYellow = p => false;
@@ -103,18 +116,20 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             try
             {
                 if (__instance.isEntranceToBuilding) { if (InShadow(me)) Request(me, 0); return; }   // Gebäude betreten = zurück
-                if (__instance.entranceId == 0 && CarriesYellow(me)) Request(me, 1);                // Haupteingang raus
+                if (__instance.entranceId == 0 && !me.isInsideFactory && CarriesYellow(me)) Request(me, 1);                // Haupteingang raus
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Schattenwelt Eingang: " + e.Message); }
         }
 
         // ---------- Rundenende ----------
-        private static void ShipLeaves()
+        // Vanilla entscheidet genau hier, wer zurückbleibt (Schiff ist oben). In der Schattenwelt zählt man nie als im Schiff.
+        private static void ShipGone()
         {
             var me = Me;
-            if (me == null || !InShadow(me) || me.isInsideFactory) return;
-            LethalFlowPlugin.Log.LogInfo("Schattenwelt: Schiff fliegt ab, eigener Spieler bleibt zurück.");
-            try { me.KillPlayer(Vector3.zero, false, CauseOfDeath.Abandoned); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Schattenwelt Abflug: " + e.Message); }
+            if (me == null || !InShadow(me)) return;
+            LethalFlowPlugin.Log.LogInfo("Schattenwelt: Schiff ist weg, eigener Spieler bleibt zurück.");
+            me.isInElevator = false;
+            me.isInHangarShipRoom = false;
         }
 
         private static void ClearAll()
@@ -122,6 +137,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             if (worlds.Count > 0) LethalFlowPlugin.Log.LogInfo("Schattenwelt: alle zurück in Welt 0.");
             worlds.Clear();
             Local(false);
+            ShadowPortals.Clear();
         }
     }
 }
