@@ -1327,7 +1327,7 @@ namespace LethalFlow.Modules.Menu
                 case bool b: return b ? L.T("AN", "ON") : L.T("AUS", "OFF");
                 case float f: return f.ToString("0.###", CultureInfo.InvariantCulture);
                 case double d: return d.ToString("0.###", CultureInfo.InvariantCulture);
-                case string s: return s;
+                case string s: return L.T(s, Winter.WinterLook.PlaceEn(s));
                 case Gameplay.HealthShow h: return h == Gameplay.HealthShow.Immer ? L.T("Immer", "Always") : L.T("Nur bei Schaden", "Only on damage");
                 case Jarvis.JarvisOutput o: return o == Jarvis.JarvisOutput.NurStimme ? L.T("Nur Stimme", "Voice only") : o == Jarvis.JarvisOutput.NurChat ? L.T("Nur Chat", "Chat only") : L.T("Stimme + Chat", "Voice + chat");
             }

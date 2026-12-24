@@ -44,7 +44,7 @@ namespace LethalFlow.Modules.Menu
             "Außen-NavMesh asynchron", "Taschenlampen dimmen", "Fadenkreuz", "Poster", "HD-Grafik", "HUD", "Mehr Sounds", "Scan halten", "Scan-Liste",
             "Angebote beim Landen", "Schiffsmonitore", "Touchscreen", "Zwei Radarkarten", "Monstern zuschauen", "Letzter Schrei", "Leuchtspuren",
             "Trefferanzeige", "Namensschilder", "Ping", "Monster-Sounds", "Butler-Musik", "Planeten-Look", "Drohnen-Ansicht", "Bodycam", "Licht vom Himmel",
-            "Landeanflug", "Weltraum-Himmel", "Jarvis", "Chat im Rahmen", "Tab-Platz sichtbar", "Mod-Menü", "Sound-Pack", "Trump-Butler", "Meme-Sounds",
+            "Landeanflug", "Weltraum-Himmel", "Winterlook", "Jarvis", "Chat im Rahmen", "Tab-Platz sichtbar", "Mod-Menü", "Sound-Pack", "Trump-Butler", "Meme-Sounds",
             "FairAI Config-Cache", "HDLCPatch Einmal-Anwendung", "More Suits Textur-Cache", "CrossHair ohne Reflection", "Alones Emotes", "Emote-Fix",
         };
 

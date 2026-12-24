@@ -98,6 +98,9 @@ namespace LethalFlow.Modules.Ship
         {
             try
             {
+                // Beim Verlassen läuft LateUpdate am alten Schiff noch kurz weiter: dann nichts mehr bauen
+                var nm = NetworkManager.Singleton;
+                if (nm == null || !nm.IsListening || nm.ShutdownInProgress) return;
                 if (owner != __instance) { ResetState(); owner = __instance; }
                 // Nach dem Hebel bis zum Aufsetzen Tür zu halten (Landung öffnet sie dann wie Vanilla nach shipDoorsEnabled)
                 if (closeUntilLanded)
@@ -347,7 +350,7 @@ namespace LethalFlow.Modules.Ship
             if (!loggedMast)
             {
                 loggedMast = true;
-                LethalFlowPlugin.Log.LogInfo($"Im All nach draußen: Mast im Orbit: Original {(origOn ? "sichtbar" : "aus")}, Kopien {postClones.Count}, sichtbar={MastShown()}, Dachleiter an={(roofLadder != null && roofLadder.activeInHierarchy)}.");
+                LethalFlowPlugin.Log.LogInfo($"Im All nach draußen: Mast im Orbit: Original {(origOn ? "sichtbar" : "aus")}, Kopien {postClones.Count}, sichtbar={(origOn || MastShown())}, Dachleiter an={(roofLadder != null && roofLadder.activeInHierarchy)}.");
             }
         }
 

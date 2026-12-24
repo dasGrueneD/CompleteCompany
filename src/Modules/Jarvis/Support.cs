@@ -322,7 +322,8 @@ namespace LethalFlow.Modules.Jarvis
             if (lootAt > 0f && now >= lootAt)
             {
                 lootAt = -1f;
-                ShipPa.Announce(ShipPa.LootLine());
+                var xmas = Commands.ShipScrap() > 0 ? Winter.WinterLook.TakeoffLine() : null;
+                ShipPa.Announce(ShipPa.LootLine() + (xmas != null ? " " + xmas : ""));
             }
             if (landAt > 0f && (Gameplay.Ideas.HuntBridge.Fresh || now >= landAt))
             {
@@ -341,6 +342,8 @@ namespace LethalFlow.Modules.Jarvis
                 }
                 if (saleAt > 0f && World.HasSales()) parts.Add((parts.Count > 0 ? L.J("Übrigens, heute gibt's Angebote. ", "By the way, there are deals today. ") : L.J("Heute gibt's Angebote. ", "There are deals today. ")) + World.Sales());
                 saleAt = -1f;
+                var xmas = Winter.WinterLook.LandLine();
+                if (xmas != null) parts.Add(xmas);
                 if (parts.Count > 0) ShipPa.Announce(string.Join(" ", parts));
             }
             if (orbit) return;
@@ -356,7 +359,7 @@ namespace LethalFlow.Modules.Jarvis
                 nextQuotaCheck = now + 5f;
                 var t = TimeOfDay.Instance;
                 if (t != null && t.quotaFulfilled < t.profitQuota && t.quotaFulfilled + Commands.ShipScrap() >= t.profitQuota)
-                { quota = true; ShipPa.WarnAll(ShipPa.NeedsLink, L.J("Mit der Beute im Schiff ist die Quote voll!", "With the loot in the ship the quota is met!")); }
+                { quota = true; ShipPa.WarnAll(ShipPa.NeedsLink, L.J("Mit der Beute im Schiff ist die Quote voll!", "With the loot in the ship the quota is met!") + (Winter.WinterLook.QuotaLine() is string q ? " " + q : "")); }
             }
         }
     }

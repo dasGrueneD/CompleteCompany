@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.7.4";
+        public const string PluginVersion = "1.9.1";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -183,6 +183,8 @@ namespace LethalFlow
             Run("Signaturfarbe", Modules.Gameplay.Feel.Signature.Install);
             Merged("Ping", "Mittlere Maustaste markiert die Stelle, auf die du schaust, für alle Mitspieler (Monster = rote Warnung). Alle brauchen LethalFlow.",
                 Modules.Gameplay.Feel.Ping.Install);   // 0.80   // 0.71 Skill KOS-9
+            if (Enabled("Winterlook", "Winterlicher Look: Schneefall, weißer Boden, Lichterkette, Weihnachtsbaum, Fußstapfen, Glöckchen und Jarvis-Sprüche."))
+                Run("Winterlook", Modules.Winter.WinterLook.Install);
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
