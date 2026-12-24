@@ -352,28 +352,31 @@ namespace LethalFlow.Modules.Gameplay
                 var hit = enemyHits[i];
                 if (!hit.transform.TryGetComponent<EnemyAICollisionDetect>(out var det)) continue;
                 var enemy = det.mainScript;
-                if (enemy == null || enemy == holder || hitOnce.Contains(enemy)) continue;
+                if (enemy == null || enemy == holder || hitOnce.Contains(enemy) || clingHits.Contains(enemy)) continue;
                 bool inside = hit.distance == 0f;
-                if (inside ? Clinging(enemy, shooter) || !AimedAt(cam, enemy, hit.collider) : Blocked(cam.position, hit.point, enemy)) continue;
+                if (inside ? !AimedAt(cam, enemy, hit.collider) : Blocked(cam.position, hit.point, enemy)) continue;
                 float d = inside ? 0f : Vector3.Distance(cam.position, hit.point);
                 if (((IHittable)det).Hit(force(d), cam.forward, shooter, true)) hitOnce.Add(enemy);
             }
         }
 
-        // Sitzt am Schützen: den Schaden macht schon HitClinging.
+        // Saßen bei diesem Schuss am Schützen und haben ihren Schaden schon von HitClinging. Sie lassen beim Treffer sofort los,
+        // clingingToPlayer ist danach leer. Darum merken, sonst trifft HitEnemies sie noch einmal.
+        private static readonly HashSet<EnemyAI> clingHits = new HashSet<EnemyAI>();
         private static bool Clinging(EnemyAI e, GameNetcodeStuff.PlayerControllerB p) =>
             (e is CentipedeAI c && c.clingingToPlayer == p) || (e is FlowerSnakeEnemy f && f.clingingToPlayer == p);
 
         private static bool AimedAt(Transform cam, EnemyAI e, Collider col) =>
             AimedAt(cam, e, col.bounds.center) || AimedAt(cam, e, e.transform.position + Vector3.up * 0.5f) || (e.eye != null && AimedAt(cam, e, e.eye.position));
 
-        // Höchstens 35 Grad neben dem Punkt oder 1 m an ihm vorbei, und keine Wand dazwischen.
+        // Höchstens 35 Grad neben dem Punkt, oder bis 60 Grad und 1 m an ihm vorbei, und keine Wand dazwischen.
         private static bool AimedAt(Transform cam, EnemyAI e, Vector3 point)
         {
             var to = point - cam.position;
             float ahead = Vector3.Dot(to, cam.forward);
             if (ahead <= 0f) return false;
-            if (Vector3.Angle(cam.forward, to) > 35f && (to - cam.forward * ahead).sqrMagnitude > 1f) return false;
+            float angle = Vector3.Angle(cam.forward, to);
+            if (angle > 60f || angle > 35f && (to - cam.forward * ahead).sqrMagnitude > 1f) return false;
             return !Blocked(cam.position, point, e);
         }
 
@@ -385,6 +388,7 @@ namespace LethalFlow.Modules.Gameplay
         /// <summary>Hundertfüßer/Tulpenschlange am Schützen treffen: Liste der gespawnten Monster statt FindObjectsByType (Szenen-Scan pro Schuss).</summary>
         internal static void HitClinging(GameNetcodeStuff.PlayerControllerB p, int force)
         {
+            clingHits.Clear();
             var rm = RoundManager.Instance;
             if (rm == null || rm.SpawnedEnemies == null) return;
             var l = rm.SpawnedEnemies;
@@ -392,8 +396,9 @@ namespace LethalFlow.Modules.Gameplay
             {
                 var e = l[i];
                 if (e == null || e.isEnemyDead) continue;
-                if (e is CentipedeAI c) { if (c.clingingToPlayer == p) c.HitEnemy(force, p, true); }
-                else if (e is FlowerSnakeEnemy f && f.clingingToPlayer == p) f.HitEnemy(force, p, true);
+                if (!Clinging(e, p)) continue;
+                clingHits.Add(e);
+                e.HitEnemy(force, p, true);
             }
         }
 

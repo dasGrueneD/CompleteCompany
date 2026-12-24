@@ -1,4 +1,4 @@
-// Hortkäfer-Fehlerflut (1.7.3): "Hoarder bug: my held item is null when attempting to drop it!!" bis über 1000x in einer Runde.
+// Hortkäfer-Fehlerflut (1.7.4): "Hoarder bug: my held item is null when attempting to drop it!!" bis über 1000x in einer Runde.
 //
 // Ursache: Beim Jagd-Auftrag ("Bug Mafia", "Blunderbug", "Stabbin' Bros") darf der Käfer seine Waffe nicht fallen lassen.
 // Gesperrt war beim Host aber nur DropItem. Der Käfer behielt das Teil, DoAIInterval wollte es bei jedem KI-Schritt wieder

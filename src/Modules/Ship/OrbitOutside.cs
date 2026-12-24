@@ -17,7 +17,7 @@
 //    Ob es an ist, bestimmt der Host (HostSync "orbit.out").
 //  - Hebel: sobald inShipPhase false ist (alle PCs), ist alles aus, die Tür geht lokal zu und der Vanilla-Teleport holt
 //    jeden rein, der noch draußen ist.
-//  - 1.7.3: Dachleiter und Lampenmast sind im Orbit IMMER da, für alle und ohne Skill (Skill "Dachleiter" gibt es nicht mehr).
+//  - 1.7.4: Dachleiter und Lampenmast sind im Orbit IMMER da, für alle und ohne Skill (Skill "Dachleiter" gibt es nicht mehr).
 //    Dieser Teil ("decor") läuft auch, wenn man noch nicht nach draußen darf (orbit.out aus).
 //  - Draußen kann man nichts ablegen oder werfen – sonst bliebe Beute bei der Landung im All zurück.
 
@@ -74,7 +74,7 @@ namespace LethalFlow.Modules.Ship
         }
 
         // ---------- Zustand ----------
-        // 1.7.3: Alles vergessen, was am alten Schiff hing. Nur beim Trennen reicht nicht: bis die Szene weg ist, läuft LateUpdate
+        // 1.7.4: Alles vergessen, was am alten Schiff hing. Nur beim Trennen reicht nicht: bis die Szene weg ist, läuft LateUpdate
         // am alten Schiff noch weiter und baut es wieder auf – in der zweiten Lobby fehlte dann der Mast. Darum auch bei neuem StartOfRound.
         private static void ResetState()
         {
