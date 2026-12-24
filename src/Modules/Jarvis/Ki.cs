@@ -44,9 +44,12 @@ namespace LethalFlow.Modules.Jarvis
         {
             "claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6", "claude-fable-5-2",
             "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra",
-            "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-argon", "gemini-4-neon",
+            "gemini-3.5-flash-lite", "gemini-4-hydrogen", "gemini-4-argon", "gemini-4-neon",
             "Andere",
         };
+
+        /// <summary>Schnelles Gemini-Modell, auf das ausgewichen wird, wenn ein anderes nicht antwortet.</summary>
+        internal const string GeminiFallback = "gemini-3.5-flash-lite";
 
         /// <summary>Ersetzt beim Laden abgelöste Modelle durch den Nachfolger (sonst setzt BepInEx still auf das erste der Liste).</summary>
         private sealed class ModelList : AcceptableValueList<string>
@@ -55,6 +58,7 @@ namespace LethalFlow.Modules.Jarvis
             {
                 { "claude-sonnet-5-5", "claude-sonnet-5-6" }, { "claude-opus-5-5", "claude-opus-5-6" },
                 { "gpt-6.1-sol", "gpt-6.2-sol" }, { "gpt-6-astra", "gpt-6.3-astra" }, { "gemini-3.1-pro-preview", "gemini-4-neon" },
+                { "gemini-3.8-flash", GeminiFallback }, // lief im Gerätetest (12/2026) jedes Mal in die Zeitüberschreitung
             };
             public ModelList() : base(Models) { }
             public override object Clamp(object value) => value is string s && Successor.TryGetValue(s, out var n) ? n : base.Clamp(value);
@@ -496,13 +500,6 @@ namespace LethalFlow.Modules.Jarvis
                     // Nur Gemini 3/4 kennt thinkingLevel; Flash-Lite steht von sich aus auf „minimal“.
                     if ((model.StartsWith("gemini-3") || model.StartsWith("gemini-4")) && !model.Contains("flash-lite"))
                         body["generationConfig"]["thinkingConfig"] = new JObject { ["thinkingLevel"] = "low" };
-                    // 3.8 Flash braucht mit Antwort-Schema laut Google-Forum 30–80 s statt etwa 8 s (Stand 12/2026).
-                    // Darum nur JSON-Modus, das Schema steht im Anweisungstext.
-                    if (model.StartsWith("gemini-3.8-flash"))
-                    {
-                        ((JObject)body["generationConfig"]["responseFormat"]["text"]).Remove("schema");
-                        body["systemInstruction"]["parts"][0]["text"] = KiBrain.System + "\nAntworte nur mit einem JSON-Objekt nach diesem Schema: " + gs.ToString(Formatting.None);
-                    }
                     break;
                 default:
                     // Anthropic Messages API, Structured Outputs über output_config.format
@@ -531,7 +528,9 @@ namespace LethalFlow.Modules.Jarvis
             {
                 req.uploadHandler = new UploadHandlerRaw(bytes);
                 req.downloadHandler = stream ? (DownloadHandler)sse : new DownloadHandlerBuffer();
-                req.timeout = 20;
+                // Gemini mit Ausweichmodell bekommt weniger Zeit, damit beides in die 25 s passt, die Jarvis wartet
+                bool canFallBack = prov == KiProvider.Gemini && model != Ki.GeminiFallback;
+                req.timeout = canFallBack ? 12 : 20;
                 req.SetRequestHeader("content-type", "application/json");
                 var key = KiKey.Get(prov);
                 if (prov == KiProvider.ChatGPT) req.SetRequestHeader("Authorization", "Bearer " + key);
@@ -549,7 +548,14 @@ namespace LethalFlow.Modules.Jarvis
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     LethalFlowPlugin.Log.LogWarning($"[Jarvis] KI-Anfrage an {prov} ({model}) fehlgeschlagen: HTTP {req.responseCode} {ApiError(text) ?? req.error}");
-                    done(Error("antwort", prov == KiProvider.Gemini && req.responseCode == 0 && req.error != null && req.error.Contains("timeout") ? L.J("Google antwortet nicht. Stell im Menü ein anderes KI-Modell ein, zum Beispiel Gemini 3.5 Flash-Lite.", "Google isn't answering. Pick another AI model in the menu, for example Gemini 3.5 Flash-Lite.") : prov == KiProvider.Gemini && req.responseCode == 429 ? L.J("Google lässt dieses Modell gerade nicht zu. Das Kontingent ist aufgebraucht, oder das Modell gibt es nur mit Abrechnung.", "Google won't allow this model right now. The quota is used up, or the model needs billing.") : prov == KiProvider.Gemini && GeminiKeyRejected(req.responseCode, text) ? L.J("Der Gemini-Schlüssel wird abgelehnt. Erstelle in AI Studio einen neuen und prüfe das Projekt.", "The Gemini key is rejected. Create a new one in AI Studio and check the project.") : req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
+                    bool timedOut = req.responseCode == 0 && req.error != null && req.error.Contains("timeout");
+                    if (canFallBack && (timedOut || req.responseCode == 503))
+                    {
+                        LethalFlowPlugin.Log.LogInfo($"[Jarvis] Weiche auf {Ki.GeminiFallback} aus.");
+                        yield return Call(prov, Ki.GeminiFallback, context, done, partial);
+                        yield break;
+                    }
+                    done(Error("antwort", prov == KiProvider.Gemini && timedOut ? L.J("Google antwortet gerade nicht, versuch es später nochmal.", "Google isn't answering right now, try again later.") : prov == KiProvider.Gemini && req.responseCode == 429 ? L.J("Google lässt dieses Modell gerade nicht zu. Das Kontingent ist aufgebraucht, oder das Modell gibt es nur mit Abrechnung.", "Google won't allow this model right now. The quota is used up, or the model needs billing.") : prov == KiProvider.Gemini && GeminiKeyRejected(req.responseCode, text) ? L.J("Der Gemini-Schlüssel wird abgelehnt. Erstelle in AI Studio einen neuen und prüfe das Projekt.", "The Gemini key is rejected. Create a new one in AI Studio and check the project.") : req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
                     yield break;
                 }
                 string result;
