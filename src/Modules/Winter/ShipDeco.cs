@@ -19,7 +19,7 @@ namespace LethalFlow.Modules.Winter
         private const int RoomMask = 1 << 8;
 
         private static Transform ship, root;
-        private static GameObject chain, tree, snow;
+        private static GameObject chain, tree, snow, treeLight;
         private static int treePlace;
 
         internal static void Refresh(StartOfRound sor, bool run)
@@ -49,6 +49,9 @@ namespace LethalFlow.Modules.Winter
 
             int place = WinterLook.TreePlace;
             if (place != treePlace && still) PlaceTree(sor, place);
+            // Ein Punktlicht kostet rund 0,4 ms je Bild. Am Tag sieht man es nicht, also nur im All und ab der Dämmerung
+            bool dark = sor.inShipPhase || (TimeOfDay.Instance != null && TimeOfDay.Instance.normalizedTimeOfDay > 0.55f);
+            if (treeLight != null && treeLight.activeSelf != dark) treeLight.SetActive(dark);
         }
 
         private static GameObject Child(string name, Transform parent)
@@ -58,7 +61,7 @@ namespace LethalFlow.Modules.Winter
             return go;
         }
 
-        private static void AddLight(Transform parent, Vector3 pos, Color c, float lumen, float range)
+        private static GameObject AddLight(Transform parent, Vector3 pos, Color c, float lumen, float range)
         {
             var go = Child("Licht", parent);
             go.transform.localPosition = pos;
@@ -70,6 +73,7 @@ namespace LethalFlow.Modules.Winter
             hd.EnableShadows(false);
             hd.affectsVolumetric = false;   // Nebel-Licht ist teuer und hier kaum zu sehen
             hd.fadeDistance = 25f;
+            return go;
         }
 
         // ---------- Lichterkette ----------
@@ -83,10 +87,8 @@ namespace LethalFlow.Modules.Winter
 
         private static GameObject BuildChain(string style)
         {
-            var go = LightChain.Build(root, "LFLichterkette", ChainStyle.Load(style), Rails.Select(r => r.Select(p => new Vector3(p.x, RailTop, p.y)).ToArray()));
-            AddLight(go.transform, new Vector3(-8.5f, 1.6f, -14f), new Color(1f, 0.6f, 0.45f), 90f, 4f);
-            AddLight(go.transform, new Vector3(10f, 1.6f, -8.6f), new Color(0.6f, 0.75f, 1f), 90f, 4f);
-            return go;
+            // Ohne echte Lichter: Die Lampen leuchten selbst, Punktlichter kosten hier zu viel Bildzeit
+            return LightChain.Build(root, "LFLichterkette", ChainStyle.Load(style), Rails.Select(r => r.Select(p => new Vector3(p.x, RailTop, p.y)).ToArray()));
         }
 
         // ---------- Weihnachtsbaum ----------
@@ -147,7 +149,8 @@ namespace LethalFlow.Modules.Winter
             block.layer = RailLayer;
             var col = block.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.95f, 0f); col.radius = 0.45f; col.height = 1.9f;
-            AddLight(go.transform, new Vector3(0f, 1.5f, 0f), new Color(1f, 0.85f, 0.65f), 70f, 4f);
+            // Über der Spitze: Die Zweige zeigen nach oben und außen, ein Licht im Baum ließe alles darüber schwarz
+            treeLight = AddLight(go.transform, new Vector3(0f, 3.2f, 0f), new Color(1f, 0.93f, 0.82f), 220f, 5f);
             return go;
         }
 

@@ -147,6 +147,7 @@ namespace LethalFlow.Modules.Winter
             var m = WinterAssets.Cutout(StartOfRound.Instance, tex);
             if (m == null) throw new Exception("Vorlage für ausgeschnittene Texturen fehlt.");
             m.SetFloat("_AlphaCutoff", 0.45f);
+            if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", new Color(0.02f, 0.05f, 0.025f));   // im All noch als grün zu erkennen
             return m;
         }
 
