@@ -25,7 +25,7 @@ namespace LethalFlow.Modules.Jarvis
             ("show me the way back", "zeig mir den rückweg"), ("get us out of here", "wir müssen hier raus"), ("we have to get out", "wir müssen hier raus"),
             ("we need to get out", "wir müssen hier raus"), ("we are lost", "wir sind verloren"), ("we're lost", "wir sind verloren"), ("i am lost", "verloren"), ("i'm lost", "verloren"),
             ("tell me a joke", "erzähl einen witz"), ("tell a joke", "erzähl einen witz"), ("tell me a story", "erzähl eine geschichte"), ("tell a story", "erzähl eine geschichte"),
-            ("what can you do", "was kannst du"), ("how are you", "wie geht es dir"), ("how is it going", "wie geht es dir"), ("merry christmas", "frohe weihnachten"),
+            ("what can you do", "was kannst du"), ("how are you", "wie geht es dir"), ("how is it going", "wie geht es dir"), ("how's it going", "wie geht es dir"), ("how am i doing", "wie geht es mir"), ("how am i", "wie geht es mir"), ("merry christmas", "frohe weihnachten"),
             ("are you there", "bist du da"), ("are we alone", "sind wir allein"), ("i am scared", "ich habe angst"), ("i'm scared", "ich habe angst"),
             ("i am afraid", "ich habe angst"), ("i'm afraid", "ich habe angst"), ("is the power on", "ist der strom an"),
             ("where is the exit", "wo ist der ausgang"), ("where's the exit", "wo ist der ausgang"), ("where is the ship", "wo ist das schiff"), ("where's the ship", "wo ist das schiff"),

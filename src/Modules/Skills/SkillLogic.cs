@@ -39,6 +39,7 @@ namespace LethalFlow.Modules.Skills
         /// <summary>Hinweis für die Detailspalte, oder null wenn der Skill fertig wirkt.</summary>
         internal static string Status(string id)
         {
+            if (id == ThickSkin.Id && !Skills.Active) return L.T("Im Klassik-Modus bleibt es bei 100 Leben.", "In classic mode the maximum stays at 100.");
             if (waiting.TryGetValue(id, out var w)) return w;
             if (notes.TryGetValue(id, out var n)) return n;
             if (done.Contains(id) || always.Contains(id)) return null;

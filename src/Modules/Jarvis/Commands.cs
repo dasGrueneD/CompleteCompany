@@ -164,7 +164,7 @@ namespace LethalFlow.Modules.Jarvis
             // "Wie viele Spieler leben noch?" / "Lebt Sam noch?" → Schiffsverbindung (Mystery-Regel: keine direkten Todesmeldungen)
             if (Has(w, "leben", "lebt", "lebendig") && (Has(w, "spieler", "mitspieler", "leute", "alle", "wer", "andere", "anderen", "team", "crew") || Names.Find(w, me) != null))
                 return Lock("JAR-10") ?? Connection(Names.Find(w, me) != null ? w : new List<string> { "mannschaft" }, me);
-            if (Has(w, "leben", "gesundheit")) return Lock("JAR-2") ?? Health(me);
+            if (Has(w, "leben", "gesundheit") || Fun.WantsOwnHealth(w)) return Lock("JAR-2") ?? Health(me);
             if (w.Contains("gewicht") && Lock("JAR-2") != null) return Lock("JAR-2");
             if (w.Contains("inventar") && Lock("JAR-2") != null) return Lock("JAR-2");
             if (w.Contains("gewicht")) return L.J($"Du trägst {Weight(me)} Pfund{(Weight(me) > 60 ? ", das bremst dich" : "")}.", $"You are carrying {Weight(me)} pounds{(Weight(me) > 60 ? ", that slows you down" : "")}.");
