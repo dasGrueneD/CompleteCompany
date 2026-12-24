@@ -1294,7 +1294,7 @@ namespace LethalFlow.Modules.Menu
                 case bool b: return b ? L.T("AN", "ON") : L.T("AUS", "OFF");
                 case float f: return f.ToString("0.###", CultureInfo.InvariantCulture);
                 case double d: return d.ToString("0.###", CultureInfo.InvariantCulture);
-                case string s: return s;
+                case string s: return L.T(s, Winter.WinterLook.PlaceEn(s));
             }
             try { if (TomlTypeConverter.CanConvert(v.GetType())) return TomlTypeConverter.ConvertToString(v, v.GetType()); } catch { }
             return v.ToString();

@@ -17,6 +17,9 @@ namespace LethalFlow.Modules.Winter
         internal const string Section = "Winterlook";
         private const string TreeKey = "winter.baum";
         internal static readonly string[] TreePlaces = { "Aus", "Rechts vor der Tür", "Links vor der Tür", "Heck", "Dach" };
+        private static readonly string[] TreePlacesEn = { "Off", "Right of the door", "Left of the door", "Stern", "Roof" };
+        /// <summary>Englische Anzeige der Baumplätze, alles andere bleibt unverändert.</summary>
+        internal static string PlaceEn(string s) { int i = Array.IndexOf(TreePlaces, s); return i < 0 ? s : TreePlacesEn[i]; }
         internal static ConfigEntry<bool> on, ground, shipSnow, lights, steps, breath, lines;
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
