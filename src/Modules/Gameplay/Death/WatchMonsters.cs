@@ -189,6 +189,8 @@ namespace LethalFlow.Modules.Gameplay.Death
             return n;
         }
 
+        private static string vanillaText, pad = "";
+
         private static void Hud(HUDManager __instance)
         {
             var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
@@ -202,9 +204,17 @@ namespace LethalFlow.Modules.Gameplay.Death
             }
             if (!showKeys.Value) return;
             string k(InputAction a) => a.bindings.Count > 0 ? KeyName(a.bindings[0].effectivePath) : "?";
-            __instance.holdButtonToEndGameEarlyText.text += Watching
-                ? L.T($"\n\n\n\n\nMitspieler zuschauen: [{k(swap)}]\nNächstes Monster: [Linksklick]\nLampe: [{k(light)}]\nZoom: [Mausrad]", $"\n\n\n\n\nWatch teammates: [{k(swap)}]\nNext monster: [Left click]\nLight: [{k(light)}]\nZoom: [Mouse wheel]")
-                : L.T($"\n\n\n\n\nMonstern zuschauen: [{k(swap)}]\nLampe: [{k(light)}]", $"\n\n\n\n\nWatch monsters: [{k(swap)}]\nLight: [{k(light)}]");
+            // Unsere Zeilen beginnen immer in Zeile 7. Vanilla schrumpft seinen Text nach der eigenen Stimme von zwei Zeilen
+            // auf eine, sonst rutschen unsere Zeilen auf „(1/2 Votes)“.
+            var text = __instance.holdButtonToEndGameEarlyText;
+            if (text.text != vanillaText)
+            {
+                vanillaText = text.text;
+                pad = new string('\n', Mathf.Max(2, 7 - text.GetTextInfo(vanillaText).lineCount));
+            }
+            text.text += pad + (Watching
+                ? L.T($"Mitspieler zuschauen: [{k(swap)}]\nNächstes Monster: [Linksklick]\nLampe: [{k(light)}]\nZoom: [Mausrad]", $"Watch teammates: [{k(swap)}]\nNext monster: [Left click]\nLight: [{k(light)}]\nZoom: [Mouse wheel]")
+                : L.T($"Monstern zuschauen: [{k(swap)}]\nLampe: [{k(light)}]", $"Watch monsters: [{k(swap)}]\nLight: [{k(light)}]"));
         }
     }
 }

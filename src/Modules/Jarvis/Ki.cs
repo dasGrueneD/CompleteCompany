@@ -492,6 +492,10 @@ namespace LethalFlow.Modules.Jarvis
                         ["contents"] = new JArray(new JObject { ["role"] = "user", ["parts"] = new JArray(new JObject { ["text"] = context }) }),
                         ["generationConfig"] = new JObject { ["responseFormat"] = new JObject { ["text"] = new JObject { ["mimeType"] = "APPLICATION_JSON", ["schema"] = gs } } },
                     };
+                    // Ohne Angabe denken die großen Gemini-Modelle mit „medium“/„high“ und brauchen länger als das Zeitlimit von 20 s.
+                    // Nur Gemini 3/4 kennt thinkingLevel; Flash-Lite steht von sich aus auf „minimal“.
+                    if ((model.StartsWith("gemini-3") || model.StartsWith("gemini-4")) && !model.Contains("flash-lite"))
+                        body["generationConfig"]["thinkingConfig"] = new JObject { ["thinkingLevel"] = "low" };
                     break;
                 default:
                     // Anthropic Messages API, Structured Outputs über output_config.format
