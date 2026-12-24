@@ -175,7 +175,8 @@ internal class HoarderBugAIPatch
 			if (itemGrabbableObject.GetComponent<ShotgunItem>() != null && __instance.angryTimer > 0f)
 			{
 				_blunderbugAngryTimer += Time.deltaTime;
-				if (_blunderbugAngryTimer >= 1f && _blunderbugShootTimer >= 3f)
+				// wütend, aber gerade niemand im Blick (watchingPlayer null): warten statt schießen, sonst Fehler in jedem Bild
+				if (_blunderbugAngryTimer >= 1f && _blunderbugShootTimer >= 3f && __instance.watchingPlayer != null)
 				{
 					ShootGun((ShotgunItem)itemGrabbableObject, __instance);
 					_blunderbugShootTimer = 0f;
