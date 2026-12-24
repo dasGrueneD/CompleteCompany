@@ -54,5 +54,6 @@ Lethal Company is made by Zeekerss. LethalFlow ships no game files. Game sounds 
 
 ## Winter look
 The snow texture and the tree model were made for LethalFlow.
-The sleigh bells (`assets/winter/gloeckchen.wav`) are "Soft Jingle Bells 03" by DRAGON-STUDIO from Pixabay (https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-03-439597/), shortened and converted, used under the Pixabay Content License (https://pixabay.com/service/license-summary/). This file is not covered by the GPL and may not be distributed on its own.
+The sleigh bells (`assets/winter/gloeckchen.wav`) are "Soft Jingle Bells 03" by DRAGON-STUDIO from Pixabay (https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-03-439597/), shortened and converted, used under the Pixabay Content License (https://pixabay.com/service/license-summary/). The song of the delivery rocket (`assets/winter/rakete.wav`, `rakete_fern.wav`) is "We Wish You A Merry Christmas" by MFCC from Pixabay (https://pixabay.com/sound-effects/musical-we-wish-you-a-merry-christmas-632958/), shortened, converted and in one copy muffled, used under the same license.
+These sound files are not covered by the GPL and may not be distributed on their own.
 The branch texture `assets/winter/baum/farn_schnee.png` is based on a plant image from Lethal Company (Zeekerss) with snow added.

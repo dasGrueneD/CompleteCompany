@@ -20,12 +20,12 @@ namespace LethalFlow.Modules.Winter
         private static readonly string[] TreePlacesEn = { "Off", "Right of the door", "Left of the door", "Stern", "Roof" };
         /// <summary>Englische Anzeige der Baumplätze, alles andere bleibt unverändert.</summary>
         internal static string PlaceEn(string s) { int i = Array.IndexOf(TreePlaces, s); return i < 0 ? s : TreePlacesEn[i]; }
-        internal static ConfigEntry<bool> on, ground, cover, shipSnow, lights, steps, breath, lines;
+        internal static ConfigEntry<bool> on, ground, cover, shipSnow, lights, steps, breath, lines, song;
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
 
         // Ordner in assets/winter/ketten: gluehbirnen, eiszapfen oder tannengirlande
-        internal const string ChainId = "gluehbirnen";
+        internal const string ChainId = "tannengirlande";
 
         internal static bool Active { get; private set; }
 
@@ -37,11 +37,12 @@ namespace LethalFlow.Modules.Winter
             ground = c.Bind(Section, "Schnee am Boden", true, "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.");
             cover = c.Bind(Section, "Schnee auf Häusern und Felsen", true, "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.");
             shipSnow = c.Bind(Section, "Schnee auf dem Schiff", true, "Auf Dach und Laufsteg des Schiffs liegt Schnee.");
-            lights = c.Bind(Section, "Lichterkette", true, "Bunte Lichterkette am Geländer des Schiffs, einige Farben blinken.");
+            lights = c.Bind(Section, "Lichterkette", true, "Tannengirlande mit bunten Lichtern am Geländer des Schiffs, einige Farben blinken.");
             tree = c.Bind(Section, "Weihnachtsbaum", TreePlaces[1], new ConfigDescription("Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", new AcceptableValueList<string>(TreePlaces)));
             steps = c.Bind(Section, "Weiße Fußstapfen", true, "Wer ein Gebäude betritt, hinterlässt bei den ersten 10 Schritten Schnee, der wieder schmilzt.");
             breath = c.Bind(Section, "Atemwolken", true, "Draußen sieht man den Atem der Spieler, beim Sprinten öfter.");
             bell = c.Bind(Section, "Glöckchen (%)", 60, new ConfigDescription("Lautstärke der Glöckchen, wenn das Schiff abhebt. 0 = aus.", new AcceptableValueRange<int>(0, 100)));
+            song = c.Bind(Section, "Weihnachtslied der Lieferrakete", true, "Die Lieferrakete spielt „We Wish You a Merry Christmas“ statt ihrer normalen Musik.");
             lines = c.Bind(Section, "Jarvis-Weihnachtssprüche", true, "Jarvis sagt ab und zu etwas Weihnachtliches. Für die gemeinsamen Ansagen zählt die Einstellung des Hosts.");
             Menu.Live.Mark(Menu.LiveKind.Now, Section);
             HostSync.Register(TreeKey, () => Mathf.Max(0, Array.IndexOf(TreePlaces, tree.Value)), 0f);
@@ -49,6 +50,8 @@ namespace LethalFlow.Modules.Winter
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(StartOfRound), nameof(StartOfRound.ShipLeave)), postfix: new HarmonyMethod(typeof(WinterLook), nameof(OnShipLeave)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.PlayFootstepSound)), prefix: new HarmonyMethod(typeof(SnowSteps), nameof(SnowSteps.OnFootstep)));
+
+            h.Patch(AccessTools.Method(typeof(ItemDropship), nameof(ItemDropship.Start)), postfix: new HarmonyMethod(typeof(RocketSong), nameof(RocketSong.OnStart)));
 
             var go = new GameObject("LFWinterlook") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
@@ -126,11 +129,12 @@ namespace LethalFlow.Modules.Winter
                 ShipDeco.Refresh(sor, run);
                 SnowGround.Refresh(sor, run);
                 SnowCover.Refresh(sor, run);
+                RocketSong.Refresh(run);
             }
             catch (Exception e)
             {
                 LethalFlowPlugin.Log.LogError("Winterlook bleibt bis zum Neustart aus: " + e);
-                try { SnowAir.Off(); SnowSteps.Tick(false); ShipDeco.Refresh(sor, false); SnowGround.Refresh(sor, false); SnowCover.Refresh(sor, false); } catch { }
+                try { SnowAir.Off(); SnowSteps.Tick(false); ShipDeco.Refresh(sor, false); SnowGround.Refresh(sor, false); SnowCover.Refresh(sor, false); RocketSong.Refresh(false); } catch { }
                 enabled = false;
             }
         }
