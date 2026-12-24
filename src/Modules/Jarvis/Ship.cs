@@ -302,6 +302,7 @@ namespace LethalFlow.Modules.Jarvis
             if (12 - t.numberOfItemsInDropship < n) return L.J("Das Lieferschiff ist inzwischen zu voll.", "The dropship is too full by now.");
 
             t.groupCredits = Mathf.Clamp(t.groupCredits - cost, 0, 10000000);
+            Stats.StatTracker.Spent(cost);
             for (int i = 0; i < n; i++) t.orderedItemsFromTerminal.Add(idx);
             t.numberOfItemsInDropship += n;
             if (!t.IsServer)

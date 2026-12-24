@@ -267,6 +267,7 @@ namespace LethalFlow
 
             // 1.3.0: Eigener Schrott (immer angemeldet, damit die Netzwerk-Prefabs bei allen gleich sind; Spawn entscheidet der Host)
             Run("Eigener Schrott", Modules.Gameplay.Scrap.OwnScrap.Install);
+            Run("Statistik", Modules.Stats.StatTracker.Install);   // 1.11: Seite „Statistik“ in Modify Flow
 
             if (Enabled("Mod-Menü", "Eigenes Einstellungsmenü „Modify Flow“ im Haupt- und Pausenmenü: LethalFlow, Jarvis, Mods an/aus und alle anderen Mods (ersetzt LethalConfig)."))
                 Run("Mod-Menü", Modules.Menu.FlowMenu.Install);
