@@ -59,7 +59,7 @@ namespace LethalFlow.Modules.Menu
             skView.gameObject.SetActive(true);
             if (dialog != null) dialog.SetAsLastSibling();
             descText.text = "";
-            if (statusText != null) statusText.text = L.T("Käufe im Skill-Tree gelten sofort, „Übernehmen“ ist dafür nicht nötig.", "Skill tree purchases apply at once, \"Apply\" is not needed for them.");
+            SetPageStatus(L.T("Käufe im Skill-Tree gelten sofort, ohne „Übernehmen“.", "Skill tree purchases apply at once, without \"Apply\"."));
             Canvas.ForceUpdateCanvases();
             SkSetTree(skTree, keepCam: true);
         }
@@ -165,7 +165,7 @@ namespace LethalFlow.Modules.Menu
                 W.Img(ex, P.Card, false); W.Edge(ex, 1, P.Ink, 2f);
                 var badge = W.Place(W.Rect("Badge", ex), 0, 0.5f, 20, 0, 92, 26); W.Img(badge, P.Ink, false);
                 var bt = W.Text(badge, L.T("HINWEIS", "NOTE"), 16, P.Paper, TextAlignmentOptions.Center, "BadgeText"); bt.fontStyle = FontStyles.Bold; W.Stretch(bt.rectTransform);
-                var et = W.Text(ex, L.T($"Quote an der Firma erreicht = +{SkillTreeData.PPQuote} Persönlich für jeden und +{SkillTreeData.TPQuote} Team.", $"Quota met at the company = +{SkillTreeData.PPQuote} Personal for everyone and +{SkillTreeData.TPQuote} Team."), 20, P.Ink, TextAlignmentOptions.MidlineLeft, "ExplainText");
+                var et = W.Text(ex, L.T($"Quote an der Firma erreicht: +{SkillTreeData.PPQuote} Persönlich für jeden, +{SkillTreeData.TPQuote} Team.", $"Quota met at the company = +{SkillTreeData.PPQuote} Personal for everyone and +{SkillTreeData.TPQuote} Team."), 20, P.Ink, TextAlignmentOptions.MidlineLeft, "ExplainText");
                 var er = et.rectTransform; er.anchorMin = Vector2.zero; er.anchorMax = Vector2.one; er.offsetMin = new Vector2(126, 0); er.offsetMax = new Vector2(-60, 0);
                 var xb = W.Btn(ex, "X", 18, () => { skHintClosed = true; RebuildTree(); }, out _, BtnStyle.Ghost);
                 xb.name = "ExplainX";
@@ -180,12 +180,12 @@ namespace LethalFlow.Modules.Menu
                 var cl = W.Text(ctl, L.T("ABSCHNITT:", "SECTION:"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "CtlLabel"); cl.fontStyle = FontStyles.Bold;
                 W.Size(cl, minW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, prefW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, minH: 38, prefH: 38);
             }
-            var jumps = W.Rect("Jumps", ctl); W.Size(jumps, minH: 38, prefH: 38, flexW: 1);
+            var jumps = W.Rect("Jumps", ctl); W.Size(jumps, minH: 38, prefH: 38, minW: 0, prefW: 0, flexW: 1);   // schrumpft zuerst, damit die Knöpfe rechts nie über den Rand rutschen
             var jh = W.HRow(jumps, 8); jh.childForceExpandHeight = true;
             jumps.gameObject.AddComponent<RectMask2D>();
             skJumps = jumps;
             var zm = W.Btn(ctl, "-", 22, () => SkZoomCenter(1f / 1.15f), out _, BtnStyle.Normal); zm.name = "ZoomOut"; W.Size(zm, minW: 38, prefW: 38, minH: 38, prefH: 38);
-            skZoomText = W.Text(ctl, "", 16, P.Ink, TextAlignmentOptions.Center, "Zoom"); skZoomText.fontStyle = FontStyles.Bold; W.Size(skZoomText, minW: 64, prefW: 64, minH: 38, prefH: 38);
+            skZoomText = W.Text(ctl, "", 16, P.Ink, TextAlignmentOptions.Center, "Zoom"); skZoomText.fontStyle = FontStyles.Bold; W.Size(skZoomText, minW: VW < 1500f ? 54 : 64, prefW: VW < 1500f ? 54 : 64, minH: 38, prefH: 38);
             var zp = W.Btn(ctl, "+", 22, () => SkZoomCenter(1.15f), out _, BtnStyle.Normal); zp.name = "ZoomIn"; W.Size(zp, minW: 38, prefW: 38, minH: 38, prefH: 38);
             var rs = W.Btn(ctl, Compact ? L.T("Startansicht", "Reset view") : L.T("Ansicht zurücksetzen", "Reset view"), 16, () => { SkResetView(); }, out var rst, BtnStyle.Dark); rs.name = "ResetView";
             W.Size(rs, minW: rst.GetPreferredValues(rst.text).x + 30, prefW: rst.GetPreferredValues(rst.text).x + 30, minH: 38, prefH: 38);
@@ -209,7 +209,7 @@ namespace LethalFlow.Modules.Menu
             }
             Sw(L.T("Gekauft (voll)", "Bought (full)"), 1); Sw(L.T("Kaufbar", "Buyable"), 2); Sw(L.T("Zu teuer", "Too expensive"), 0); Sw(L.T("Gesperrt", "Locked"), 3);
             var lst = W.Text(lg, L.T("XX = Stufen", "XX = levels"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "LgSteps"); W.Size(lst, minW: 110, prefW: 110, minH: 24, prefH: 24);
-            var hint = W.Text(lg, VW - DetailW < 1040f ? "" : L.T("Ziehen = verschieben  ·  Mausrad = zoomen", "Drag = move  ·  Mouse wheel = zoom"), 16, P.Ink2, TextAlignmentOptions.MidlineRight, "LgHint");
+            var hint = W.Text(lg, VW - DetailW < 1040f ? "" : L.T("Ziehen = verschieben  ·  Mausrad = Zoom", "Drag = move  ·  Mouse wheel = zoom"), 16, P.Ink2, TextAlignmentOptions.MidlineRight, "LgHint");
             W.Size(hint, minW: 0, flexW: 1, minH: 24, prefH: 24);
 
             // Fläche (Rasterpapier)
@@ -489,6 +489,9 @@ namespace LethalFlow.Modules.Menu
             var name = W.Text(r, hid ? "???" : Clean(Skills.SkillEn.Name(d)), 21, tx, TextAlignmentOptions.MidlineLeft, "Name");
             name.fontStyle = FontStyles.Bold; name.enableWordWrapping = true; name.overflowMode = TextOverflowModes.Ellipsis; name.lineSpacing = -8;
             WPos(name.rectTransform, 12, 32, NW - 22, 52);
+            // lange Wörter („Hochleistungszellen“) etwas kleiner statt mitten im Wort umbrechen
+            float ww = name.text.Split(' ', '-').Max(x => name.GetPreferredValues(x + "-").x);
+            if (ww > NW - 22) name.fontSize = Mathf.Max(16f, 21f * (NW - 22) / ww);
             // Zeile 3: Zustand + Kosten
             string tag = owned ? L.T("GEKAUFT", "BOUGHT") : buy ? L.T("KAUFBAR", "BUYABLE") : exp ? L.T("ZU TEUER", "TOO EXPENSIVE") : L.T("GESPERRT", "LOCKED");
             var tg = W.Rect("Tag", r);
@@ -615,7 +618,7 @@ namespace LethalFlow.Modules.Menu
             var row = W.Rect("FieldRow", body); var rh = W.HRow(row, 12); rh.childForceExpandWidth = true; rh.childForceExpandHeight = true;
             var fa = Field(row, L.T("AST", "BRANCH")); DPara(fa, Clean(Skills.SkillEn.Word(d.Ast)), 20, P.Ink);
             var fs = Field(row, L.T("STUFE", "LEVEL")); DPara(fs, $"{lv} / {max}", 20, P.Ink, true);
-            var fk = Field(row, L.T("KONTO", "ACCOUNT")); DPara(fk, Skills.Skills.Active ? $"{konto} {u}" : "frei", 20, P.Ink);
+            var fk = Field(row, L.T("KONTO", "ACCOUNT")); DPara(fk, Skills.Skills.Active ? $"{konto} {u}" : L.T("frei", "free"), 20, P.Ink);
             // Wirkung
             var fw = Field(body, L.T("WIRKUNG", "EFFECT"));
             DPara(fw, hid ? L.T("Noch unbekannt. Schalte zuerst die Skills davor frei.", "Still unknown. Unlock the skills before it first.") : string.IsNullOrEmpty(d.Effekt) ? L.T("Kein Effekt eingetragen.", "No effect entered.") : Clean(Skills.SkillEn.Effect(d)), 20, P.Ink);
@@ -624,7 +627,7 @@ namespace LethalFlow.Modules.Menu
             // Kosten je Stufe
             var fc = Field(body, L.T("KOSTEN JE STUFE", "COST PER LEVEL"));
             for (int i = 0; i < d.Costs.Length; i++)
-                CheckLine(fc, i < lv, L.T("Stufe ", "Level ") + (i + 1), d.Costs[i] == 0 ? "gratis" : d.Costs[i] + " " + u, i == lv, P.Ink);
+                CheckLine(fc, i < lv, L.T("Stufe ", "Level ") + (i + 1), d.Costs[i] == 0 ? L.T("gratis", "free") : d.Costs[i] + " " + u, i == lv, P.Ink);
             // Voraussetzung
             var fv = Field(body, L.T("VORAUSSETZUNG", "PREREQUISITE"));
             var preds = t.Preds(d.Id).ToList();

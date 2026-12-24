@@ -439,7 +439,7 @@ namespace LethalFlow.Modules.Menu
             gameObject.SetActive(true);
             pages = MenuPages.All().Select((p, i) => (p, i)).OrderBy(x => GroupRank(x.p.Group)).ThenBy(x => x.i).Select(x => x.p).ToList();
             pending.Clear(); keyPending.Clear(); applyNote = ""; CloseDialog();
-            statusText.text = L.T("Ändern, dann unten auf „Übernehmen“ klicken.", "Change things, then click \"Apply\" below.");
+            statusText.text = DefaultStatus;
             UpdateApply();
             RefreshList();
             var p = pages.FirstOrDefault(x => x.Id == lastPageId && !x.Hidden) ?? pages.FirstOrDefault(x => !x.Hidden);
@@ -745,6 +745,9 @@ namespace LethalFlow.Modules.Menu
         }
 
         // ---------- Seite ----------
+        private static string DefaultStatus => L.T("Ändern, dann unten auf „Übernehmen“ klicken.", "Change things, then click \"Apply\" below.");
+        private string pageStatus;   // Hinweis unten, der nur zur offenen Seite gehört (Skill-Tree, doppelte Tasten)
+        private void SetPageStatus(string s) { if (statusText != null) statusText.text = pageStatus = s; }
         private void ShowPage(MenuPage p, bool keepScroll)
         {
             if (p.IsSkills) { current = current ?? pages.FirstOrDefault(x => !x.Hidden); OpenTree(); return; }
@@ -757,6 +760,8 @@ namespace LethalFlow.Modules.Menu
             MarkSelected();
             var vis = pages.Where(x => !x.Hidden).ToList();
             int idx = vis.IndexOf(p) + 1;
+            if (pageStatus != null && statusText.text == pageStatus) statusText.text = DefaultStatus;
+            pageStatus = null;
             pageTitle.text = (p.IsLook ? "SKILL-TREE" : p.Title.ToUpperInvariant());
             pageNo.text = idx > 0 ? L.T($"Blatt {idx:00} / {vis.Count}", $"Sheet {idx:00} / {vis.Count}") : "";
             var (sub, rest) = SplitInfo(p.IsLook ? LookInfo : p.Info);
@@ -875,7 +880,7 @@ namespace LethalFlow.Modules.Menu
 
             var col = W.Rect("LabelCol", r);
             W.VCol(col, 2);
-            W.Size(col, minW: 300, flexW: 1);
+            W.Size(col, minW: 300, prefW: 300, flexW: 1);   // feste Grundbreite: die Bedienfelder stehen in allen Zeilen untereinander
             var label = W.Text(col, row.Label, 20, P.Ink, TextAlignmentOptions.MidlineLeft, "Label");
             label.fontStyle = FontStyles.Bold; label.richText = true;
             label.enableWordWrapping = true; label.overflowMode = TextOverflowModes.Overflow;   // lange Namen brechen um statt „…“
@@ -889,7 +894,7 @@ namespace LethalFlow.Modules.Menu
                 if (d.text.Length > 400) { d.text = d.text.Substring(0, 400) + " …"; }
             }
             var host = W.Rect("Control", r);
-            W.Size(host, minW: 430, prefW: 430, minH: 44, prefH: 44);
+            W.Size(host, minW: 430, prefW: 430, minH: 44, prefH: 44, flexW: 0);
             W.HRow(host, -2);
             var reset = W.Btn(r, L.T("Std.", "Def."), 16, null, out _, BtnStyle.Ghost);
             W.Size(reset, minW: 92, prefW: 92, minH: 40, prefH: 40);
@@ -998,8 +1003,8 @@ namespace LethalFlow.Modules.Menu
             if (type == typeof(bool))
             {
                 bool v = (bool)Val(e);
-                SegBtn(host, "AN", v, can, () => { if (!(bool)Val(e)) Commit(row, true, host, reset); }, 110).name = "On";
-                SegBtn(host, "AUS", !v, can, () => { if ((bool)Val(e)) Commit(row, false, host, reset); }, 110).name = "Off";
+                SegBtn(host, L.T("AN", "ON"), v, can, () => { if (!(bool)Val(e)) Commit(row, true, host, reset); }, 110).name = "On";
+                SegBtn(host, L.T("AUS", "OFF"), !v, can, () => { if ((bool)Val(e)) Commit(row, false, host, reset); }, 110).name = "Off";
                 Spacer(host);
                 return;
             }
