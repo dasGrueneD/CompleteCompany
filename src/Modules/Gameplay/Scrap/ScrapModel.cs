@@ -206,7 +206,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                     heartGroups.Add(g);   // v3: Herz + Gefäße + Adern pochen gemeinsam um die Mitte von "herz"
                     continue;
                 }
-                if (g.Name.StartsWith("spule", StringComparison.OrdinalIgnoreCase))
+                // eigene Teile: Spulen drehen sich, der Bildschirm bekommt ein laufendes Bild
+                if (g.Name.StartsWith("spule", StringComparison.OrdinalIgnoreCase) || g.Name.Equals("bildschirm", StringComparison.OrdinalIgnoreCase))
                 {
                     var st = new List<PartStyle>();
                     lm.Moving.Add((g.Name, Build(new List<Group> { g }, styles, st, lm), st));

@@ -256,7 +256,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (DullClip != null) ballProp.ballHitFloorSFX = new[] { DullClip }; // kein Ball-Ploppen beim Aufkommen
             }
             if (d.Effect >= Effect.MusicBox && d.Effect < Effect.Tape) prefab.AddComponent<Stage2Item>().Fx = d.Effect;
-            if (d.Effect >= Effect.Tape) prefab.AddComponent<Stage3Item>().Fx = d.Effect;
+            if (d.Effect == Effect.Television) prefab.AddComponent<TvItem>();
+            else if (d.Effect >= Effect.Tape) prefab.AddComponent<Stage3Item>().Fx = d.Effect;
             if (d.Effect == Effect.GreenPyramid) prefab.AddComponent<Green.GreenItem>();
             var si = prefab.AddComponent<ScrapItem>();
             si.Id = d.Id;
