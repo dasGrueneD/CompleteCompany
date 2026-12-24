@@ -627,7 +627,7 @@ namespace LethalFlowLauncher
             var menu = DarkMenu.Create();
             menu.ShowImageMargin = false;
             var other = new ToolStripMenuItem(L.En ? "DE   Deutsch" : "EN   English");
-            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); GameLanguage.Sync(L.En, false); ApplyTexts(); };
+            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); GameLanguage.Sync(L.En, false); ApplyTexts(); lblStatus.Text = L.En ? statusTexts.en : statusTexts.de; };
             menu.Items.Add(other);
             menu.Show(btnLang, new Point(0, btnLang.Height + 2));
         }
@@ -857,8 +857,12 @@ namespace LethalFlowLauncher
 
         // ---------- Anzeige ----------
 
+        private (string de, string en) statusTexts = ("", "");
+
         private void SetStatus(string text, Color? color = null)
         {
+            // Beide Sprachen merken, damit ein Sprachwechsel auch die stehende Meldung umstellt
+            statusTexts = text != null && text == (L.En ? L.Last.en : L.Last.de) ? L.Last : (text, text);
             lblStatus.Text = text;
             lblStatus.ForeColor = color ?? Theme.Text;
         }
