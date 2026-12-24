@@ -33,13 +33,13 @@ namespace LethalFlow.Modules.Winter
             if (cold != null) cold.weight = tint ? 1f : 0f;
         }
 
-        private static Scene Moon(StartOfRound sor)
+        internal static Scene Moon(StartOfRound sor)
         {
             if (sor.inShipPhase || sor.currentLevel == null) return default;
             return SceneManager.GetSceneByName(sor.currentLevel.sceneName);
         }
 
-        private static bool IsGround(Renderer r) =>
+        internal static bool IsGround(Renderer r) =>
             r.gameObject.layer == 8 && (r.CompareTag("Gravel") || r.CompareTag("Grass"))
             && r.bounds.center.y > -100f;   // darunter liegt das Gebäude (Mine)
 

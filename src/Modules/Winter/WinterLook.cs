@@ -20,7 +20,7 @@ namespace LethalFlow.Modules.Winter
         private static readonly string[] TreePlacesEn = { "Off", "Right of the door", "Left of the door", "Stern", "Roof" };
         /// <summary>Englische Anzeige der Baumplätze, alles andere bleibt unverändert.</summary>
         internal static string PlaceEn(string s) { int i = Array.IndexOf(TreePlaces, s); return i < 0 ? s : TreePlacesEn[i]; }
-        internal static ConfigEntry<bool> on, ground, shipSnow, lights, steps, breath, lines;
+        internal static ConfigEntry<bool> on, ground, cover, shipSnow, lights, steps, breath, lines;
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
 
@@ -32,6 +32,7 @@ namespace LethalFlow.Modules.Winter
             on = c.Bind(Section, "An", true, "Schaltet den ganzen Winterlook an oder aus.");
             fall = c.Bind(Section, "Schneefall (%)", 100, new ConfigDescription("Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", new AcceptableValueRange<int>(0, 200)));
             ground = c.Bind(Section, "Schnee am Boden", true, "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.");
+            cover = c.Bind(Section, "Schnee auf Häusern und Felsen", true, "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.");
             shipSnow = c.Bind(Section, "Schnee auf dem Schiff", true, "Auf Dach und Laufsteg des Schiffs liegt Schnee.");
             lights = c.Bind(Section, "Lichterkette", true, "Bunte Lichterkette am Geländer des Schiffs, einige Farben blinken.");
             tree = c.Bind(Section, "Weihnachtsbaum", TreePlaces[1], new ConfigDescription("Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", new AcceptableValueList<string>(TreePlaces)));
@@ -121,11 +122,12 @@ namespace LethalFlow.Modules.Winter
                 slow = Time.unscaledTime + 0.5f;
                 ShipDeco.Refresh(sor, run);
                 SnowGround.Refresh(sor, run);
+                SnowCover.Refresh(sor, run);
             }
             catch (Exception e)
             {
                 LethalFlowPlugin.Log.LogError("Winterlook bleibt bis zum Neustart aus: " + e);
-                try { SnowAir.Off(); SnowSteps.Tick(false); ShipDeco.Refresh(sor, false); SnowGround.Refresh(sor, false); } catch { }
+                try { SnowAir.Off(); SnowSteps.Tick(false); ShipDeco.Refresh(sor, false); SnowGround.Refresh(sor, false); SnowCover.Refresh(sor, false); } catch { }
                 enabled = false;
             }
         }

@@ -11,6 +11,7 @@ namespace LethalFlow.Modules.Menu
             // Winterlook
             { "Schneefall (%)", "Snowfall (%)" },
             { "Schnee am Boden", "Snow on the ground" },
+            { "Schnee auf Häusern und Felsen", "Snow on buildings and rocks" },
             { "Schnee auf dem Schiff", "Snow on the ship" },
             { "Lichterkette", "Fairy lights" },
             { "Weihnachtsbaum", "Christmas tree" },
@@ -512,6 +513,7 @@ namespace LethalFlow.Modules.Menu
             { "Schaltet den ganzen Winterlook an oder aus.", "Turns the whole winter look on or off." },
             { "Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", "How heavily it snows outside. 0 = no snowfall. It does not snow in rain, storms or floods." },
             { "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.", "The ground of the moons is white. Moons that already have snow stay as they are." },
+            { "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.", "There is snow on the roofs, rocks and trees of the moons." },
             { "Auf Dach und Laufsteg des Schiffs liegt Schnee.", "There is snow on the ship's roof and catwalk." },
             { "Bunte Lichterkette am Geländer des Schiffs, einige Farben blinken.", "Colourful fairy lights on the ship's railing, some colours blink." },
             { "Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", "Where the Christmas tree stands on the ship. HOST setting, applies to everyone." },

@@ -83,7 +83,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 
 ### Winter look
 Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
-- **Snowfall** and a **white ground** on the moons, snow on the ship
+- **Snowfall** and a **white ground** on the moons, snow on roofs, rocks, trees and the ship
 - **Fairy lights** on the ship's railing, also in orbit
 - **Christmas tree** in one of four spots on the ship, chosen by the host
 - **White footprints** for the first steps inside a building, **breath clouds** outside
