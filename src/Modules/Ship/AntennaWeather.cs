@@ -1,9 +1,9 @@
-// Skill "Dachleiter" (SCH-4), Teil 2 (0.71 17.11.): Die Antenne geht erst nach dem Skill.
-//  - Ohne SCH-4 (Skill-Tree-Modus) ist das Wetter NIRGENDS auf Bildschirmen oder im Terminal zu sehen:
+// Antenne auf dem Schiffsdach und Wetteranzeige (seit 0.71).
+//  - Solange die Antenne kaputt ist (Skill-Tree-Modus), ist das Wetter NIRGENDS auf Bildschirmen oder im Terminal zu sehen:
 //    Terminal (Mondliste "(Rainy)", Routen-Text "[currentPlanetTime]", LethalFlow-Startbildschirm, versteckte Monde),
 //    großer Monitor ("Weather: ..."), LethalFlow-Schiffsmonitore. Stattdessen "kein Signal".
-//  - Mit SCH-4 (oder Klassik-Modus) zeigen alle wieder das Wetter, und auf dem Schiffsdach steht ein Leuchtschild
-//    mit Mond + Wetter. Ohne SCH-4 bleibt das Schild dunkel mit einem schwachen roten "KEIN SIGNAL".
+//  - Repariert wird sie am Mast mit dem Skill Sphere (SCH-3). Danach (oder im Klassik-Modus) zeigen alle wieder das Wetter,
+//    und am Lampenmast blinkt die Wetter-LED. Leiter und Mast sind immer da (OrbitOutside, 1.7.3).
 // Jarvis' gesprochene Wetteransage hängt an seinem eigenen Skill (Navigator JAR-14) und bleibt davon unberührt.
 // Rein lokal (Anzeige), der Skill-Stand kommt vom Host.
 
@@ -79,7 +79,7 @@ namespace LethalFlow.Modules.Ship
         internal static void Install()
         {
             sign = LethalFlowPlugin.Cfg.Bind("Im All nach draußen", "Wetter-LED am Lampenmast", true,
-                "Blinkende LED mitten am Lampenmast: grün normal, gelb Regen/Gewitter/Flut, rot Finsternis (Skill Dachleiter).");
+                "Blinkende LED mitten am Lampenmast: grün normal, gelb Regen/Gewitter/Flut, rot Finsternis (nach der Reparatur der Antenne).");
             var h = LethalFlowPlugin.H;
             Net.HostSync.Register(KeyFixed, () => HostRepaired() ? 1f : 0f, 0f);
             Net.Messages.OnHost("antenna.fix", (sender, r) => { r.ReadValueSafe(out int id); HostFix(id); });
@@ -94,7 +94,6 @@ namespace LethalFlow.Modules.Ship
             var go = new GameObject("LethalFlow.AntennaWeather") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
-            Skills.SkillLogic.MarkDone("SCH-4");
             LethalFlowPlugin.Log.LogInfo("Antennen-Wetter: aktiv.");
         }
 
@@ -122,7 +121,7 @@ namespace LethalFlow.Modules.Ship
         }
 
         // 0.72 (17.11. abends): statt Leuchtschild eine blinkende LED mitten am Lampenmast (ShipLightsPost).
-        // Grün = normales Wetter, Gelb = Regen/Gewitter/Flut, Rot = Finsternis. Ohne Antenne (SCH-4) bleibt sie aus.
+        // Grün = normales Wetter, Gelb = Regen/Gewitter/Flut, Rot = Finsternis. Solange die Antenne kaputt ist, bleibt sie aus.
         // Im Orbit nutzt die LED die Mast-Kopie von „Im All nach draußen“ (LF_OrbitLightsPost); sie leuchtet nur, solange ein Mast sichtbar ist.
         // Lage aus dem Dach-Dump (wunsch0720_dachdump.txt, Orbit, Welt): Mast Cube.002 Mitte (0,76 | 8,61 | -14,07), Tiefe 1,22.
         internal static Color LedColor(LevelWeatherType w)
@@ -221,11 +220,8 @@ namespace LethalFlow.Modules.Ship
 
             private bool MastVisible()
             {
-                if (post == null) return false;
-                if (post.gameObject.activeInHierarchy) return true;
-                if (post.parent == null) return false;
-                foreach (Transform t in post.parent) if (t != null && t.name == "LF_OrbitLightsPost" && t.gameObject.activeInHierarchy) return true;
-                return false;
+                // 1.7.3: "an" reicht nicht, es muss wirklich ein Modell zu sehen sein – sonst schweben die LEDs ohne Mast
+                return post != null && (OrbitOutside.Shown(post.gameObject) || OrbitOutside.MastShown());
             }
 
             /// <summary>Punkt auf der Außenfläche (Welt-z-Richtung dir) eines Mast-Kastens, aus den Mesh-Grenzen (geht auch,
@@ -324,6 +320,7 @@ namespace LethalFlow.Modules.Ship
             private void Build(StartOfRound sor)
             {
                 ship = sor.elevatorTransform;
+                havePole = false; sent = false; holdFor = 0f;   // 1.7.3: neue Lobby, nichts vom alten Schiff behalten
                 if (holder != null) Destroy(holder.gameObject);
                 post = ship.Find("ShipModels2b/ShipLightsPost");
                 if (post == null) foreach (var t in ship.GetComponentsInChildren<Transform>(true)) if (t.name == "ShipLightsPost") { post = t; break; }

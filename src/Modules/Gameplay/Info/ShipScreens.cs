@@ -131,7 +131,7 @@ namespace LethalFlow.Modules.Gameplay.Info
         private static string Weather(SelectableLevel l)
         {
             if (l == null) return "";
-            if (!Ship.AntennaWeather.Known) return L.T("KEIN SIGNAL", "NO SIGNAL");   // 0.71 SCH-4
+            if (!Ship.AntennaWeather.Known) return L.T("KEIN SIGNAL", "NO SIGNAL");   // 0.71 Antenne
             switch (l.currentWeather)
             {
                 case LevelWeatherType.None: return L.T("KLAR", "CLEAR");

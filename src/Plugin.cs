@@ -186,6 +186,8 @@ namespace LethalFlow
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
+            Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.3
+            Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.3
             Merged("Monster-Sounds", "Fehlende oder falsche Monster- und Geräusch-Sounds repariert, z. B. Todesgeräusche, Türen, Cruiser (ersetzt EnemySoundFixes).",
                 Ext.EnemySoundFixes.Plugin.Install, "butterystancakes.lethalcompany.enemysoundfixes");
             Merged("Gegenstände-Fixes", "Gegenstände liegen richtig: kein Durchfallen durch Boden/Schrank, richtige Lage im Regal, gerade Ausrichtung, Funken beim Gewitter (ersetzt Matty's Fixes).",
@@ -227,7 +229,7 @@ namespace LethalFlow
             if (Enabled("Im All nach draußen", "Im Orbit durch die Tür auf den Laufsteg und über die Dachleiter aufs Dach, unsichtbare Wände am Geländer, Tür bleibt offen solange jemand draußen ist. Alle brauchen LethalFlow."))
                 Run("Im All nach draußen", Modules.Ship.OrbitOutside.Install);
             Run("Lampen unter dem Schiff", Modules.Ship.BellyLights.Install);   // 0.71 Skill Panoramaglas (SCH-2)
-            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Skill Dachleiter (SCH-4), Wetter erst mit Antenne
+            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Wetter erst mit reparierter Antenne
             Run("Original-Logo", Modules.Menu.VanillaLogo.Install);
             Run("Später beitreten", Modules.Ship.LateJoin.Install);   // 0.72.2: Nachzügler im Orbit   // 0.72: Lethal-Company-Logo statt More-Company-Schriftzug
             if (Enabled("Licht vom Himmel", "Im Orbit färben die rote und die lila Milchstraße das Schiff und die Spieler von außen ein. Nur lokal, braucht den HDRI-Himmel der Schiffsfenster."))

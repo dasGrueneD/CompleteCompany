@@ -112,19 +112,29 @@ internal class HoarderBugAIPatch
 	[HarmonyPrefix]
 	public static bool ForcePreventDrop(HoarderBugAI __instance)
 	{
-		if (!Huntdown._isHost)
+		if (!KeepsItem(__instance))
 		{
 			return true;
 		}
+		__instance.targetItem = null;
+		return false;
+	}
+
+	// 1.7.3: auch HoarderBugFix fragt das (dort wird schon das Senden gesperrt)
+	internal static bool KeepsItem(HoarderBugAI bug)
+	{
+		if (!Huntdown._isHost || Huntdown._currentMission == null)
+		{
+			return false;
+		}
 		for (int i = 0; i < Mission.AliveEnemies.Count; i++)
 		{
-			if (__instance == Mission.AliveEnemies[i] && !__instance.isEnemyDead && (Huntdown._currentMission.Name == "Bug Mafia" || Huntdown._currentMission.Name == "Blunderbug" || Huntdown._currentMission.Name == "Stabbin' Bros"))
+			if (bug == Mission.AliveEnemies[i] && !bug.isEnemyDead && (Huntdown._currentMission.Name == "Bug Mafia" || Huntdown._currentMission.Name == "Blunderbug" || Huntdown._currentMission.Name == "Stabbin' Bros"))
 			{
-				__instance.targetItem = null;
-				return false;
+				return true;
 			}
 		}
-		return true;
+		return false;
 	}
 
 	private static void ShootGun(ShotgunItem item, HoarderBugAI instance)
@@ -158,6 +168,10 @@ internal class HoarderBugAIPatch
 				continue;
 			}
 			GrabbableObject itemGrabbableObject = __instance.heldItem.itemGrabbableObject;
+			if (itemGrabbableObject == null)
+			{
+				continue;
+			}
 			if (itemGrabbableObject.GetComponent<ShotgunItem>() != null && __instance.angryTimer > 0f)
 			{
 				_blunderbugAngryTimer += Time.deltaTime;

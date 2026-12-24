@@ -71,11 +71,14 @@ namespace LethalFlow.Modules.Gameplay.Feel
             int n = p.ItemSlots.Length;
             if (keepFrom >= n && !gloves) { Drop(p); return; }
             var kept = new GrabbableObject[n];
+            var inHand = p.currentlyHeldObjectServer;
             for (int i = 0; i < n; i++)
             {
                 var g = p.ItemSlots[i];
                 if (g == null) continue;
                 if (i < keepFrom && !(gloves && Scrap.ScrapEffects.IsGloves(g))) continue;
+                // 1.7.3: bleibt gerade das Teil in der Hand, erst einstecken – sonst hängt es sichtbar an der leeren Hand
+                if (g == inHand) Ideas.Fists.Hold(p, true);
                 kept[i] = g; p.ItemSlots[i] = null;
             }
             try { Drop(p); }

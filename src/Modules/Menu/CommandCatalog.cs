@@ -75,7 +75,7 @@ namespace LethalFlow.Modules.Menu
             new Cmd("lf-schiff", M, L.T("Radar-Monitor antippen", "Tap the radar monitor"), L.T("Geschütz/Mine aus, Tür, Spieler wählen, Booster-Ping/Blitz.", "Turret/mine off, door, select player, booster ping/flash."), "SCH-12"),
             new Cmd("lf-schiff", K, L.T("Touchscreen: Benutzen / Blitz", "Touchscreen: use / flash"), L.T("Tasten am großen Radar-Monitor.", "Keys at the big radar monitor."), "SCH-12"),
             new Cmd("lf-schiff", M, L.T("Fenster-Schalter", "Window switch"), L.T("Rollläden der Bullaugen/Panoramafenster.", "Shutters of the portholes/panorama windows."), "SCH-1,SCH-2"),
-            new Cmd("lf-schiff", M, L.T("Tür im All", "Door in space"), L.T("Im Orbit raus auf den Laufsteg (Skill Sphere), Dachleiter aufs Dach.", "In orbit out onto the catwalk (Sphere skill), roof ladder onto the roof."), "SCH-3,SCH-4"),
+            new Cmd("lf-schiff", M, L.T("Tür im All", "Door in space"), L.T("Im Orbit raus auf den Laufsteg (Skill Sphere), über die Leiter aufs Dach.", "In orbit out onto the catwalk (Sphere skill), roof ladder onto the roof."), "SCH-3"),
             new Cmd("lf-schiff", M, L.T("Teleporter-Gepäck", "Teleporter luggage"), L.T("Was du in der Hand hältst, kommt beim Teleporter mit.", "What you hold in your hand comes along with the teleporter."), "SCH-13"),
 
             // ---------- Spieler & Ausrüstung ----------

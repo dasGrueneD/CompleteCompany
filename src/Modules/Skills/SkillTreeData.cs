@@ -67,7 +67,6 @@ namespace LethalFlow.Modules.Skills
             new SkillDef("SCH-1", "Bullaugen", "T", "Schiff & Orbit", new[] { 1 }, "2 Fenster (Tür + links) mit Rollläden und Schalter", ""),
             new SkillDef("SCH-2", "Panoramaglas", "T", "Schiff & Orbit", new[] { 2 }, "+Boden- und Dachfenster, Lampen unter dem Schiff", ""),
             new SkillDef("SCH-3", "Sphere", "T", "Schiff & Orbit", new[] { 3 }, "Unsichtbare Sphere um das Schiff: Tür im All auf, Laufsteg mit Geländer begehbar\nAntenne auf dem Dach mit [E] reparierbar", "Eine unsichtbare Sphere umschließt das Schiff. Damit könnt ihr im All nach draußen und die Antenne reparieren, die Wetterdaten liefert."),
-            new SkillDef("SCH-4", "Dachleiter", "T", "Schiff & Orbit", new[] { 2 }, "Dachleiter im Orbit an, Schiffsdach begehbar", "Auch im All kommt ihr jetzt aufs Schiffsdach."),
             new SkillDef("SCH-6", "Lastendrohne", "T", "Schiff & Orbit", new[] { 3 }, "Sichtbare Drohne + Live-Bild am rechten Monitor; holt 1 Gegenstand draußen bis 60 m vom Schiff, Abklingzeit 120 s", ""),
             new SkillDef("SCH-7", "Drohnenpilot", "T", "Schiff & Orbit", new[] { 3 }, "Drohne am Terminal selbst fliegen, nur draußen, 150 m, Akku 60 s / 180 s laden (eigene Idee)", ""),
             new SkillDef("SCH-8", "Bordcomputer", "T", "Schiff & Orbit", new[] { 1 }, "Monitore zeigen Quote+Tage, Beute im Schiff, gesammelt/verkauft/Überstunden", ""),
@@ -178,7 +177,6 @@ namespace LethalFlow.Modules.Skills
                     new TreeNode("SCH-1", 40f, 240f, false, true),
                     new TreeNode("SCH-2", 350f, 240f, false, true),
                     new TreeNode("SCH-3", 640f, 270f, false, true),
-                    new TreeNode("SCH-4", 920f, 270f, false, true),
                     new TreeNode("SCH-6", 40f, 340f, false, true),
                     new TreeNode("SCH-7", 640f, 340f, false, true),
                     new TreeNode("SCH-8", 40f, 150f, false, true),
@@ -221,7 +219,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeGroup("Crew & Rettung", "#B48CFF", -350f, 660f, 1810f, 230f),
                 },
                 new[] {
-                    "SCH-1", "SCH-2", "SCH-3", "SCH-4", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-6", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-6", "WIR-7", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-4", "NEU-8", "WIR-10", "NEU-9",
+                    "SCH-1", "SCH-2", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-6", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-6", "WIR-7", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-3", "NEU-8", "WIR-10", "NEU-9",
                 }),
         };
     }
