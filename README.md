@@ -81,6 +81,14 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Terminal:** extra commands such as door, lights, teleporter, lever, loot, refund and random moon, plus colours and a start screen
 - **Hidden moons:** Embrion appears in the moons list
 
+### Winter look
+Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
+- **Snowfall** and a **white ground** on the moons, snow on the ship
+- **Fairy lights** on the ship's railing, also in orbit
+- **Christmas tree** in one of four spots on the ship, chosen by the host
+- **White footprints** for the first steps inside a building, **breath clouds** outside
+- **Sleigh bells** when the ship takes off and a few Christmas lines from Jarvis
+
 ### Player and gear
 - **Stamina** and **Regeneration** by host rules
 - **Inventory plus:** more slots, number keys, quick drop, battery bar

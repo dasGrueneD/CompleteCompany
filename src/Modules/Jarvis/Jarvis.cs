@@ -268,6 +268,7 @@ namespace LethalFlow.Modules.Jarvis
             if (key != greetBase) { greetBase = key; greetHad = has; return; }
             if (has && !greetHad)
                 Say(L.J($"Hallo, ich bin dein Sprachassistent {Jarvis.Name}. Ich helfe dir, deine Quote zu erfüllen. Wenn du mich brauchst, sag einfach meinen Namen!", $"Hello, I'm your voice assistant {Jarvis.Name}. I help you meet your quota. When you need me, just say my name!"));
+            else if (has && Winter.WinterLook.DailyGreeting() is string xmas) Say(xmas);
             greetHad = has;
         }
 

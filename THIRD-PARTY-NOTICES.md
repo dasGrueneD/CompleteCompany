@@ -51,3 +51,7 @@ Jarvis' speech recognition and voices use third-party programs and data. See `ja
 
 ## Game
 Lethal Company is made by Zeekerss. LethalFlow ships no game files. Game sounds and models are only used at runtime from the installed game.
+
+## Winter look
+The sleigh bells (`assets/winter/gloeckchen.wav`), the snow texture and the tree model were made for LethalFlow; the bells are computed, not recorded.
+The branch texture `assets/winter/baum/farn_schnee.png` is based on a plant image from Lethal Company (Zeekerss) with snow added.

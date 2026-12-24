@@ -52,12 +52,14 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         /// <summary>1.5.6: Modell in echten Metern (ohne ModelScale), null wenn die Datei fehlt.</summary>
-        internal static LoadedModel LoadRaw(string id)
+        internal static LoadedModel LoadRaw(string id) => LoadFile(Path.Combine(Dir, id, id + ".obj"), Path.Combine(Dir, id, "farben.json"));
+
+        /// <summary>Wie LoadRaw, aber mit freiem Pfad (Winterlook-Baum).</summary>
+        internal static LoadedModel LoadFile(string obj, string styles)
         {
-            string obj = Path.Combine(Dir, id, id + ".obj");
             if (!File.Exists(obj)) return null;
-            try { return FromObj(obj, ReadStyles(Path.Combine(Dir, id, "farben.json")), 1f); }
-            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Modell " + id + " nicht lesbar: " + e.Message); return null; }
+            try { return FromObj(obj, ReadStyles(styles), 1f); }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Eigener Schrott: Modell " + Path.GetFileName(obj) + " nicht lesbar: " + e.Message); return null; }
         }
 
         internal static LoadedModel Load(string id, ScrapDef placeholderFor)
@@ -369,6 +371,21 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (m.HasProperty("_CullMode")) m.SetFloat("_CullMode", 0f);
             if (m.HasProperty("_CullModeForward")) m.SetFloat("_CullModeForward", 0f);
             m.renderQueue = 3750;
+            return m;
+        }
+
+        /// <summary>Weiches, durchsichtiges Partikel-Material (Atemwolken): Kopie eines Unlit-Materials des Spiels.</summary>
+        internal static Material SmokeMaterial(Texture2D tex, Color c)
+        {
+            var tpl = UnlitTemplate();
+            if (tpl == null) return null;
+            var m = new Material(tpl) { name = "LFSchrottRauch" };
+            foreach (var t in new[] { "_UnlitColorMap", "_MainTex" })
+                if (m.HasProperty(t)) { m.SetTexture(t, tex); m.SetTextureScale(t, Vector2.one); m.SetTextureOffset(t, Vector2.zero); }
+            if (m.HasProperty("_EmissiveColorMap")) m.SetTexture("_EmissiveColorMap", null);
+            if (m.HasProperty("_UnlitColor")) m.SetColor("_UnlitColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+            if (m.HasProperty("_EmissiveColor")) m.SetColor("_EmissiveColor", Color.black);
             return m;
         }
         internal static float GlassOpacity = 0.04f, GlassTint = 0.6f;
