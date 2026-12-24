@@ -36,6 +36,14 @@ namespace LethalFlow.Modules.Gameplay.Green
             h.Patch(AccessTools.Method(typeof(MineshaftElevatorController), nameof(MineshaftElevatorController.OnDisable)), prefix: M(nameof(LiftOff)));
             h.Patch(AccessTools.Method(typeof(RoundManager), nameof(RoundManager.GetClosestNode)), prefix: M(nameof(ClosestNode)));
 
+            // Eigener Strom: große Türen und Lampen folgen dem Sicherungskasten des ersten Gebäudes nicht
+            h.Patch(AccessTools.Method(typeof(PowerSwitchable), nameof(PowerSwitchable.OnPowerSwitch)), prefix: M(nameof(OwnPower)));
+            h.Patch(AccessTools.Method(typeof(RoundManager), nameof(RoundManager.FlickerLights)), postfix: M(nameof(FlickerToo)));
+
+            // Sichtbare Räume: Startraum der Mine
+            h.Patch(AccessTools.Method(typeof(AdjacentRoomCullingModified), nameof(AdjacentRoomCullingModified.SearchForNewCurrentTile)), prefix: M(nameof(StartRoom)));
+            h.Patch(AccessTools.Method(typeof(AdjacentRoomCullingModified), nameof(AdjacentRoomCullingModified.FindCurrentTile)), prefix: M(nameof(StartRoom)));
+
             // Schiffs-Scan am Terminal zählt den Bonus-Schrott nicht
             h.Patch(AccessTools.Method(typeof(Terminal), "TextPostProcess"), prefix: new HarmonyMethod(typeof(GreenPatches), nameof(ScanHide)) { priority = Priority.First }, finalizer: M(nameof(ScanShow)));
 
@@ -130,6 +138,18 @@ namespace LethalFlow.Modules.Gameplay.Green
             if (outside || !GreenBuilding.In(pos) || GreenBuilding.Nodes.Length == 0) return true;
             __result = GreenBuilding.Nodes.Where(n => n != null).OrderBy(n => (n.transform.position - pos).sqrMagnitude).Select(n => n.transform).FirstOrDefault();
             return __result == null;
+        }
+
+        // ---------- Strom und Räume ----------
+        private static bool OwnPower(PowerSwitchable __instance) => !GreenBuilding.In(__instance.transform.position);
+        private static void FlickerToo() { if (GreenBuilding.Active) GreenBuilding.Flicker(); }
+        private static bool StartRoom(AdjacentRoomCullingModified __instance, ref DunGen.Tile __result)
+        {
+            if (!GreenBuilding.Active) return true;
+            var t = GreenBuilding.StartTileAt(__instance.targetTransform.position);
+            if (t == null) return true;
+            __result = t;
+            return false;
         }
 
         // ---------- Schiffs-Scan ----------

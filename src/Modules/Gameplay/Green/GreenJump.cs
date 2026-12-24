@@ -166,6 +166,7 @@ namespace LethalFlow.Modules.Gameplay.Green
             catch (Exception ex) { LethalFlowPlugin.Log.LogDebug("Grüne Pyramide: Hall: " + ex.Message); }
             if (p != Me) return;
             lockedUntil = 0f;
+            GreenBuilding.PowerOn();
             try { HUDManager.Instance.ShakeCamera(ScreenShakeType.Big); } catch { }
             if (holder) FlowRunner.I.StartCoroutine(Say());
         }

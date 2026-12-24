@@ -93,7 +93,7 @@ namespace LethalFlow.Modules.Gameplay.Green
             if (root != null) LethalFlowPlugin.Log.LogInfo("Zweites Gebäude: Tag vorbei.");
             root = null; started = false; vanillaDone = false; Ready = false; Elevator = null;
             Nodes = new GameObject[0];
-            doneClients.Clear(); bonus.Clear();
+            doneClients.Clear(); bonus.Clear(); lamps.Clear(); startTile = null; ownStart = null;
             GreenJump.Clear();
         }
 
@@ -278,22 +278,46 @@ namespace LethalFlow.Modules.Gameplay.Green
 
         private static void Finish(Dungeon d)
         {
+            startTile = d.MainPathTiles.Count > 0 ? d.MainPathTiles[0] : null;
+            shift = root.transform.position - RoundManager.Instance.dungeonGenerator.Generator.CurrentDungeon.transform.position;
             foreach (var c in Object.FindObjectsByType<AdjacentRoomCullingModified>(FindObjectsInactive.Include, FindObjectsSortMode.None)) c.AddDungeon(d);
-            // Lampen an den Strom des Mondes hängen
-            var rm = RoundManager.Instance;
-            if (rm.allPoweredLightsAnimators == null) return;
-            bool on = rm.allPoweredLightsAnimators.Any(a => a != null && a.GetBool("on"));
+            // Eigener Strom: die Lampen stehen nicht in RoundManagers Liste, der Sicherungskasten im ersten Gebäude schaltet sie also nicht
+            bool indirect = IngamePlayerSettings.Instance.settings.advancedLightMode;
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
                 if (!t.CompareTag("PoweredLight")) continue;
-                var a = t.GetComponentInChildren<Animator>();
+                var a = t.GetComponentInChildren<Animator>(true);
                 if (a == null) continue;
-                rm.allPoweredLightsAnimators.Add(a);
-                foreach (var l in t.GetComponentsInChildren<Light>(true)) if (!l.CompareTag("IndirectLightSource")) rm.allPoweredLights.Add(l);
+                lamps.Add(a);
+                foreach (var l in t.GetComponentsInChildren<Light>(true)) if (l.CompareTag("IndirectLightSource")) l.enabled = indirect;
                 a.SetFloat("flickerSpeed", UnityEngine.Random.Range(0.6f, 1.4f));
-                a.SetBool("on", on);
             }
-            rm.UpdateIndirectLightMode(IngamePlayerSettings.Instance.settings.advancedLightMode);
+            PowerOn();
+        }
+
+        private static readonly List<Animator> lamps = new List<Animator>();
+        /// <summary>Alle Lampen des zweiten Gebäudes an. Wird beim Ankommen wiederholt, abgeschaltete Animatoren vergessen es.</summary>
+        internal static void PowerOn() { foreach (var a in lamps) if (a != null && a.isActiveAndEnabled) a.SetBool("on", true); }
+        internal static void Flicker() { foreach (var a in lamps) if (a != null && a.isActiveAndEnabled) a.SetTrigger("Flicker"); }
+
+        // ---------- Startraum der Mine ----------
+        private static Vector3 shift;
+        private static Tile startTile;
+        private static Collider ownStart;
+        private static float ownStartAt;
+        /// <summary>Der obere Raum der Mine liegt außerhalb der Raumgrenzen. Vanilla kennt dafür nur EINEN Sonderbereich, den des ersten Gebäudes.
+        /// Beide Startraum-Teile stehen in ihrem Gebäude an derselben Stelle, der Bereich gilt also um den Abstand verschoben.</summary>
+        internal static Tile StartTileAt(Vector3 p)
+        {
+            if (startTile == null || !In(p)) return null;
+            var b = RoundManager.Instance.startRoomSpecialBounds;
+            if (b != null && !In(b.transform.position)) return b.bounds.Contains(p - shift) ? startTile : null;
+            if (ownStart == null && Time.time > ownStartAt)
+            {
+                ownStartAt = Time.time + 5f;
+                ownStart = GameObject.FindGameObjectsWithTag("SpecialStartRoomBounds").Where(o => In(o.transform.position)).Select(o => o.GetComponent<Collider>()).FirstOrDefault(c => c != null);
+            }
+            return ownStart != null && ownStart.bounds.Contains(p) ? startTile : null;
         }
 
         // ---------- Host: Türen, Bonus-Schrott, Monster ----------
@@ -337,7 +361,7 @@ namespace LethalFlow.Modules.Gameplay.Green
             foreach (var s in root.GetComponentsInChildren<SpawnSyncedObject>())
             {
                 if (s.spawnPrefab == null) continue;
-                // Strom hängt am ersten Gebäude: kein zweiter Reaktorkern, kein zweiter Sicherungskasten (Vanilla kennt nur einen)
+                // Kein zweiter Reaktorkern und kein zweiter Sicherungskasten: beide schalten immer den Strom des ersten Gebäudes
                 if (s.spawnPrefab.GetComponentInChildren<LungProp>(true) != null || s.spawnPrefab.GetComponentInChildren<BreakerBox>(true) != null) continue;
                 try
                 {

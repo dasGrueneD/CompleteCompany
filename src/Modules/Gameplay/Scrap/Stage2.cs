@@ -381,7 +381,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             ulong id = s.No.NetworkObjectId;
             Alarm(id);
             Messages.SendToClients(MsgAlarm, 16, w => w.WriteValueSafe(id));
-            try { RoundManager.Instance.SwitchPower(false); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Aktenkoffer Strom: " + e.Message); }
+            // 1.7.0: im zweiten Gebäude bleibt das Licht an, dort gibt es keinen Sicherungskasten zum Wiedereinschalten
+            if (!Green.GreenBuilding.In(s.transform.position)) try { RoundManager.Instance.SwitchPower(false); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Aktenkoffer Strom: " + e.Message); }
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: Aktenkoffer-Alarm ausgelöst.");
         }
 
