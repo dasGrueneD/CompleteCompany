@@ -107,7 +107,7 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 - **Signature colour:** your own colour for glowing trails and spray paint
 
 ### Display
-- **HUD** for health, stamina and battery
+- **HUD** for health, stamina and battery. Weight in lb or kg, and the Jarvis display can be switched off in Modify Flow without a restart
 - **Crosshair**, **hit marker** and bigger **name tags**
 - **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**
