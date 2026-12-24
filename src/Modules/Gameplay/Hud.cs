@@ -114,6 +114,16 @@ namespace LethalFlow.Modules.Gameplay
             return Mathf.RoundToInt(k ? lb * 0.4536f : lb);
         }
 
+        /// <summary>Element, in dem Leben, Ausdauer und Akku hängen (Elads HUD oder die Figur des Spiels).</summary>
+        internal static Transform PlayerInfo(HUDManager hud)
+        {
+            var e = hudElements(hud);
+            return e != null && e.Length > 2 && e[2] != null && e[2].canvasGroup != null ? e[2].canvasGroup.transform : null;
+        }
+
+        /// <summary>Sichtbarkeit des Lebens nach „Leben anzeigen“.</summary>
+        internal static float HealthAlpha => HudView.instance != null ? HudView.instance.HealthAlpha : 1f;
+
         internal static readonly Color BatteryYellow = new Color(1f, 0.824f, 0.227f);   // #FFD23A
 
         public static void PlayerLateUpdate(PlayerControllerB __instance)
@@ -129,6 +139,7 @@ namespace LethalFlow.Modules.Gameplay
             private Image healthBar, staminaBar, staminaBarChangeFG, batteryBar, flashlightBar;
             private TextMeshProUGUI healthText, healthText2, staminaText, carryText, batteryText, flashlightText;
             private Color staminaColor;
+            internal float HealthAlpha => healthGroup.alpha;
             private readonly Color staminaWarnColor = new Color(255f, 0f, 0f);   // wie im Original
             private float colorLerp, lastHealthChange;
             private int lastHealth = 100;

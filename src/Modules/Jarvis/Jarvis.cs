@@ -81,7 +81,7 @@ namespace LethalFlow.Modules.Jarvis
             var raw = c.Bind(Section, "Anzeige", "", "");   // Rohtext aus der Datei, leer = noch kein Eintrag
             string old = raw.Value.Trim();
             c.Remove(raw.Definition);
-            var e = c.Bind(Section, "Anzeige", HudModel.Oszilloskop, "Jarvis-Anzeige oben links: zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet. Aus = keine Anzeige, der Chat sitzt dann unten links wie im Spiel. Oszilloskop = Linie unter der Ausdauer mit dem Chat darunter.");
+            var e = c.Bind(Section, "Anzeige", HudModel.Oszilloskop, "Jarvis-Anzeige oben links: zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet. Aus = keine Anzeige, der Chat sitzt dann unten links wie im Spiel. Oszilloskop = Linie unter der Ausdauer mit dem Chat darunter. Linse = Kameraauge mit Leben und Ausdauer als Ring, beim Sprechen erscheint ein Pixel-Gesicht. Visierrand = Leben und Ausdauer als Linien in der Bildschirmecke.");
             if (old.Equals("false", StringComparison.OrdinalIgnoreCase)) e.Value = HudModel.Aus;
             else if (Enum.TryParse(old, true, out HudModel m) && Enum.IsDefined(typeof(HudModel), m)) e.Value = m;
             return e;

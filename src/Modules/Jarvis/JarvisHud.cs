@@ -14,16 +14,15 @@ using System;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
+using S = LethalFlow.Modules.Jarvis.HudState;
 
 namespace LethalFlow.Modules.Jarvis
 {
     /// <summary>Modell der Jarvis-Anzeige ([Jarvis] Anzeige), im Spiel umschaltbar.</summary>
-    internal enum HudModel { Aus, Oszilloskop }
+    internal enum HudModel { Aus, Oszilloskop, Linse, Visierrand }
 
     internal sealed class JarvisHud : MonoBehaviour
     {
-        private enum S { Still, Listen, Speak, Wait }
-
         private const int TW = 112, TH = 26;
         private const float PW = 205f, ChatH = 279f, HeadH = 31f; // 0.25.7: Zeitleiste unter dem Ausschlag der Linie; // 0.25.6: Text jetzt volle Breite, 4 lange Nachrichten brauchen ~234 // 0.25.5: ein Kasten: Linie = Oberkante, darunter Zeitbalken + JARVIS/HÖRT ZU, dann 4 lange Nachrichten
         private static readonly Color Hud = new Color(1f, 0.353f, 0.12f);
@@ -43,6 +42,8 @@ namespace LethalFlow.Modules.Jarvis
         private Texture2D tex;
         private Color32[] px;
         private float level, t0;
+        private HudFaceView face;   // Linse oder Visierrand, sonst null
+        private float seconds;      // Restzeit beim Zuhören, kleiner 0 = keine
         private S state = S.Still;
 
         internal static void Create()
@@ -75,6 +76,14 @@ namespace LethalFlow.Modules.Jarvis
             root = null;
             if (hud.Chat == null || hud.Chat.canvasGroup == null || hud.chatText == null) return false;
             var blc = (RectTransform)hud.Chat.canvasGroup.transform;   // BottomLeftCorner = Chat-Element
+            if (Model != HudModel.Oszilloskop)
+            {
+                face = new HudFaceView(hud, blc.parent, Model);
+                root = face.Root.gameObject;
+                HangChat(hud, blc, face.Root, new Vector2(17f, -face.ChatTop), 1f / HudFaceView.Scale, (440f - face.ChatTop) * HudFaceView.Scale, 4f);
+                LethalFlowPlugin.Log.LogInfo($"[Jarvis] Anzeige {Model} mit Chat oben links eingebaut.");
+                return true;
+            }
             var panel = Child("LethalFlow.JarvisPanel", blc.parent);
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 1);
             panel.anchoredPosition = new Vector2(31, -118);   // 0.25.5: Mitte der Jarvis-Linie = Oberkante des Kastens;   // 0.25.4: linke Kante bündig mit den Balken; 0.25.3: Lebensleiste steht jetzt über der Ausdauer, Jarvis dicht unter dem Ausdauer-Text
@@ -108,15 +117,22 @@ namespace LethalFlow.Modules.Jarvis
             var bar = Child("Bar", cd); Stretch(bar); bar.pivot = new Vector2(0, 0.5f);
             cdBar = bar.gameObject.AddComponent<Image>(); cdBar.color = Hud;
 
-            // Chat in den Kasten
+            HangChat(hud, blc, panel, Vector2.zero, 1f, ChatH, HeadH);
+            LethalFlowPlugin.Log.LogInfo("[Jarvis] Anzeige mit Chat oben links eingebaut.");
+            return true;
+        }
+
+        /// <summary>Hängt den Chat des Spiels in die Anzeige: Platz der linken oberen Ecke, Höhe und oberer Rand für den Text.</summary>
+        private void HangChat(HUDManager hud, RectTransform blc, RectTransform panel, Vector2 pos, float scale, float height, float head)
+        {
             home = new ChatHome(hud, blc);
             blc.SetParent(panel, false);
             blc.anchorMin = blc.anchorMax = blc.pivot = new Vector2(0, 1);
-            blc.anchoredPosition = new Vector2(0, 0);
+            blc.anchoredPosition = pos;
             blc.SetAsFirstSibling();   // Chat-Hintergrund hinter Linie und Schrift
-            blc.sizeDelta = new Vector2(PW, ChatH);
+            blc.sizeDelta = new Vector2(PW, height);
             blc.localRotation = Quaternion.identity;
-            blc.localScale = Vector3.one;
+            blc.localScale = Vector3.one * scale;
             foreach (Transform ch in blc)
             {
                 var img = ch.GetComponent<Image>();
@@ -129,7 +145,7 @@ namespace LethalFlow.Modules.Jarvis
             var ct = hud.chatText.rectTransform;
             chatRect = ct; typingShown = false;
             ct.anchorMin = Vector2.zero; ct.anchorMax = Vector2.one; ct.pivot = new Vector2(0.5f, 0.5f);
-            ct.offsetMin = new Vector2(0, 4); ct.offsetMax = new Vector2(0, -HeadH);   // 0.25.6: Text bündig mit der Linie
+            ct.offsetMin = new Vector2(0, 4); ct.offsetMax = new Vector2(0, -head);   // 0.25.6: Text bündig mit der Linie
             hud.chatText.alignment = TextAlignmentOptions.TopLeft;   // 0.26.5: Nachrichten beginnen an der Oberkante und laufen nach unten
             hud.chatText.margin = Vector4.zero;   // unten nur beim Tippen Platz für die Eingabezeile (siehe Update)
             ct.localRotation = Quaternion.identity; ct.localScale = Vector3.one;
@@ -146,14 +162,13 @@ namespace LethalFlow.Modules.Jarvis
             foreach (var g in panel.GetComponentsInChildren<Graphic>(true))
                 if (g.GetComponentInParent<TMP_InputField>() == null) g.raycastTarget = false;
             hud.PingHUDElement(hud.Chat, 0f, 0f, 0f);
-            LethalFlowPlugin.Log.LogInfo("[Jarvis] Anzeige mit Chat oben links eingebaut.");
-            return true;
         }
 
         /// <summary>Anzeige abbauen und den Chat wieder so hinstellen, wie das Spiel ihn gebaut hat.</summary>
         private void Teardown(HUDManager hud)
         {
             home?.Restore(hud);
+            face?.Restore(); face = null;
             home = null; chatRect = null; typingShown = false;
             if (root != null) Destroy(root);
             root = null; line = null; tag = title = null; cdBar = null; frameGroup = headGroup = cdGroup = null;
@@ -239,12 +254,12 @@ namespace LethalFlow.Modules.Jarvis
         // ---------- Zustand ----------
         private S Current(JarvisBehaviour j, float now, out float countdown)
         {
-            countdown = -1f;
+            countdown = -1f; seconds = -1f;
             if (ForceState != null && Enum.TryParse(ForceState, out S fs)) { countdown = fs == S.Speak || fs == S.Still ? -1f : 0.6f; return fs; }
             if (j.IsSpeaking) return S.Speak;
             if (Dialog.Active && Dialog.Dictating)
             {
-                if (Dialog.DictStart > 0f) countdown = Mathf.Clamp01(1f - (now - Dialog.DictStart) / 10f);
+                if (Dialog.DictStart > 0f) { seconds = Mathf.Max(0f, 10f - (now - Dialog.DictStart)); countdown = Mathf.Clamp01(seconds / 10f); }
                 return S.Listen;
             }
             if (Dialog.Active)
@@ -255,7 +270,7 @@ namespace LethalFlow.Modules.Jarvis
             }
             if (Jarvis.Ear != null && Jarvis.Ear.KeyHeld) { countdown = 1f; return S.Listen; }
             float left = j.ArmedLeft(now);
-            if (left > 0f) { countdown = Mathf.Clamp01(left / Mathf.Max(1f, Jarvis.CfgListenSeconds.Value)); return S.Listen; }
+            if (left > 0f) { seconds = left; countdown = Mathf.Clamp01(left / Mathf.Max(1f, Jarvis.CfgListenSeconds.Value)); return S.Listen; }
             return S.Still;
         }
 
@@ -279,7 +294,7 @@ namespace LethalFlow.Modules.Jarvis
             if (hud != builtFor || Model != builtModel)   // neue Lobby oder anderes Modell gewählt (wirkt sofort)
             {
                 bool switched = hud == builtFor;
-                if (!switched) home = null;                // altes HUD ist mit der Szene verschwunden
+                if (!switched) { home = null; face = null; }                // altes HUD ist mit der Szene verschwunden
                 builtFor = hud; builtModel = Model;
                 try
                 {
@@ -301,6 +316,7 @@ namespace LethalFlow.Modules.Jarvis
             }
             ChatWatchdog(hud, typing);
             bool show = On && Jarvis.Unlocked && j != null && Jarvis.Ear != null && me != null && !me.isPlayerDead;   // 0.71: Balken erst mit Funk-Grundmodul
+            if (face != null) { if (me != null && !me.isPlayerDead) TickFace(me, j, show); return; }
             line.enabled = show;
             title.enabled = tag.enabled = show;
             if (!show) { frameGroup.alpha = 0f; cdGroup.alpha = 0f; return; }
@@ -320,12 +336,31 @@ namespace LethalFlow.Modules.Jarvis
             // 0.64: geändertes Hotword steht auch im Kasten
             var hot = Jarvis.CfgHotword.Value;
             if (!ReferenceEquals(hot, shownHot)) { shownHot = hot; title.text = Jarvis.Hotword.ToUpperInvariant(); }
-            tag.text = s == S.Listen ? L.J("HÖRT ZU", "LISTENING") : s == S.Speak ? L.J("SPRICHT", "SPEAKING") : s == S.Wait ? L.J("JA / NEIN ?", "YES / NO ?") : "";
+            tag.text = StateText(s);
 
             float target = s == S.Listen ? Mathf.Clamp01(Jarvis.Ear.Level * 6f) + 0.06f : s == S.Speak ? Mathf.Clamp01(j.VoiceLevel * 5f) : 0f;
             if (ForceState != null && s != S.Still) target = 0.45f + 0.35f * Mathf.Sin(now * 9f) * Mathf.Sin(now * 3.1f);
             level += (target - level) * (target > level ? 0.45f : 0.18f);
             Draw(s, now, t);
+        }
+
+        internal static string StateText(S s) => s == S.Listen ? L.J("HÖRT ZU", "LISTENING") : s == S.Speak ? L.J("SPRICHT", "SPEAKING") : s == S.Wait ? L.J("JA / NEIN ?", "YES / NO ?") : "";
+
+        /// <summary>Linse und Visierrand zeigen Leben und Ausdauer immer, den Jarvis-Teil erst mit dem Funk-Grundmodul.</summary>
+        private void TickFace(GameNetcodeStuff.PlayerControllerB me, JarvisBehaviour j, bool jarvis)
+        {
+            float now = Time.unscaledTime;
+            var i = new HudInput { Jarvis = jarvis, Left = -1f };
+            seconds = -1f;
+            if (jarvis)
+            {
+                i.State = Current(j, now, out i.Left);
+                i.Mic = Mathf.Clamp01(Jarvis.Ear.Level * 6f); i.Voice = Mathf.Clamp01(j.VoiceLevel * 5f);
+                if (ForceState != null) { i.Mic = i.Voice = 0.45f + 0.35f * Mathf.Sin(now * 9f) * Mathf.Sin(now * 3.1f); if (i.State == S.Listen) seconds = 3f; }
+            }
+            if (i.State != state) { state = i.State; t0 = now; }
+            i.T = now - t0;
+            face.Tick(me, i, Jarvis.Hotword.ToUpperInvariant(), seconds);
         }
 
         // ---------- Zeichnen ----------
