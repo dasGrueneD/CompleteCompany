@@ -1,4 +1,4 @@
-// Hortkäfer-Fehlerflut (1.7.3): "Hoarder bug: my held item is null when attempting to drop it!!" bis über 1000x in einer Runde.
+// Hortkäfer-Fehlerflut (1.7.4): "Hoarder bug: my held item is null when attempting to drop it!!" bis über 1000x in einer Runde.
 //
 // Ursache: Beim Jagd-Auftrag ("Bug Mafia", "Blunderbug", "Stabbin' Bros") darf der Käfer seine Waffe nicht fallen lassen.
 // Gesperrt war beim Host aber nur DropItem. Der Käfer behielt das Teil, DoAIInterval wollte es bei jedem KI-Schritt wieder
@@ -11,6 +11,8 @@
 //    übersprungen und nur einmal je Käfer gemeldet.
 //  - Alle: Teile, die es nicht mehr gibt (verkauft, gelöscht), aus der Hand und aus der gemeinsamen Käfer-Liste nehmen.
 //    Das Spiel greift sonst jedes Mal ins Leere und die Käfer-KI bleibt stehen.
+//  - Lässt ein Auftrags-Käfer seine Waffe fallen (Tod), wird sie wieder ein normales Teil. Der Auftrag stellt sie beim Host auf
+//    "vom Gegner gehalten" und die Schrotflinte auf "nicht greifbar", das Spiel setzt beides beim Käfer nie zurück.
 
 using System.Collections.Generic;
 using HarmonyLib;
@@ -29,7 +31,7 @@ namespace LethalFlow.Modules.Gameplay.Fixes
             var t = typeof(HoarderBugFix);
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(HoarderBugAI), "DropItemAndCallDropRPC"), prefix: new HarmonyMethod(t, nameof(BeforeDropAndSend)));
-            h.Patch(AccessTools.Method(typeof(HoarderBugAI), "DropItem"), prefix: new HarmonyMethod(t, nameof(BeforeDrop)));
+            h.Patch(AccessTools.Method(typeof(HoarderBugAI), "DropItem"), prefix: new HarmonyMethod(t, nameof(BeforeDrop)), postfix: new HarmonyMethod(t, nameof(AfterDrop)));
             // Update deckt Host und Mitspieler ab, DoAIInterval läuft daraus; GrabItem und KillEnemy kommen als Nachricht dazwischen
             foreach (var m in new[] { "Update", "GrabItem", "KillEnemy" })
                 h.Patch(AccessTools.Method(typeof(HoarderBugAI), m), prefix: new HarmonyMethod(t, nameof(Clean)));
@@ -54,11 +56,19 @@ namespace LethalFlow.Modules.Gameplay.Fixes
             return false;
         }
 
-        public static bool BeforeDrop(HoarderBugAI __instance)
+        public static bool BeforeDrop(HoarderBugAI __instance, out GrabbableObject __state)
         {
+            __state = __instance.heldItem?.itemGrabbableObject;
             if (sending(__instance) || __instance.heldItem != null) return true;   // sending = eigene Nachricht kommt zurück, das Spiel setzt nur den Merker zurück
             Report(__instance, "sollte ein Teil ablegen, hält aber keins (übersprungen)");
             return false;
+        }
+
+        public static void AfterDrop(HoarderBugAI __instance, GrabbableObject __state)
+        {
+            if (__state == null || __instance.heldItem != null || !__state.isHeldByEnemy) return;   // noch in der Hand, oder ein gewöhnliches Teil
+            __state.isHeldByEnemy = false;
+            __state.grabbable = true;
         }
 
         private static void Report(HoarderBugAI bug, string what)

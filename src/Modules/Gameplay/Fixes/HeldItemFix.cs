@@ -1,4 +1,4 @@
-// Schwebende Teile (1.7.3): eine Taschenlampe hing vor der Figur in der Luft, obwohl sie niemand in der Hand hatte.
+// Schwebende Teile (1.7.4): eine Taschenlampe hing vor der Figur in der Luft, obwohl sie niemand in der Hand hatte.
 //
 // Ein Teil folgt der Hand, solange parentObject auf den Hand-Punkt eines Spielers zeigt. Hat der Spieler es laut Spiel nicht
 // mehr in der Hand, bleibt es ohne diesen Fix sichtbar vor ihm hängen. Der bekannte Auslöser (Fäuste hoch mit einem Teil aus

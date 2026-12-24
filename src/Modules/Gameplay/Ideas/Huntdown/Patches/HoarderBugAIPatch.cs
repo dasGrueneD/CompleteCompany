@@ -120,7 +120,7 @@ internal class HoarderBugAIPatch
 		return false;
 	}
 
-	// 1.7.3: auch HoarderBugFix fragt das (dort wird schon das Senden gesperrt)
+	// 1.7.4: auch HoarderBugFix fragt das (dort wird schon das Senden gesperrt)
 	internal static bool KeepsItem(HoarderBugAI bug)
 	{
 		if (!Huntdown._isHost || Huntdown._currentMission == null)
@@ -175,7 +175,8 @@ internal class HoarderBugAIPatch
 			if (itemGrabbableObject.GetComponent<ShotgunItem>() != null && __instance.angryTimer > 0f)
 			{
 				_blunderbugAngryTimer += Time.deltaTime;
-				if (_blunderbugAngryTimer >= 1f && _blunderbugShootTimer >= 3f)
+				// wütend, aber gerade niemand im Blick (watchingPlayer null): warten statt schießen, sonst Fehler in jedem Bild
+				if (_blunderbugAngryTimer >= 1f && _blunderbugShootTimer >= 3f && __instance.watchingPlayer != null)
 				{
 					ShootGun((ShotgunItem)itemGrabbableObject, __instance);
 					_blunderbugShootTimer = 0f;

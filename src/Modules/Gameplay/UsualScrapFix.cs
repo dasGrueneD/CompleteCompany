@@ -7,7 +7,7 @@
 //
 // Lösung: Diese Schreibzugriffe werden nur noch auf dem Host ausgeführt. Die Clients bekommen die Werte
 // ohnehin automatisch vom Host (der dieselbe Animation laufen lässt), Aussehen und Ablauf bleiben gleich.
-// 1.7.3 dazu: die Schere (SizableScissors). GrabItem startet die Verletzungs-Schleife nur beim Spieler, der sie aufhebt;
+// 1.7.4 dazu: die Schere (SizableScissors). GrabItem startet die Verletzungs-Schleife nur beim Spieler, der sie aufhebt;
 // DiscardItem läuft aber bei allen und stoppt sie ungeprüft. Bei allen anderen war sie nie gestartet → NullReferenceException
 // beim Ablegen und Werfen. Die übrigen UsualScrap-Skripte prüfen vorher selbst (durchgesehen in 2.0.7).
 //

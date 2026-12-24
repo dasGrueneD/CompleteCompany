@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.7.2";
+        public const string PluginVersion = "1.7.4";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -186,8 +186,8 @@ namespace LethalFlow
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
-            Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.3
-            Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.3
+            Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.4
+            Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.4
             Merged("Monster-Sounds", "Fehlende oder falsche Monster- und Geräusch-Sounds repariert, z. B. Todesgeräusche, Türen, Cruiser (ersetzt EnemySoundFixes).",
                 Ext.EnemySoundFixes.Plugin.Install, "butterystancakes.lethalcompany.enemysoundfixes");
             Merged("Gegenstände-Fixes", "Gegenstände liegen richtig: kein Durchfallen durch Boden/Schrank, richtige Lage im Regal, gerade Ausrichtung, Funken beim Gewitter (ersetzt Matty's Fixes).",
