@@ -102,6 +102,7 @@ namespace LethalFlow.Modules.Gameplay.Green
             vanillaDone = true;
             if (!HostSync.IsHost) return;
             if (Object.FindObjectsOfType<GrabbableObject>().Any(IsGreen)) HostStart("grüne Pyramide auf dem Mond");
+            else LethalFlowPlugin.Log.LogInfo("Zweites Gebäude: heute keins, keine grüne Pyramide auf dem Mond.");
         }
 
         internal static bool IsGreen(GrabbableObject g) { var d = g != null ? OwnScrap.Def(g) : null; return d != null && d.Effect == Effect.GreenPyramid; }
@@ -113,8 +114,10 @@ namespace LethalFlow.Modules.Gameplay.Green
             if (started) return true;
             var rm = RoundManager.Instance;
             var sor = StartOfRound.Instance;
-            if (!HostSync.IsHost || rm == null || sor == null || sor.inShipPhase || !vanillaDone || !rm.currentLevel.spawnEnemiesAndScrap
-                || rm.dungeonGenerator == null || rm.dungeonGenerator.Generator.CurrentDungeon == null) return false;
+            // Nicht nach inShipPhase fragen: Vanilla schaltet das erst nach SetExitIDs um (Test 1.7.0). vanillaDone gilt nur auf dem Mond.
+            string no = !HostSync.IsHost ? "nicht Host" : rm == null || sor == null ? "keine Runde" : !vanillaDone ? "erstes Gebäude noch nicht fertig"
+                : !rm.currentLevel.spawnEnemiesAndScrap ? "Mond ohne Gebäude" : rm.dungeonGenerator == null || rm.dungeonGenerator.Generator.CurrentDungeon == null ? "erstes Gebäude nicht gefunden" : null;
+            if (no != null) { LethalFlowPlugin.Log.LogWarning($"Zweites Gebäude: nicht erzeugt ({why}): {no}."); return false; }
             int seed = new System.Random(sor.randomMapSeed + 7177).Next(1, int.MaxValue);
             LethalFlowPlugin.Log.LogInfo($"Zweites Gebäude: wird erzeugt ({why}), Seed {seed}.");
             Messages.SendToClients(MsgGen, 8, w => w.WriteValueSafe(seed));
