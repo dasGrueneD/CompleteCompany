@@ -19,7 +19,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
     {
         internal const string MsgPlace = "shadow.portals", MsgPress = "shadow.press";
         private const int Count = 3;
-        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, LampLumen = 120f;
+        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, LampLumen = 250f;
 
         private sealed class Portal
         {

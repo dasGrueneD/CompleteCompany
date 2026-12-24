@@ -311,6 +311,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                 if (Scrap.ScrapEffects.PunchVase(h.transform)) { hit = true; break; }   // 1.3.0: liegende Vase zerbricht
                 if (!h.transform.TryGetComponent<IHittable>(out var target) || h.transform == p.transform) continue;
                 if (h.point != Vector3.zero && Physics.Linecast(cam.position, h.point, out _, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore)) continue;
+                if (target is EnemyAICollisionDetect other && Shadow.ShadowEnemies.Apart(other.mainScript, p)) continue;   // Monster der anderen Welt: hindurchschlagen
                 hit = true;
                 bool clingHit = Clingers > 0 && Random.Range(0, 100) < Clingers;
                 if (!clingHit && target is BushWolfTongueCollider t && t.bushWolfScript.draggingPlayer == p) continue;
@@ -414,6 +415,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool HitLocal(EnemyAI __instance, int force, PlayerControllerB playerWhoHit, bool playHitSFX, int hitID)
         {
             if (force != Marker) return true;
+            if (Shadow.ShadowEnemies.Apart(__instance, playerWhoHit)) return false;   // 1.6.5: HarmonyX führt diesen Prefix auch aus, wenn die Schattenwelt den Schlag schon gesperrt hat
             __instance.HitEnemy(Damage(__instance), playerWhoHit, playHitSFX, hitID);
             __instance.HitEnemyServerRpc(force, (int)playerWhoHit.playerClientId, playHitSFX, hitID);
             return false;
