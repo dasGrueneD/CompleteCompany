@@ -43,7 +43,8 @@ namespace LethalFlow.Modules.Gameplay.Death
             // Die Lampe lag auf der rechten Maustaste, wie die Abstimmung „früher losfliegen“. Neue Zeile mit Standard F;
             // wer selbst eine andere Taste gewählt hatte, behält sie.
             var oldLight = LethalFlowPlugin.Cfg.Bind(Menu.FlowKeys.Section, "zuschauen-lampe", "<Mouse>/rightButton", "alt, ersetzt durch zuschauen-licht");
-            var own = Menu.FlowKeys.Adopt(oldLight) ?? Menu.FlowKeys.Adopt(keyLight);
+            string own = Menu.FlowKeys.Adopt(oldLight), older = Menu.FlowKeys.Adopt(keyLight);   // beide Zeilen entfernen
+            own = own ?? older;
             if (own == "<Mouse>/rightButton") own = null;
             light = Menu.FlowKeys.Register("zuschauen-licht", "Zuschauen: Lampe", dead, "Tot", "<Keyboard>/f", "", own).Action;
             zoomIn = Menu.FlowKeys.Register("zuschauen-naeher", "Zuschauen: näher", dead, "Tot", "<Mouse>/scroll/up").Action;
