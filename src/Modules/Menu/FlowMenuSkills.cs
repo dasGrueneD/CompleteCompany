@@ -21,7 +21,10 @@ namespace LethalFlow.Modules.Menu
     internal sealed partial class FlowMenuUI
     {
         private const float NW = 248, NH = 122, COLP = 304, ROWP = 150, HEADH = 52, PADIN = 22, SECGAP = 40, LEFT = 40, TOP = 40;
-        private const float MINZ = 16f / 21f, MAXZ = 1.4f, DetailW = 476f;
+        private const float MAXZ = 1.4f, DetailW = 476f;
+
+        /// <summary>Kleinster Zoom: Namen (Größe 21) bleiben 16 echte Pixel groß.</summary>
+        private static float MINZ => 16f / 21f * 100f / Theme.FontScale;
 
         private sealed class SkSec { public TreeGroup G; public List<TreeNode> Nodes = new List<TreeNode>(); public float Top, H; public char Letter; }
         private sealed class SkLayout { public List<SkSec> Secs = new List<SkSec>(); public Dictionary<string, Vector2> Pos = new Dictionary<string, Vector2>(); public float BandX, BandW, W, H; public List<TreeNode> Gutter = new List<TreeNode>(); }
@@ -81,7 +84,7 @@ namespace LethalFlow.Modules.Menu
             foreach (var t in SkillTreeData.Trees)
             {
                 var tt = t; bool on = t.Id == skTree;
-                string name = Clean(Skills.SkillEn.Word(t.Name)).ToUpperInvariant(), small = t.Team ? L.T("Punkte TP · ganze Crew", "Points TP · whole crew") : L.T("Punkte PP · nur für dich", "Points PP · only for you");
+                string name = Clean(Skills.SkillEn.Word(t.Name)).ToUpperInvariant(), small = Compact ? (t.Team ? L.T("ganze Crew", "whole crew") : L.T("nur für dich", "only for you")) : t.Team ? L.T("Punkte TP · ganze Crew", "Points TP · whole crew") : L.T("Punkte PP · nur für dich", "Points PP · only for you");
                 var tab = W.Rect("Tab_" + t.Id, top);
                 var img = W.Img(tab, on ? P.Card : P.Paper2);
                 float h = on ? 64 : 58;
@@ -172,8 +175,11 @@ namespace LethalFlow.Modules.Menu
             var ctl = W.TopBar(W.Rect("Ctl", col), y, 54);
             W.Img(ctl, P.Paper2, false); W.Edge(ctl, 1, P.Ink, 2f);
             var ch = W.HRow(ctl, 8, 20, 14, 0, 0); ch.childForceExpandHeight = false;
-            var cl = W.Text(ctl, L.T("ABSCHNITT:", "SECTION:"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "CtlLabel"); cl.fontStyle = FontStyles.Bold;
-            W.Size(cl, minW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, prefW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, minH: 38, prefH: 38);
+            if (!Compact)
+            {
+                var cl = W.Text(ctl, L.T("ABSCHNITT:", "SECTION:"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "CtlLabel"); cl.fontStyle = FontStyles.Bold;
+                W.Size(cl, minW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, prefW: cl.GetPreferredValues(L.T("ABSCHNITT:", "SECTION:")).x + 4, minH: 38, prefH: 38);
+            }
             var jumps = W.Rect("Jumps", ctl); W.Size(jumps, minH: 38, prefH: 38, flexW: 1);
             var jh = W.HRow(jumps, 8); jh.childForceExpandHeight = true;
             jumps.gameObject.AddComponent<RectMask2D>();
@@ -181,7 +187,7 @@ namespace LethalFlow.Modules.Menu
             var zm = W.Btn(ctl, "-", 22, () => SkZoomCenter(1f / 1.15f), out _, BtnStyle.Normal); zm.name = "ZoomOut"; W.Size(zm, minW: 38, prefW: 38, minH: 38, prefH: 38);
             skZoomText = W.Text(ctl, "", 16, P.Ink, TextAlignmentOptions.Center, "Zoom"); skZoomText.fontStyle = FontStyles.Bold; W.Size(skZoomText, minW: 64, prefW: 64, minH: 38, prefH: 38);
             var zp = W.Btn(ctl, "+", 22, () => SkZoomCenter(1.15f), out _, BtnStyle.Normal); zp.name = "ZoomIn"; W.Size(zp, minW: 38, prefW: 38, minH: 38, prefH: 38);
-            var rs = W.Btn(ctl, L.T("Ansicht zurücksetzen", "Reset view"), 16, () => { SkResetView(); }, out var rst, BtnStyle.Dark); rs.name = "ResetView";
+            var rs = W.Btn(ctl, Compact ? L.T("Startansicht", "Reset view") : L.T("Ansicht zurücksetzen", "Reset view"), 16, () => { SkResetView(); }, out var rst, BtnStyle.Dark); rs.name = "ResetView";
             W.Size(rs, minW: rst.GetPreferredValues(rst.text).x + 30, prefW: rst.GetPreferredValues(rst.text).x + 30, minH: 38, prefH: 38);
             y += 54;
 
@@ -203,8 +209,8 @@ namespace LethalFlow.Modules.Menu
             }
             Sw(L.T("Gekauft (voll)", "Bought (full)"), 1); Sw(L.T("Kaufbar", "Buyable"), 2); Sw(L.T("Zu teuer", "Too expensive"), 0); Sw(L.T("Gesperrt", "Locked"), 3);
             var lst = W.Text(lg, L.T("XX = Stufen", "XX = levels"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "LgSteps"); W.Size(lst, minW: 110, prefW: 110, minH: 24, prefH: 24);
-            var hint = W.Text(lg, L.T("Ziehen = verschieben  ·  Mausrad = zoomen", "Drag = move  ·  Mouse wheel = zoom"), 16, P.Ink2, TextAlignmentOptions.MidlineRight, "LgHint");
-            W.Size(hint, minW: 200, flexW: 1, minH: 24, prefH: 24);
+            var hint = W.Text(lg, VW - DetailW < 1040f ? "" : L.T("Ziehen = verschieben  ·  Mausrad = zoomen", "Drag = move  ·  Mouse wheel = zoom"), 16, P.Ink2, TextAlignmentOptions.MidlineRight, "LgHint");
+            W.Size(hint, minW: 0, flexW: 1, minH: 24, prefH: 24);
 
             // Fläche (Rasterpapier)
             skStage = W.Rect("Stage", col);
@@ -238,6 +244,7 @@ namespace LethalFlow.Modules.Menu
             {
                 var sec = s;
                 string label = s.Letter + " · " + Clean(Skills.SkillEn.Word(s.G.Name));
+                if (VW < 1500f) label = label.Split(new[] { " & " }, StringSplitOptions.None)[0];   // sehr große Schrift: nur das erste Wort
                 var b = W.Btn(skJumps, label, 17, () => SkJumpTo(sec), out var bt, BtnStyle.Normal);
                 b.name = "Jump_" + s.Letter;
                 bt.fontStyle = FontStyles.Normal; bt.alignment = TextAlignmentOptions.MidlineLeft; bt.margin = new Vector4(28, 0, 6, 0);

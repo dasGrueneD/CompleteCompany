@@ -56,7 +56,7 @@ namespace LethalFlow.Modules.Menu
             var hl = W.Text(head, L.T("Aktion", "Action"), 17, W.Dim, name: "HeadLabel"); W.Size(hl, minW: 200, prefW: 200, flexW: 1);
             var ha = W.Text(head, L.T("Taste", "Key"), 17, W.Dim, TextAlignmentOptions.Center, "HeadA"); W.Size(ha, minW: 220, prefW: 220);
             var hb = W.Text(head, L.T("Alternativ", "Alternative"), 17, W.Dim, TextAlignmentOptions.Center, "HeadB"); W.Size(hb, minW: 264, prefW: 264);
-            var all = W.Btn(head, "Alle Std.", 15, AskResetAll); all.name = "ResetAllKeys";
+            var all = W.Btn(head, L.T("Alle Std.", "All def."), 16, AskResetAll); all.name = "ResetAllKeys";
             W.Size(all, minW: 96, prefW: 96);
 
             int clashes = 0;
@@ -120,7 +120,7 @@ namespace LethalFlow.Modules.Menu
                 var na = W.Text(rt, "–", 19, W.Faint, TextAlignmentOptions.Center, "NoAlt");
                 W.Size(na, minW: 264, prefW: 264);
             }
-            var std = W.Btn(rt, L.T("Std.", "Def."), 15, () => { SetKey(r, 0, r.Def(0)); if (r.AltPossible) SetKey(r, 1, r.Def(1)); });
+            var std = W.Btn(rt, L.T("Std.", "Def."), 16, () => { SetKey(r, 0, r.Def(0)); if (r.AltPossible) SetKey(r, 1, r.Def(1)); });
             W.Size(std, minW: 96, prefW: 96);
             if (bad > 0) label.color = RedCol;
             return bad;
