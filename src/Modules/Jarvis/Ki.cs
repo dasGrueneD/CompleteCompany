@@ -39,14 +39,27 @@ namespace LethalFlow.Modules.Jarvis
         internal static ConfigEntry<KiMode> CfgMode;
         internal static ConfigEntry<string> CfgModel, CfgModelOther;
 
-        // 0.49.1: Auswahl mit Pfeilen, Stand 11.11.2026, je Anbieter günstig → klug
+        // 0.49.1: Auswahl mit Pfeilen, Stand 24.12.2026, je Anbieter günstig → klug
         internal static readonly string[] Models =
         {
-            "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5", "claude-fable-5-2",
-            "gpt-6-luna", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra",
-            "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-4-argon",
+            "claude-haiku-5-5", "claude-sonnet-5-6", "claude-opus-5-6", "claude-fable-5-2",
+            "gpt-6-luna", "gpt-6.1-terra", "gpt-6.2-sol", "gpt-6.3-astra",
+            "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-argon", "gemini-4-neon",
             "Andere",
         };
+
+        /// <summary>Ersetzt beim Laden abgelöste Modelle durch den Nachfolger (sonst setzt BepInEx still auf das erste der Liste).</summary>
+        private sealed class ModelList : AcceptableValueList<string>
+        {
+            private static readonly Dictionary<string, string> Successor = new Dictionary<string, string>
+            {
+                { "claude-sonnet-5-5", "claude-sonnet-5-6" }, { "claude-opus-5-5", "claude-opus-5-6" },
+                { "gpt-6.1-sol", "gpt-6.2-sol" }, { "gpt-6-astra", "gpt-6.3-astra" }, { "gemini-3.1-pro-preview", "gemini-4-neon" },
+            };
+            public ModelList() : base(Models) { }
+            public override object Clamp(object value) => value is string s && Successor.TryGetValue(s, out var n) ? n : base.Clamp(value);
+            public override bool IsValid(object value) => !(value is string s && Successor.ContainsKey(s)) && base.IsValid(value);
+        }
 
         internal static string Model
         {
@@ -76,7 +89,7 @@ namespace LethalFlow.Modules.Jarvis
             CfgMode = c.Bind(s, "KI wann fragen", KiMode.NurWennUnverstanden, "NurWennUnverstanden: feste Befehle antworten sofort, die KI nur bei Unverstandenem. JederBefehl: jeder Satz nach „Jarvis“ geht zuerst an die KI (langsamer).");
             CfgFiller = c.Bind(s, "KI Überbrückungssätze", true, "Während die KI nachdenkt, sagt Jarvis sofort einen kurzen Satz wie „Gute Frage …“ oder „Einen Moment …“.");
             CfgHostAllow = c.Bind(s, "KI für alle erlauben", true, "HOST-Einstellung: Mitspieler dürfen deinen KI-Schlüssel mitbenutzen (nur wenn du einen hast).");
-            CfgModel = c.Bind(s, "KI-Modell", "claude-haiku-5-5", new ConfigDescription("HOST-Einstellung: welches KI-Modell antwortet. Claude (Anthropic), ChatGPT (OpenAI) oder Gemini (Google), jeweils von günstig/schnell bis klug/teuer. „Andere“ = eigenes Modell aus der Zeile darunter. Für jeden Anbieter braucht der Host einen eigenen Schlüssel.", new AcceptableValueList<string>(Models)));
+            CfgModel = c.Bind(s, "KI-Modell", "claude-haiku-5-5", new ConfigDescription("HOST-Einstellung: welches KI-Modell antwortet. Claude (Anthropic), ChatGPT (OpenAI) oder Gemini (Google), jeweils von günstig/schnell bis klug/teuer. „Andere“ = eigenes Modell aus der Zeile darunter. Für jeden Anbieter braucht der Host einen eigenen Schlüssel.", new ModelList()));
             CfgModelOther = c.Bind(s, "KI-Modell (Andere)", "", "HOST-Einstellung: eigene Modell-ID, wenn oben „Andere“ gewählt ist (z. B. claude-sonnet-5, gpt-6.1-terra, gemini-3.6-flash). Der Anbieter wird am Namen erkannt: claude-…, gpt-… / o…, gemini-….");
             CfgLimit = c.Bind(s, "KI-Anfragen pro Runde", 200, new ConfigDescription("HOST-Einstellung: Höchstzahl KI-Anfragen pro Runde (ab Landung) für alle zusammen.", new AcceptableValueRange<int>(0, 2000)));
             HostSync.Register("jarvis.ki", () => CfgHostAllow.Value && KiKey.Has(ProviderOf(Model)) ? 1f : 0f, 0f);
@@ -240,7 +253,7 @@ namespace LethalFlow.Modules.Jarvis
     }
 
     // ---------- Schlüssel: nur lokal, verschlüsselt mit dem Windows-Schutz ----------
-    // Eine Datei, ein Schlüssel pro Zeile. Anbieter am Anfang erkannt: sk-ant- = Claude, AIza = Gemini, sk- = ChatGPT.
+    // Eine Datei, ein Schlüssel pro Zeile. Anbieter am Anfang erkannt: sk-ant- = Claude, AIza oder AQ. = Gemini, sk- = ChatGPT.
     internal static class KiKey
     {
         // 0.73.3: internationaler, schlichter Name
@@ -275,12 +288,12 @@ namespace LethalFlow.Modules.Jarvis
         private static KiProvider Detect(string k)
         {
             if (k.StartsWith("sk-ant-")) return KiProvider.Claude;
-            if (k.StartsWith("AIza")) return KiProvider.Gemini;
+            if (k.StartsWith("AIza") || k.StartsWith("AQ.")) return KiProvider.Gemini;
             if (k.StartsWith("sk-")) return KiProvider.ChatGPT;
             return KiProvider.Unbekannt;
         }
 
-        private static bool Plausible(string k) => k.Length > 30 && k.Length < 400 && k.All(ch => ch > 32 && ch < 127);
+        private static bool Plausible(string k) => k.Length > 30 && k.Length < 600 && k.All(ch => ch > 32 && ch < 127);
 
         /// <summary>Zeilen lesen, erkannte Schlüssel übernehmen (spätere Zeilen ersetzen frühere desselben Anbieters).</summary>
         private static int Take(string text)
@@ -291,7 +304,7 @@ namespace LethalFlow.Modules.Jarvis
                 var k = line.Trim();
                 if (k.Length == 0 || k.StartsWith("#")) continue;
                 var p = Detect(k);
-                if (p == KiProvider.Unbekannt || !Plausible(k)) { LethalFlowPlugin.Log.LogWarning("[Jarvis] Eine Zeile in der API-KEY-Datei ist kein bekannter Schlüssel (sk-ant-, sk-, AIza) und wird ignoriert."); continue; }
+                if (p == KiProvider.Unbekannt || !Plausible(k)) { LethalFlowPlugin.Log.LogWarning("[Jarvis] Eine Zeile in der API-KEY-Datei ist kein bekannter Schlüssel (sk-ant-, sk-, AIza, AQ.) und wird ignoriert."); continue; }
                 keys[p] = k;
                 n++;
             }
@@ -479,6 +492,10 @@ namespace LethalFlow.Modules.Jarvis
                         ["contents"] = new JArray(new JObject { ["role"] = "user", ["parts"] = new JArray(new JObject { ["text"] = context }) }),
                         ["generationConfig"] = new JObject { ["responseFormat"] = new JObject { ["text"] = new JObject { ["mimeType"] = "APPLICATION_JSON", ["schema"] = gs } } },
                     };
+                    // Ohne Angabe denken die großen Gemini-Modelle mit „medium“/„high“ und brauchen länger als das Zeitlimit von 20 s.
+                    // Nur Gemini 3/4 kennt thinkingLevel; Flash-Lite steht von sich aus auf „minimal“.
+                    if ((model.StartsWith("gemini-3") || model.StartsWith("gemini-4")) && !model.Contains("flash-lite"))
+                        body["generationConfig"]["thinkingConfig"] = new JObject { ["thinkingLevel"] = "low" };
                     break;
                 default:
                     // Anthropic Messages API, Structured Outputs über output_config.format
@@ -525,7 +542,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     LethalFlowPlugin.Log.LogWarning($"[Jarvis] KI-Anfrage an {prov} ({model}) fehlgeschlagen: HTTP {req.responseCode} {ApiError(text) ?? req.error}");
-                    done(Error("antwort", req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
+                    done(Error("antwort", prov == KiProvider.Gemini && GeminiKeyRejected(req.responseCode, text) ? L.J("Der Gemini-Schlüssel wird abgelehnt. Erstelle in AI Studio einen neuen und prüfe das Projekt.", "The Gemini key is rejected. Create a new one in AI Studio and check the project.") : req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
                     yield break;
                 }
                 string result;
@@ -606,7 +623,10 @@ namespace LethalFlow.Modules.Jarvis
             }
         }
 
-        private static bool UsesFallback(string m) => m.StartsWith("claude-opus-5") || m.StartsWith("claude-fable-5") || m.StartsWith("claude-sonnet-5-5");
+        private static bool UsesFallback(string m) => m.StartsWith("claude-opus-5") || m.StartsWith("claude-fable-5") || m.StartsWith("claude-sonnet-5-5") || m.StartsWith("claude-sonnet-5-6");
+
+        private static bool GeminiKeyRejected(long code, string body) =>
+            code == 401 || code == 403 || (body != null && body.Contains("API_KEY_INVALID"));
 
         private static string ApiError(string body)
         {

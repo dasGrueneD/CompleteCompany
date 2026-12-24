@@ -208,12 +208,7 @@ namespace LethalFlow.Modules.Jarvis
             var lk = Lock("SCH-6"); if (lk != null) return lk;   // 0.71 Lastendrohne
             if (InOrbit) return L.J("Wir sind im All.", "We are in space.");
             if (!(Link.AtShip(me) || Link.Walkie(me))) return NoLinkHint(me);
-            if (!Has(w, "loot", "beute", "hol", "holen", "sammle", "sammel", "sammeln", "einsammeln", "schrott", "items", "sachen", "teile"))
-            {
-                // 0.48: "Drohne" allein reicht, Jarvis fragt nach
-                Dialog.Ask(a => Ship.IsYes(a) || Has(a, "drohne", "drone", "beute", "hol", "holen", "sammeln") ? global::LethalFlow.Modules.Ship.DroneLoot.JarvisCmd() : null);
-                return L.J("Soll die Drohne die Beute holen?", "Should the drone fetch the loot?");
-            }
+            // Drohnen-Befehle laufen ohne Rückfrage, auch „Drohne“ allein
             return global::LethalFlow.Modules.Ship.DroneLoot.JarvisCmd();
         }
 

@@ -1,7 +1,7 @@
 // Skill-Tree, Ast Ausrüstung (eigener Code, 0.69). Die meisten Wirkungen stecken in den Modulen:
 // Plätze 5-7 + Flinke Finger + Ladeanzeige + Blitz-Warnung: Feel/InventoryPlus.cs; Akkus: LateGame/Batteries.cs;
 // Sparbirne/Restlicht: DimmingFlashlights.cs; Handgriffe: Feel/DropAll.cs + Info/HoldScan.cs; Beutezettel: Info/ScanList.cs;
-// Leuchtspuren: Feel/GlowTrails.cs (+ Jarvis); Graffiti: Feel/SprayPaint.cs; Fernzünder: Ideas/LaserMines.cs.
+// Leuchtspuren: Feel/GlowTrails.cs (+ Jarvis); Graffiti: Feel/SprayPaint.cs.
 // Gürtel (AUS-0, 0.77.3): ohne Skill ist der Tab-Platz gesperrt. Werkzeug landet beim Aufheben in normalen Plätzen,
 // TAB wechselt nicht hinein (nur heraus, falls dort noch etwas liegt). Klassik-Modus: Platz wie in Vanilla.
 // Hier: Weitblick-Scanner (AUS-8.2) = Scan-Reichweite für Beute +50 % (St.2 +100 %), nur für den eigenen Scan.
@@ -26,7 +26,7 @@ namespace LethalFlow.Modules.Skills
             LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(PlayerControllerB), "FirstEmptyItemSlot"), postfix: new HarmonyMethod(typeof(GearSkills), nameof(NoBeltSlot)) { priority = Priority.Low });
             LethalFlowPlugin.H.Patch(AccessTools.Method(typeof(PlayerControllerB), "UseUtilitySlot_performed"), prefix: new HarmonyMethod(typeof(GearSkills), nameof(NoBeltKey)));
             foreach (var id in new[] { "AUS-00", "AUS-1.1", "AUS-1.2", "AUS-1.3", "AUS-2", "AUS-4.1", "AUS-4.2", "AUS-4.3", "AUS-5.1", "AUS-5.2",
-                "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.3", "AUS-10.1", "AUS-11.1", "AUS-11.2" })
+                "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.3", "AUS-10.1" })
                 SkillLogic.MarkDone(id);
             // Jarvis-Module (Sperren in Jarvis/Commands.cs, Ship.cs, Support.cs, World.cs, Extras.cs)
             foreach (var id in new[] { "JAR-2", "JAR-3", "JAR-4", "JAR-5", "JAR-6", "JAR-7", "JAR-10", "JAR-12", "JAR-13", "JAR-14", "JAR-15" })

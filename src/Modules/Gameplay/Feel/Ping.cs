@@ -4,7 +4,9 @@
 // - Monster = rote Warnung „GEFAHR!“ (ohne Namen, das Spiel soll geheimnisvoll bleiben)
 // - Masked = wie ein Spieler (Name des Vorbilds), sonst würde der Ping ihn verraten
 // - Gegenstand = Name, Spieler = Name, sonst „HIER“
-// Jeder Spieler hat höchstens einen Ping, ein neuer ersetzt den alten.
+// Jeder Spieler hat höchstens einen Ping, ein neuer ersetzt den alten. Noch einmal drücken innerhalb von 10 s nimmt ihn zurück.
+// Sichtbar ist ein Ping nur dort, wo er liegt: draußen (auch Schiff/Drohne), im Gebäude, im zweiten Gebäude; dazu je Welt
+// (Schattenwelt). Entschieden wird bei jedem Zuschauer selbst nach Ort des Pings und der eigenen (bzw. Zuschauer-)Kamera.
 // Netz: Client -> Host "ping.req", Host -> alle "ping.show" (Host zeigt seine eigenen und die der Clients selbst an).
 // 0.85: Drohne pingbar (Wunsch 22.11.), Markierungen auf Drohne/Monster/Spieler/Gegenstand fliegen mit (Ziel = Drohne oder NetworkObjectId).
 
@@ -23,13 +25,18 @@ namespace LethalFlow.Modules.Gameplay.Feel
 {
     internal static class Ping
     {
-        internal enum Kind : byte { Here = 0, Item = 1, Player = 2, Danger = 3, Drone = 4 }
+        internal enum Kind : byte { Here = 0, Item = 1, Player = 2, Danger = 3, Drone = 4, Remove = 5 }
         internal const byte TNone = 0, TDrone = 1, TNet = 2;   // 0.85: Ziel, dem die Markierung folgt
         private static ConfigEntry<float> duration, range, volume;
         private static ConfigEntry<int> size;
         private static ConfigEntry<bool> point;
         private static InputActionRef key;
         private static float nextAllowed;
+        private const float UndoWindow = 10f;
+        private static float undoUntil;   // bis dahin nimmt der nächste Druck den eigenen Ping zurück
+
+        /// <summary>0 = draußen, 1 = Gebäude, 2 = zweites Gebäude (grüne Pyramide). Innenräume liegen weit unter der Oberfläche.</summary>
+        internal static int Zone(Vector3 p) => p.y >= -80f ? 0 : Green.GreenBuilding.In(p) ? 2 : 1;
 
         private sealed class InputActionRef { public UnityEngine.InputSystem.InputAction A; }
 
@@ -42,7 +49,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
             size = c.Bind(S, "Größe", 28, new ConfigDescription("Größe der Markierung und Schrift (Pixel bei 1080p).", new AcceptableValueRange<int>(14, 60)));
             volume = c.Bind(S, "Lautstärke", 0.6f, new ConfigDescription("Lautstärke des kurzen Pings (0 = stumm).", new AcceptableValueRange<float>(0f, 1f)));
             point = c.Bind(S, "Zeigen beim Ping", true, "0.80.2: Beim Pingen macht deine Figur die Zeige-Geste (wie Emote 2).");
-            key = new InputActionRef { A = Menu.FlowKeys.Register("ping", "Ping / Markieren", "Markiert die Stelle, auf die du schaust, für alle. Auf Monstern als Warnung.", "Spieler", "<Mouse>/middleButton").Action };
+            key = new InputActionRef { A = Menu.FlowKeys.Register("ping", "Ping / Markieren", "Markiert die Stelle, auf die du schaust, für alle. Auf Monstern als Warnung. Nochmal innerhalb von 10 s nimmt die Markierung zurück.", "Spieler", "<Mouse>/middleButton").Action };
             key.A.performed += _ => { try { Press(); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Ping: " + e.Message); } };
 
             Messages.On("ping.show", r => { Read(r, out int who, out Vector3 pos, out Kind k, out string label, out Target t); PingUI.Get().Show(who, pos, k, label, t); });
@@ -55,7 +62,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 if (label.Length > 40) label = label.Substring(0, 40);
                 Relay(who, pos, k, label, t);
             });
-            Messages.OnReset += () => PingUI.Clear();
+            Messages.OnReset += () => { PingUI.Clear(); undoUntil = 0f; };
             LethalFlowPlugin.Log.LogInfo("Ping: aktiv (Taste im Reiter Tasten).");
         }
 
@@ -104,11 +111,20 @@ namespace LethalFlow.Modules.Gameplay.Feel
             if (me.quickMenuManager != null && me.quickMenuManager.isMenuOpen) return;
             if (Time.unscaledTime < nextAllowed) return;
             nextAllowed = Time.unscaledTime + 0.4f;
+            int who = (int)me.playerClientId;
+            var nm = NetworkManager.Singleton;
+            if (Time.time < undoUntil)
+            {
+                undoUntil = 0f;
+                if (nm == null || nm.IsServer) { Relay(who, default, Kind.Remove, "", default); return; }
+                PingUI.Get().Show(who, default, Kind.Remove, "");
+                Messages.SendToHost("ping.req", 96, w => Write(w, who, default, Kind.Remove, "", default));
+                return;
+            }
             var cam = drone != null ? drone.transform : me.gameplayCamera.transform;
             if (!Aim(me, cam.position, cam.forward, range.Value, drone != null ? 1.6f : 0f, out var pos, out var kind, out var label, out var tgt)) return;   // 0.80.4: Drohne traf sonst ihren eigenen Körper (~1 m)
-            int who = (int)me.playerClientId;
+            undoUntil = Time.time + Mathf.Min(UndoWindow, duration.Value);
             if (drone == null && point.Value) Point(me);
-            var nm = NetworkManager.Singleton;
             if (nm == null || nm.IsServer) { Relay(who, pos, kind, label, tgt); return; }
             PingUI.Get().Show(who, pos, kind, label, tgt);   // sofort selbst sehen
             Messages.SendToHost("ping.req", 96 + label.Length * 4, w => Write(w, who, pos, kind, label, tgt));
@@ -183,6 +199,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                     return true;
                 }
                 var p = col.GetComponentInParent<PlayerControllerB>();
+                if (p != null && Shadow.ShadowWorld.Separated(me, p)) continue;   // unsichtbar in der anderen Welt
                 if (p != null && p != me && p.isPlayerControlled)
                 {
                     pos = p.transform.position + Vector3.up * 1.2f; kind = Kind.Player; label = p.playerUsername; tgt = Net(p, 1.2f); return true;
@@ -221,7 +238,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
     internal sealed class PingUI : MonoBehaviour
     {
         private static PingUI inst;
-        private sealed class Mark { public int Who; public Vector3 Pos; public Ping.Kind Kind; public string Label; public float Until; public Ping.Target T; public Transform Follow; public RectTransform R; public Image Icon; public TextMeshProUGUI Text, Shadow; }
+        private sealed class Mark { public int Who; public byte World; public Vector3 Pos; public Ping.Kind Kind; public string Label; public float Until; public Ping.Target T; public Transform Follow; public RectTransform R; public Image Icon; public TextMeshProUGUI Text, Shadow; }
         private readonly Dictionary<int, Mark> marks = new Dictionary<int, Mark>();
         private RectTransform root;
         private static Sprite diamond;
@@ -287,8 +304,19 @@ namespace LethalFlow.Modules.Gameplay.Feel
             return t;
         }
 
+        private static byte WorldOf(int idx)
+        {
+            var all = StartOfRound.Instance != null ? StartOfRound.Instance.allPlayerScripts : null;
+            return all != null && idx >= 0 && idx < all.Length ? Shadow.ShadowWorld.World(all[idx]) : (byte)0;
+        }
+
         internal void Show(int who, Vector3 pos, Ping.Kind kind, string label, Ping.Target t = default)
         {
+            if (kind == Ping.Kind.Remove)
+            {
+                if (marks.TryGetValue(who, out var old)) { old.Until = 0f; if (old.R != null) old.R.gameObject.SetActive(false); }
+                return;
+            }
             if (!marks.TryGetValue(who, out var m) || m.R == null)
             {
                 m = new Mark { Who = who };
@@ -301,7 +329,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 m.Shadow = NewText(m.R, "Shadow"); m.Text = NewText(m.R, "Text");
                 marks[who] = m;
             }
-            m.Pos = pos; m.Kind = kind; m.Label = label; m.Until = Time.time + Ping.Duration; m.T = t; m.Follow = null;
+            m.Pos = pos; m.World = WorldOf(who); m.Kind = kind; m.Label = label; m.Until = Time.time + Ping.Duration; m.T = t; m.Follow = null;
             if (t.Type == Ping.TNet)
                 try { var nm = NetworkManager.Singleton; if (nm != null && nm.SpawnManager != null && nm.SpawnManager.SpawnedObjects.TryGetValue(t.Id, out var no) && no != null) m.Follow = no.transform; } catch { }
             int s = Ping.Size;
@@ -309,6 +337,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
             var tr = (RectTransform)m.Text.transform; tr.sizeDelta = new Vector2(500, s * 3); tr.anchoredPosition = new Vector2(0, -s * 1.6f);
             var sr = (RectTransform)m.Shadow.transform; sr.sizeDelta = tr.sizeDelta; sr.anchoredPosition = tr.anchoredPosition + new Vector2(2, -2);
             m.Text.fontSize = m.Shadow.fontSize = Mathf.Max(22f, s * 0.9f);
+            if (!Visible(m, ViewCam(out var viewer), viewer)) { m.R.gameObject.SetActive(false); return; }
             m.R.gameObject.SetActive(true);
             Beep(kind);
         }
@@ -337,13 +366,26 @@ namespace LethalFlow.Modules.Gameplay.Feel
             catch { }
         }
 
+        // Kamera, durch die ich gerade schaue, und der Spieler, dessen Welt ich dabei sehe
+        private static Camera ViewCam(out PlayerControllerB viewer)
+        {
+            var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
+            viewer = me;
+            if (Ship.DronePilot.PilotCam != null) return Ship.DronePilot.PilotCam;
+            if (me == null) return null;
+            var sor = StartOfRound.Instance;
+            if (!me.isPlayerDead || sor == null || sor.spectateCamera == null || !sor.spectateCamera.enabled) return me.gameplayCamera;
+            viewer = me.spectatedPlayerScript;
+            return sor.spectateCamera;
+        }
+
+        private static bool Visible(Mark m, Camera cam, PlayerControllerB viewer) =>
+            cam != null && Ping.Zone(m.Pos) == Ping.Zone(cam.transform.position) && m.World == Shadow.ShadowWorld.World(viewer);
+
         private void LateUpdate()
         {
             if (marks.Count == 0) return;
-            var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
-            Camera cam = null;
-            if (Ship.DronePilot.PilotCam != null) cam = Ship.DronePilot.PilotCam;
-            else if (me != null) cam = me.isPlayerDead && StartOfRound.Instance != null && StartOfRound.Instance.spectateCamera != null && StartOfRound.Instance.spectateCamera.enabled ? StartOfRound.Instance.spectateCamera : me.gameplayCamera;
+            var cam = ViewCam(out var viewer);
             var size = root.rect.size;
             foreach (var m in marks.Values)
             {
@@ -353,6 +395,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 // 0.85: mitfliegen (Drohne, Monster, Spieler, Gegenstand); verschwundenes Ziel = letzte Stelle bleibt
                 if (m.T.Type == Ping.TDrone) { if (Ship.DroneBody.HasPose) m.Pos = Ship.DroneBody.Pos + Vector3.up * m.T.Up; }
                 else if (m.Follow != null) m.Pos = m.Follow.position + Vector3.up * m.T.Up;
+                if (!Visible(m, cam, viewer)) { if (m.R.gameObject.activeSelf) m.R.gameObject.SetActive(false); continue; }
                 var v = cam.WorldToViewportPoint(m.Pos);
                 bool behind = v.z < 0f;
                 if (behind) { v.x = 1f - v.x; v.y = 1f - v.y; }

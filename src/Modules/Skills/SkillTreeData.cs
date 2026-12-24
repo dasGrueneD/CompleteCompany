@@ -44,8 +44,6 @@ namespace LethalFlow.Modules.Skills
             new SkillDef("AUS-9.2", "Spurenleser", "P", "Ausrüstung", new[] { 2 }, "+ Mitspieler-Spuren, Jarvis-Dauer 60 → 120 s", ""),
             new SkillDef("AUS-9.3", "Pfadfinder", "P", "Ausrüstung", new[] { 3 }, "Eigene Spuren immer sichtbar, 10 m weit", ""),
             new SkillDef("AUS-10.1", "Graffiti-Künstler", "P", "Ausrüstung", new[] { 1,2,3 }, "Grafiti hinterlässt Farbe als Makierung\nSprühdose: Farbwechsel, Größe bis 2x\nRadieren, Schütteln 0,15 → 0,3\nSprühdose wird nie leer", ""),
-            new SkillDef("AUS-11.1", "Starker Laser", "P", "Ausrüstung", new[] { 1 }, "Laserpointer-Akku 300 → 450 s", ""),
-            new SkillDef("AUS-11.2", "Fernzünder", "P", "Ausrüstung", new[] { 2 }, "Laser 1 s auf Landmine = Fernzündung", ""),
             new SkillDef("JAR-1", "Funk-Grundmodul", "P", "Jarvis", new[] { 1 }, "Start: Hilfe (nur Freigeschaltetes), Stopp, sei still, Witze, Wie geht's, Uhrzeit (drinnen vage), Nachrichten nach Funkregeln, Hund-Flüstern", ""),
             new SkillDef("JAR-2", "Selbstdiagnose", "P", "Jarvis", new[] { 1 }, "Status, Leben, Gewicht, Inventar; Warnung bei Leben < 30 und > 100 Pfund", ""),
             new SkillDef("JAR-3", "Akku-Check", "P", "Jarvis", new[] { 1 }, "Gibt eine Warnug wenn der Akku unter 15% ist. (Bei allen Elektronischen Geräten)", ""),
@@ -69,7 +67,6 @@ namespace LethalFlow.Modules.Skills
             new SkillDef("SCH-1", "Bullaugen", "T", "Schiff & Orbit", new[] { 1 }, "2 Fenster (Tür + links) mit Rollläden und Schalter", ""),
             new SkillDef("SCH-2", "Panoramaglas", "T", "Schiff & Orbit", new[] { 2 }, "+Boden- und Dachfenster, Lampen unter dem Schiff", ""),
             new SkillDef("SCH-3", "Sphere", "T", "Schiff & Orbit", new[] { 3 }, "Unsichtbare Sphere um das Schiff: Tür im All auf, Laufsteg mit Geländer begehbar\nAntenne auf dem Dach mit [E] reparierbar", "Eine unsichtbare Sphere umschließt das Schiff. Damit könnt ihr im All nach draußen und die Antenne reparieren, die Wetterdaten liefert."),
-            new SkillDef("SCH-4", "Dachleiter", "T", "Schiff & Orbit", new[] { 2 }, "Dachleiter im Orbit an, Schiffsdach begehbar", "Auch im All kommt ihr jetzt aufs Schiffsdach."),
             new SkillDef("SCH-6", "Lastendrohne", "T", "Schiff & Orbit", new[] { 3 }, "Sichtbare Drohne + Live-Bild am rechten Monitor; holt 1 Gegenstand draußen bis 60 m vom Schiff, Abklingzeit 120 s", ""),
             new SkillDef("SCH-7", "Drohnenpilot", "T", "Schiff & Orbit", new[] { 3 }, "Drohne am Terminal selbst fliegen, nur draußen, 150 m, Akku 60 s / 180 s laden (eigene Idee)", ""),
             new SkillDef("SCH-8", "Bordcomputer", "T", "Schiff & Orbit", new[] { 1 }, "Monitore zeigen Quote+Tage, Beute im Schiff, gesammelt/verkauft/Überstunden", ""),
@@ -146,8 +143,6 @@ namespace LethalFlow.Modules.Skills
                     new TreeNode("AUS-9.2", 90f, -980f, false, true),
                     new TreeNode("AUS-9.3", 420f, -980f, false, true),
                     new TreeNode("AUS-10.1", -880f, -1240f, false, true),
-                    new TreeNode("AUS-11.1", -220f, -1160f, false, true),
-                    new TreeNode("AUS-11.2", 90f, -1160f, false, true),
                     new TreeNode("JAR-1", -1490f, -660f, false, true),
                     new TreeNode("JAR-2", -1190f, -570f, false, true),
                     new TreeNode("JAR-3", -880f, -730f, false, true),
@@ -174,7 +169,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeGroup("Jarvis", "#3FE0C5", -1670f, -810f, 2450f, 390f),
                 },
                 new[] {
-                    "KOE-1", "KOE-3", "KOE-1", "KOE-5", "KOE-2", "KOE-10", "KOE-0", "KOE-12", "KOE-0", "KOE-13", "KOE-3", "KOE-13", "AUS-1.1", "AUS-1.2", "AUS-1.2", "AUS-1.3", "AUS-4.1", "AUS-4.2", "AUS-4.2", "AUS-4.3", "AUS-5.1", "AUS-5.2", "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-00", "AUS-8.1", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.2", "AUS-9.3", "AUS-11.1", "AUS-11.2", "JAR-1", "JAR-2", "JAR-4", "JAR-5", "JAR-2", "JAR-6", "JAR-6", "JAR-7", "JAR-1", "JAR-10", "KOE-12", "KOE-11", "KOE-2", "KOE-1", "KOE-5", "KOE-6", "KOE-1", "KOE-0", "KOE-9", "KOE-8", "KOE-9", "KOE-14", "KOE-10", "NEU-3", "AUS-0", "AUS-00", "AUS-0", "AUS-1.1", "AUS-00", "AUS-2", "AUS-4.1", "AUS-9.1", "AUS-6.1", "AUS-4.1", "AUS-6.2", "AUS-7.1", "AUS-6.2", "AUS-11.1", "AUS-6.1", "AUS-5.1", "JAR-2", "JAR-4", "JAR-3", "JAR-13", "CRW-11", "CRW-12", "CRW-12", "CRW-13", "AUS-1.1", "AUS-10.1", "AUS-1.1", "AUS-6.1", "CRW-11", "JAR-1", "JAR-14", "JAR-15", "JAR-12", "JAR-14", "JAR-2", "JAR-12", "KOE-7", "JAR-12", "CRW-11", "AUS-0", "AUS-2", "AUS-8.2", "AUS-10.1", "AUS-1.3", "CRW-11", "KOE-2", "JAR-3", "AUS-4.1", "KOE-2", "KOE-9", "KOE-7", "KOE-8", "KOE-2", "KOE-7", "KOE-5", "KOE-4", "AUS-00", "NEU-4", "NEU-4", "NEU-5", "NEU-5", "NEU-7", "AUS-1.3", "AUS-11.1", "AUS-1.3", "AUS-5.2", "JAR-10", "JAR-3",
+                    "KOE-1", "KOE-3", "KOE-1", "KOE-5", "KOE-2", "KOE-10", "KOE-0", "KOE-12", "KOE-0", "KOE-13", "KOE-3", "KOE-13", "AUS-1.1", "AUS-1.2", "AUS-1.2", "AUS-1.3", "AUS-4.1", "AUS-4.2", "AUS-4.2", "AUS-4.3", "AUS-5.1", "AUS-5.2", "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-00", "AUS-8.1", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.2", "AUS-9.3", "JAR-1", "JAR-2", "JAR-4", "JAR-5", "JAR-2", "JAR-6", "JAR-6", "JAR-7", "JAR-1", "JAR-10", "KOE-12", "KOE-11", "KOE-2", "KOE-1", "KOE-5", "KOE-6", "KOE-1", "KOE-0", "KOE-9", "KOE-8", "KOE-9", "KOE-14", "KOE-10", "NEU-3", "AUS-0", "AUS-00", "AUS-0", "AUS-1.1", "AUS-00", "AUS-2", "AUS-4.1", "AUS-9.1", "AUS-6.1", "AUS-4.1", "AUS-6.2", "AUS-7.1", "AUS-6.1", "AUS-5.1", "JAR-2", "JAR-4", "JAR-3", "JAR-13", "CRW-11", "CRW-12", "CRW-12", "CRW-13", "AUS-1.1", "AUS-10.1", "AUS-1.1", "AUS-6.1", "CRW-11", "JAR-1", "JAR-14", "JAR-15", "JAR-12", "JAR-14", "JAR-2", "JAR-12", "KOE-7", "JAR-12", "CRW-11", "AUS-0", "AUS-2", "AUS-8.2", "AUS-10.1", "AUS-1.3", "CRW-11", "KOE-2", "JAR-3", "AUS-4.1", "KOE-2", "KOE-9", "KOE-7", "KOE-8", "KOE-2", "KOE-7", "KOE-5", "KOE-4", "AUS-00", "NEU-4", "NEU-4", "NEU-5", "NEU-5", "NEU-7", "AUS-1.3", "AUS-5.2", "JAR-10", "JAR-3",
                 }),
             new TreeDef("tT", "Team", true, true,
                 new[] {
@@ -182,7 +177,6 @@ namespace LethalFlow.Modules.Skills
                     new TreeNode("SCH-1", 40f, 240f, false, true),
                     new TreeNode("SCH-2", 350f, 240f, false, true),
                     new TreeNode("SCH-3", 640f, 270f, false, true),
-                    new TreeNode("SCH-4", 920f, 270f, false, true),
                     new TreeNode("SCH-6", 40f, 340f, false, true),
                     new TreeNode("SCH-7", 640f, 340f, false, true),
                     new TreeNode("SCH-8", 40f, 150f, false, true),
@@ -225,7 +219,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeGroup("Crew & Rettung", "#B48CFF", -350f, 660f, 1810f, 230f),
                 },
                 new[] {
-                    "SCH-1", "SCH-2", "SCH-3", "SCH-4", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-6", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-6", "WIR-7", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-4", "NEU-8", "WIR-10", "NEU-9",
+                    "SCH-1", "SCH-2", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-6", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-6", "WIR-7", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-3", "NEU-8", "WIR-10", "NEU-9",
                 }),
         };
     }

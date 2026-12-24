@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.7.2";
+        public const string PluginVersion = "1.9.0";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -164,6 +164,7 @@ namespace LethalFlow
                 Modules.Ship.TouchScreen.Install, "me.pm.TheDeadSnake");
             Merged("Zwei Radarkarten", "Das Terminal hat eine eigene Radarkarte, der große Monitor bleibt bei seinem Spieler (ersetzt TwoRadarMaps). Alle brauchen dieselbe Einstellung.",
                 Modules.Ship.TwoRadar.TwoRadar.Install, "Zaggy1024.TwoRadarMaps");
+            Run("Früher losfliegen", Modules.Gameplay.Death.EarlyLeave.Install);
             Merged("Monstern zuschauen", "Als Toter mit [E] Monstern statt Mitspielern zuschauen, mit Zoom und Lampe (ersetzt SpectateEnemies).",
                 Modules.Gameplay.Death.WatchMonsters.Install, "SpectateEnemy");
             Merged("Letzter Schrei", "Gerade gestorbene Mitspieler hört man noch 2 Sekunden an ihrer Leiche (ersetzt MoreScreams). Die Blackbox nimmt den Schrei mit auf.",
@@ -187,6 +188,8 @@ namespace LethalFlow
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
+            Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.4
+            Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.4
             Merged("Monster-Sounds", "Fehlende oder falsche Monster- und Geräusch-Sounds repariert, z. B. Todesgeräusche, Türen, Cruiser (ersetzt EnemySoundFixes).",
                 Ext.EnemySoundFixes.Plugin.Install, "butterystancakes.lethalcompany.enemysoundfixes");
             Merged("Gegenstände-Fixes", "Gegenstände liegen richtig: kein Durchfallen durch Boden/Schrank, richtige Lage im Regal, gerade Ausrichtung, Funken beim Gewitter (ersetzt Matty's Fixes).",
@@ -228,7 +231,7 @@ namespace LethalFlow
             if (Enabled("Im All nach draußen", "Im Orbit durch die Tür auf den Laufsteg und über die Dachleiter aufs Dach, unsichtbare Wände am Geländer, Tür bleibt offen solange jemand draußen ist. Alle brauchen LethalFlow."))
                 Run("Im All nach draußen", Modules.Ship.OrbitOutside.Install);
             Run("Lampen unter dem Schiff", Modules.Ship.BellyLights.Install);   // 0.71 Skill Panoramaglas (SCH-2)
-            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Skill Dachleiter (SCH-4), Wetter erst mit Antenne
+            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Wetter erst mit reparierter Antenne
             Run("Original-Logo", Modules.Menu.VanillaLogo.Install);
             Run("Später beitreten", Modules.Ship.LateJoin.Install);   // 0.72.2: Nachzügler im Orbit   // 0.72: Lethal-Company-Logo statt More-Company-Schriftzug
             if (Enabled("Licht vom Himmel", "Im Orbit färben die rote und die lila Milchstraße das Schiff und die Spieler von außen ein. Nur lokal, braucht den HDRI-Himmel der Schiffsfenster."))
