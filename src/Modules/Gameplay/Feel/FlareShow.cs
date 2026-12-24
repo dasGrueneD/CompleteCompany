@@ -1,5 +1,6 @@
 // Leuchtfackel, Bild und Ton: spielt auf jedem PC die Bahn ab, die der Host ausgerechnet hat (siehe Flare.cs).
 // Höchstens vier Fackeln beleuchten die Umgebung wirklich (die nächsten zur Kamera, ohne Schatten), alle anderen sind nur zu sehen.
+// Fackeln, die nah beieinander hoch am Himmel stehen, teilen sich ein Licht (jedes kostet Bildzeit): am Boden ist das kaum zu messen.
 // Alle Töne sind selbst berechnet, keine Dateien.
 
 using System;
@@ -22,7 +23,6 @@ namespace LethalFlow.Modules.Gameplay.Feel
         private static FlareShow inst;
         private readonly List<Burning> flares = new List<Burning>();
         private readonly ParticleSystem.Particle[] glow = new ParticleSystem.Particle[1];
-        private float nextSort;
 
         private sealed class Burning
         {
@@ -36,6 +36,11 @@ namespace LethalFlow.Modules.Gameplay.Feel
             public float Start, NextSmoke, NextGround, Height = 3f, Ground;
             public int Seg, NextHit;
             public bool Lit, Out;
+            public Burning Host;          // trägt mein Licht mit, solange Own < 1
+            public float Own = 1f;        // Anteil, den die eigene Lampe selbst leuchtet
+            public float Power;           // Lumen, die diese Fackel gerade abgibt
+            public float Load;            // Lumen der eigenen Lampe samt mitgetragener Fackeln
+            public Vector3 LoadPos; public float LoadHeight;
             public Vector3 Pos;
         }
 
@@ -109,7 +114,6 @@ namespace LethalFlow.Modules.Gameplay.Feel
             f.Hiss.clip = HissClip(); f.Hiss.loop = true; f.Hiss.volume = 0.5f * Flare.Volume;
             f.Hiss.Play();
             flares.Add(f);
-            nextSort = 0f;
             Show(f, Seen(f));
             Shoot(f, f.Pos);
             f.Bang.PlayOneShot(WhooshClip(), Flare.Volume);
@@ -165,7 +169,6 @@ namespace LethalFlow.Modules.Gameplay.Feel
             var sor = StartOfRound.Instance;
             if (sor == null || sor.inShipPhase) { Clear(); return; }
             var cam = Eye(out _);
-            if (Time.time >= nextSort) { nextSort = Time.time + 0.25f; PickLights(cam); }
             for (int i = flares.Count - 1; i >= 0; i--)
             {
                 var f = flares[i];
@@ -173,6 +176,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 if (f.Root == null || t > Flare.Burn + 5f) { if (f.Root != null) Destroy(f.Root); flares.RemoveAt(i); continue; }
                 Tick(f, t, cam);
             }
+            Lights(cam);
         }
 
         private void Tick(Burning f, float t, Vector3 cam)
@@ -195,7 +199,6 @@ namespace LethalFlow.Modules.Gameplay.Feel
             {
                 f.Out = true;
                 f.Hiss.Stop();
-                f.Lamp.enabled = false;
                 if (f.Sparks != null) { var em = f.Sparks.emission; em.enabled = false; }
                 if (f.Dot != null) f.Dot.SetActive(false);
                 if (f.Stick != null) f.Stick.gameObject.SetActive(false);
@@ -209,12 +212,8 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 if (f.Dot != null) f.Dot.transform.position = pos + Vector3.down * Mathf.Max(0f, f.Ground - 0.4f);
             }
             f.Height = Mathf.Lerp(f.Height, Mathf.Clamp(f.Ground, 3f, 60f), Time.deltaTime * 4f);
-            if (f.Lamp.enabled)
-            {
-                // Am Boden kommen immer rund 20 Lux an, egal wie hoch die Fackel steht
-                f.Hd.SetIntensity(4f * Mathf.PI * 20f * f.Height * f.Height * power * Flare.Bright, LightUnit.Lumen);
-                f.Hd.range = Mathf.Clamp(f.Height * 2.2f, 16f, 130f);
-            }
+            // Am Boden kommen immer rund 20 Lux an, egal wie hoch die Fackel steht
+            f.Power = 4f * Mathf.PI * 20f * f.Height * f.Height * power * Flare.Bright;
 
             if (f.Core == null) return;
             float size = Mathf.Max(0.55f, Vector3.Distance(cam, pos) * 0.03f) * power;   // aus der Ferne nicht kleiner als ein heller Stern
@@ -279,11 +278,63 @@ namespace LethalFlow.Modules.Gameplay.Feel
             foreach (var r in f.Root.GetComponentsInChildren<Renderer>(true)) r.enabled = on;
         }
 
+        /// <summary>Verteilt das Licht auf die Lampen. Wechsel blenden eine Sekunde lang über, die Summe bleibt dabei gleich.</summary>
+        private void Lights(Vector3 cam)
+        {
+            foreach (var f in flares)
+            {
+                bool join = false;
+                if (f.Host != null) join = !f.Host.Out && Near(f, f.Host, 0.45f);
+                else if (f.Own >= 1f && !f.Out && !Carries(f))
+                {
+                    // Die älteste Fackel trägt, sie muss ihr Licht selbst machen
+                    foreach (var h in flares)
+                        if (h != f && h.Host == null && !h.Out && h.Start <= f.Start && (f.Host == null || h.Start < f.Host.Start) && Near(f, h, 0.35f)) f.Host = h;
+                    join = f.Host != null;
+                }
+                f.Own = Mathf.MoveTowards(f.Own, join ? 0f : 1f, Time.deltaTime);
+                if (!join && f.Own >= 1f) f.Host = null;
+                f.Load = 0f; f.LoadPos = Vector3.zero; f.LoadHeight = 0f;
+            }
+            foreach (var f in flares)
+            {
+                Give(f, f, f.Power * f.Own);
+                if (f.Host != null) Give(f.Host, f, f.Power * (1f - f.Own));
+            }
+            PickLights(cam);
+            foreach (var f in flares)
+            {
+                if (!f.Lamp.enabled) continue;
+                f.Lamp.transform.position = f.LoadPos / f.Load;
+                f.Hd.SetIntensity(f.Load, LightUnit.Lumen);
+                f.Hd.range = Mathf.Clamp(f.LoadHeight * 2.2f, 16f, 130f);
+            }
+        }
+
+        private static void Give(Burning lamp, Burning from, float lumen)
+        {
+            if (lumen <= 0f) return;
+            lamp.Load += lumen; lamp.LoadPos += from.Pos * lumen; lamp.LoadHeight = Mathf.Max(lamp.LoadHeight, from.Height);
+        }
+
+        // Im Verhältnis zur Höhe über dem Boden so nah, dass unten nur ein Lichtfleck zu sehen ist
+        private static bool Near(Burning a, Burning b, float part)
+        {
+            float d = part * Mathf.Min(a.Height, b.Height);
+            return a.S.World == b.S.World && (a.Pos - b.Pos).sqrMagnitude < d * d;
+        }
+
+        private bool Carries(Burning f)
+        {
+            foreach (var x in flares) if (x.Host == f) return true;
+            return false;
+        }
+
         private void PickLights(Vector3 cam)
         {
             flares.Sort((x, y) => (x.Pos - cam).sqrMagnitude.CompareTo((y.Pos - cam).sqrMagnitude));
             int n = 0;
-            foreach (var f in flares) f.Lamp.enabled = f.Lit && !f.Out && n++ < MaxLights;
+            foreach (var f in flares) f.Lamp.enabled = f.Lit && f.Load > 0f && n++ < MaxLights;
         }
 
         // ================= Material =================
