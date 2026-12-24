@@ -24,13 +24,16 @@ using UnityEngine.UI;
 
 namespace LethalFlow.Modules.Gameplay
 {
+    internal enum HealthShow { Immer, NurBeiSchaden }
+
     internal static class Hud
     {
         public enum PocketFlashlightOptions { Disabled, Vanilla, Separate }
         public enum StaminaTextOptions { Disabled, PercentageOnly, Full }
 
         internal static ConfigEntry<float> hudScale, hideDelay;
-        internal static ConfigEntry<bool> autoHide, timeLeft, hidePlanetInfo;
+        internal static ConfigEntry<bool> timeLeft, hidePlanetInfo;
+        internal static ConfigEntry<HealthShow> healthShow;
         internal static ConfigEntry<PocketFlashlightOptions> flashlightMode;
         internal static ConfigEntry<StaminaTextOptions> staminaText;
         internal static bool kg;
@@ -42,7 +45,10 @@ namespace LethalFlow.Modules.Gameplay
         {
             var c = LethalFlowPlugin.Cfg;
             hudScale = c.Bind("HUD", "Größe", 1f, "Größe des HUD.");
-            autoHide = c.Bind("HUD", "Lebensbalken automatisch ausblenden", true, "Lebensbalken ausblenden, wenn man eine Weile keinen Schaden bekommt.");
+            // Neuer Eintrag mit Standard „Immer“; der alte Schalter (Standard „ausblenden“) entfällt
+            var old = c.Bind("HUD", "Lebensbalken automatisch ausblenden", true, "");
+            c.Remove(old.Definition);
+            healthShow = c.Bind("HUD", "Leben anzeigen", HealthShow.Immer, "Immer = der Lebensbalken bleibt sichtbar. NurBeiSchaden = er blendet aus, wenn man eine Weile keinen Schaden bekommt.");
             hideDelay = c.Bind("HUD", "Ausblenden nach (Sekunden)", 4f, "Zeit ohne Schaden, bis der Lebensbalken ausblendet.");
             flashlightMode = c.Bind("HUD", "Taschenlampen-Akku", PocketFlashlightOptions.Separate, "Disabled = aus, Vanilla = wenn kein Akku-Item in der Hand, Separate = eigenes Feld (empfohlen).");
             staminaText = c.Bind("HUD", "Ausdauer-Text", StaminaTextOptions.PercentageOnly, "Disabled = aus, PercentageOnly = nur Prozent (empfohlen), Full = Prozent und Änderung pro Sekunde.");
@@ -180,7 +186,7 @@ namespace LethalFlow.Modules.Gameplay
                 healthText.text = health.ToString();
                 if (healthText2 != null) healthText2.text = health.ToString();
                 float delay = hideDelay.Value;
-                healthGroup.alpha = autoHide.Value ? Mathf.InverseLerp(delay + 1f, delay, lastHealthChange) : 1f;
+                healthGroup.alpha = healthShow.Value == HealthShow.NurBeiSchaden ? Mathf.InverseLerp(delay + 1f, delay, lastHealthChange) : 1f;
                 flashlightGroup.gameObject.SetActive(UpdateFlashlight(player));
                 batteryGroup.gameObject.SetActive(UpdateBattery(player));
             }

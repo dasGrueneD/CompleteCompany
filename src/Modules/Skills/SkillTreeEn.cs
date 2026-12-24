@@ -44,8 +44,6 @@ namespace LethalFlow.Modules.Skills
             { "AUS-9.2", ("Tracker", "+ teammate trails, Jarvis duration 60 → 120 s", null) },
             { "AUS-9.3", ("Pathfinder", "Own trails always visible, 10 m far", null) },
             { "AUS-10.1", ("Graffiti Artist", "Graffiti leaves paint as a marker\nSpray can: colour change, size up to 2x\nErasing, shaking 0.15 → 0.3\nSpray can never runs empty", null) },
-            { "AUS-11.1", ("Strong Laser", "Laser pointer battery 300 → 450 s", null) },
-            { "AUS-11.2", ("Remote Detonator", "Laser 1 s on a landmine = remote detonation", null) },
             { "JAR-1", ("Radio Base Module", "Start: help (only unlocked), stop, be quiet, jokes, how are you, time (vague inside), messages by radio rules, dog whisper", null) },
             { "JAR-2", ("Self-Diagnosis", "Status, health, weight, inventory; warning at health < 30 and > 100 lb", null) },
             { "JAR-3", ("Battery Check", "Warns when the battery is below 15%. (For all electronic devices)", null) },

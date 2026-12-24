@@ -89,7 +89,8 @@ namespace LethalFlow.Modules.Menu
 
             // ---------- Monster & Fallen ----------
             new Cmd("lf-monster", K, L.T("E (tot)", "E (dead)"), L.T("Zuschauen: zwischen Spielern und Monstern wechseln.", "Spectate: switch between players and monsters."), "CRW-13"),
-            new Cmd("lf-monster", K, L.T("Rechte Maustaste (tot)", "Right mouse button (dead)"), L.T("Zuschauen: Lampe.", "Spectate: light."), "CRW-13"),
+            new Cmd("lf-monster", K, L.T("Rechte Maustaste halten (tot)", "Hold right mouse button (dead)"), L.T("Früher losfliegen (ab 3 Spielern erst bei 2 Toten).", "Leave early (with 3+ players only once 2 are dead).")),
+            new Cmd("lf-monster", K, L.T("F (tot)", "F (dead)"), L.T("Zuschauen: Lampe.", "Spectate: light."), "CRW-13"),
             new Cmd("lf-monster", K, L.T("Mausrad (tot)", "Mouse wheel (dead)"), L.T("Zuschauen: näher / weiter weg.", "Spectate: closer / further away."), "CRW-13"),
 
             // ---------- Late Game ----------

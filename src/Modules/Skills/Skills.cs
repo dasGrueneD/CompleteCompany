@@ -114,6 +114,7 @@ namespace LethalFlow.Modules.Skills
                 Fire();
             });
             Messages.On("skill.note", r => { r.ReadValueSafe(out string s); Note(s); });
+            Messages.On("skill.sold", r => BuySound());
             Messages.On("skill.tip", r => { r.ReadValueSafe(out string s); Tip(L.T("Skill-Tree", "Skill tree"), s); });
             Messages.OnHost("skill.hello", (sender, r) => SendState(sender));
             Messages.OnHost("skill.buy", (sender, r) => { r.ReadValueSafe(out string id); HostBuy(sender, id); });
@@ -285,6 +286,8 @@ namespace LethalFlow.Modules.Skills
             var d = SkillTreeData.Get(id);
             if (err != null) { Reply(sender, err); return; }
             int lv = RawLevel(d, who);
+            if (sender == NetworkManager.ServerClientId) BuySound();
+            else Messages.SendToClient(sender, "skill.sold", 8, w => w.WriteValueSafe((byte)0));
             Reply(sender, L.T($"Freigeschaltet: {d.Name}", $"Unlocked: {SkillEn.Name(d)}") + (d.Max > 1 ? L.T($" (Stufe {lv})", $" (level {lv})") : ""));
             if (d.Team)
             {
@@ -294,6 +297,33 @@ namespace LethalFlow.Modules.Skills
             LethalFlowPlugin.Log.LogInfo($"Skill-Tree: {(p != null ? p.playerUsername : who)} kauft {d.Id} {d.Name} → Stufe {lv}.");
             Broadcast();
             try { Bought?.Invoke(sender, d.Id, lv); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree Kauf-Folge: " + e.Message); }
+        }
+
+        /// <summary>Kauf-Ton des Terminal-Shops, nur beim Käufer.</summary>
+        private static void BuySound()
+        {
+            try
+            {
+                var t = UnityEngine.Object.FindObjectOfType<Terminal>();
+                var ui = HUDManager.Instance != null ? HUDManager.Instance.UIAudio : null;
+                if (t == null || ui == null || t.syncedAudios == null || t.syncedAudios.Length == 0) return;
+                int i = BuyClip(t);
+                ui.PlayOneShot(t.syncedAudios[i >= 0 && i < t.syncedAudios.Length ? i : 0]);
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree Kauf-Ton: " + e.Message); }
+        }
+
+        /// <summary>Welchen Ton der Shop beim bestätigten Kauf spielt (steht am Terminal-Knoten).</summary>
+        private static int BuyClip(Terminal t)
+        {
+            foreach (var kw in t.terminalNodes.allKeywords)
+            {
+                if (kw == null || kw.word != "buy" || kw.compatibleNouns == null) continue;
+                foreach (var cn in kw.compatibleNouns)
+                    foreach (var o in cn?.result?.terminalOptions ?? new CompatibleNoun[0])
+                        if (o?.result != null && o.result.buyItemIndex >= 0 && o.result.playSyncedClip >= 0) return o.result.playSyncedClip;
+            }
+            return 0;
         }
 
         private static string TryBuy(string id, string who, bool isHost)

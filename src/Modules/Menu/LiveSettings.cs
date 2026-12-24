@@ -91,7 +91,7 @@ namespace LethalFlow.Modules.Menu
             listed = true;
             var N = LiveKind.Now; var R = LiveKind.NextRound;
             Mark(N, "HD-Grafik"); keys["HD-Grafik/Steam-Profilbilder scharf"] = R;
-            Mark(N, "HUD", "Ausblenden nach (Sekunden)", "Ausdauer-Text", "Lebensbalken automatisch ausblenden", "Restzeit anzeigen", "Taschenlampen-Akku");
+            Mark(N, "HUD", "Ausblenden nach (Sekunden)", "Ausdauer-Text", "Leben anzeigen", "Restzeit anzeigen", "Taschenlampen-Akku");
             Mark(N, "Monstern zuschauen", "Geschütze", "Minen", "Tagsüber-Monster", "Tasten anzeigen");
             Mark(N, "Leuchtspuren", "Eigene Farbe", "Eigene Spuren (s)", "Immer sichtbar", "Mitspieler-Spuren (s)", "Mitspieler-Spuren", "Sichtweite (m)");
             Mark(N, "Trefferanzeige");

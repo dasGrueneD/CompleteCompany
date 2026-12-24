@@ -1,6 +1,6 @@
 // Tod-Modul: Monstern zuschauen (0.30, eigene Fassung von SpectateEnemies 2.8.1 von AllToasters/ZetaArcade, MIT).
 // Als Toter: [E] wechselt zwischen Mitspielern und Monstern. Bei Monstern schaltet Linksklick zum nächsten Monster,
-// das Mausrad zoomt (1x–10x), [Rechtsklick] schaltet eine Lampe an der Zuschau-Kamera an/aus (auch bei Mitspielern).
+// das Mausrad zoomt (1x–10x), [F] schaltet eine Lampe an der Zuschau-Kamera an/aus (auch bei Mitspielern).
 // Tagsüber-Monster (Vögel, Bienen …), Geschütze und Minen sind standardmäßig aus (einstellbar).
 // Weggelassen: das Fenster zum Ein-/Ausschalten einzelner Monster (dafür Config) und die InputUtils-Tasten.
 
@@ -40,7 +40,12 @@ namespace LethalFlow.Modules.Gameplay.Death
             keyLight = LethalFlowPlugin.Cfg.Bind(sec, "Taste Lampe", "<Mouse>/rightButton", "alt, steht jetzt unter [Tasten]");
             const string dead = "Als Toter beim Zuschauen.";
             swap = Menu.FlowKeys.Register("zuschauen-wechseln", "Zuschauen: Spieler/Monster wechseln", dead, "Tot", "<Keyboard>/e", "", Menu.FlowKeys.Adopt(keySwap)).Action;
-            light = Menu.FlowKeys.Register("zuschauen-lampe", "Zuschauen: Lampe", dead, "Tot", "<Mouse>/rightButton", "", Menu.FlowKeys.Adopt(keyLight)).Action;
+            // Die Lampe lag auf der rechten Maustaste, wie die Abstimmung „früher losfliegen“. Neue Zeile mit Standard F;
+            // wer selbst eine andere Taste gewählt hatte, behält sie.
+            var oldLight = LethalFlowPlugin.Cfg.Bind(Menu.FlowKeys.Section, "zuschauen-lampe", "<Mouse>/rightButton", "alt, ersetzt durch zuschauen-licht");
+            var own = Menu.FlowKeys.Adopt(oldLight) ?? Menu.FlowKeys.Adopt(keyLight);
+            if (own == "<Mouse>/rightButton") own = null;
+            light = Menu.FlowKeys.Register("zuschauen-licht", "Zuschauen: Lampe", dead, "Tot", "<Keyboard>/f", "", own).Action;
             zoomIn = Menu.FlowKeys.Register("zuschauen-naeher", "Zuschauen: näher", dead, "Tot", "<Mouse>/scroll/up").Action;
             zoomOut = Menu.FlowKeys.Register("zuschauen-weiter", "Zuschauen: weiter weg", dead, "Tot", "<Mouse>/scroll/down").Action;
             swap.performed += c => { if (CanAct(out var me)) Toggle(me); };
@@ -173,6 +178,16 @@ namespace LethalFlow.Modules.Gameplay.Death
             }
         }
 
+        // Tastennamen merken: ToHumanReadableString in jedem Frame kostete messbar Leistung
+        private static readonly Dictionary<string, string> keyNames = new Dictionary<string, string>();
+        private static string KeyName(string path)
+        {
+            if (string.IsNullOrEmpty(path)) return "?";
+            if (!keyNames.TryGetValue(path, out var n))
+                keyNames[path] = n = InputControlPath.ToHumanReadableString(path, InputControlPath.HumanReadableStringOptions.OmitDevice);
+            return n;
+        }
+
         private static void Hud(HUDManager __instance)
         {
             var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
@@ -185,7 +200,7 @@ namespace LethalFlow.Modules.Gameplay.Death
                 return;
             }
             if (!showKeys.Value) return;
-            string k(InputAction a) => a.bindings.Count > 0 ? InputControlPath.ToHumanReadableString(a.bindings[0].effectivePath, InputControlPath.HumanReadableStringOptions.OmitDevice) : "?";
+            string k(InputAction a) => a.bindings.Count > 0 ? KeyName(a.bindings[0].effectivePath) : "?";
             __instance.holdButtonToEndGameEarlyText.text += Watching
                 ? L.T($"\n\n\n\n\nMitspieler zuschauen: [{k(swap)}]\nNächstes Monster: [Linksklick]\nLampe: [{k(light)}]\nZoom: [Mausrad]", $"\n\n\n\n\nWatch teammates: [{k(swap)}]\nNext monster: [Left click]\nLight: [{k(light)}]\nZoom: [Mouse wheel]")
                 : L.T($"\n\n\n\n\nMonstern zuschauen: [{k(swap)}]\nLampe: [{k(light)}]", $"\n\n\n\n\nWatch monsters: [{k(swap)}]\nLight: [{k(light)}]");

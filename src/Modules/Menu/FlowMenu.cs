@@ -1243,7 +1243,9 @@ namespace LethalFlow.Modules.Menu
             var t = e.SettingType;
             if (t.IsEnum && !t.IsDefined(typeof(FlagsAttribute), false)) return Enum.GetValues(t).Cast<object>().ToArray();
             var av = e.Description?.AcceptableValues;
-            if (av != null && av.GetType().IsGenericType && av.GetType().GetGenericTypeDefinition() == typeof(AcceptableValueList<>))
+            var lt = av?.GetType();
+            while (lt != null && !(lt.IsGenericType && lt.GetGenericTypeDefinition() == typeof(AcceptableValueList<>))) lt = lt.BaseType;   // auch Unterklassen (KI-Modell)
+            if (lt != null)
                 return ((Array)av.GetType().GetProperty("AcceptableValues").GetValue(av)).Cast<object>().ToArray();
             return null;
         }
@@ -1295,6 +1297,8 @@ namespace LethalFlow.Modules.Menu
                 case float f: return f.ToString("0.###", CultureInfo.InvariantCulture);
                 case double d: return d.ToString("0.###", CultureInfo.InvariantCulture);
                 case string s: return s;
+                case Gameplay.HealthShow h: return h == Gameplay.HealthShow.Immer ? L.T("Immer", "Always") : L.T("Nur bei Schaden", "Only on damage");
+                case Jarvis.JarvisOutput o: return o == Jarvis.JarvisOutput.NurStimme ? L.T("Nur Stimme", "Voice only") : o == Jarvis.JarvisOutput.NurChat ? L.T("Nur Chat", "Chat only") : L.T("Stimme + Chat", "Voice + chat");
             }
             try { if (TomlTypeConverter.CanConvert(v.GetType())) return TomlTypeConverter.ConvertToString(v, v.GetType()); } catch { }
             return v.ToString();

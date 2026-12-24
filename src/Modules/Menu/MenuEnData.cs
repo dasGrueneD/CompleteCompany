@@ -64,7 +64,7 @@ namespace LethalFlow.Modules.Menu
             { "Kompatibilität: Terminal-Auflösung nicht anfassen", "Compatibility: leave terminal resolution alone" },
             { "Kompatibilität: Texturen nicht anfassen", "Compatibility: leave textures alone" },
             { "Kompatibilität: Nebel nicht anfassen", "Compatibility: leave fog alone" },
-            { "Lebensbalken automatisch ausblenden", "Auto-hide health bar" },
+            { "Leben anzeigen", "Show health" },
             { "Ausblenden nach (Sekunden)", "Hide after (seconds)" },
             { "Taschenlampen-Akku", "Flashlight battery" },
             { "Ausdauer-Text", "Stamina text" },
@@ -528,7 +528,9 @@ namespace LethalFlow.Modules.Menu
             { "DisableResolutionConfig (wenn eine andere Mod die Auflösung steuert).", "DisableResolutionConfig (when another mod controls the resolution)." },
             { "0.45 (ersetzt LethallyWide): Bild füllt breite Monitore (21:9, 32:9) ohne schwarze Ränder. Automatisch = an, wenn der Bildschirm breiter als 16:9 ist. Nur lokal.", "0.45 (replaces LethallyWide): the image fills wide monitors (21:9, 32:9) without black bars. Automatic = on when the screen is wider than 16:9. Local only." },
             { "Größe des HUD.", "Size of the HUD." },
-            { "Lebensbalken ausblenden, wenn man eine Weile keinen Schaden bekommt.", "Hide the health bar when you take no damage for a while." },
+            { "Immer = der Lebensbalken bleibt sichtbar. NurBeiSchaden = er blendet aus, wenn man eine Weile keinen Schaden bekommt.", "Always = the health bar stays visible. Only on damage = it hides when you take no damage for a while." },
+            { "Nur Stimme: wie bisher. StimmeUndChat: jeder Satz steht auch in deinem Chat. NurChat: nur Chat, keine Sprachausgabe auf diesem PC. Nur du siehst die Zeilen.", "Voice only: as before. Voice and chat: every sentence also appears in your chat. Chat only: chat only, no speech output on this PC. Only you see the lines." },
+            { "Ausgabe", "Output" },
             { "Zeit ohne Schaden, bis der Lebensbalken ausblendet.", "Time without damage until the health bar hides." },
             { "Disabled = aus, Vanilla = wenn kein Akku-Item in der Hand, Separate = eigenes Feld (empfohlen).", "Disabled = off, Vanilla = when no battery item is in hand, Separate = own field (recommended)." },
             { "Disabled = aus, PercentageOnly = nur Prozent (empfohlen), Full = Prozent und Änderung pro Sekunde.", "Disabled = off, PercentageOnly = percent only (recommended), Full = percent and change per second." },
@@ -1019,7 +1021,7 @@ namespace LethalFlow.Modules.Menu
             { "0.80 HOST-Einstellung: Namensschild über Masked. Zufallsname = erfundener Name aus einer Liste, Mitspieler = Name des Mitspielers, dessen Anzug er trägt, Aus = kein Schild. Der Host würfelt, alle sehen dasselbe.", "0.80 HOST setting: name tag above Masked. Zufallsname = made-up name from a list, Mitspieler = name of the teammate whose suit it wears, Aus = no tag. The host rolls, everyone sees the same." },
             { "HOST-Einstellung (0.80). Wann man im Skill-Tree ZURÜCKSETZEN darf, um Punkte neu zu verteilen: NurImOrbit (Schiff im All), Jederzeit oder Aus. Den Team-Baum setzt nur der Host zurück.", "HOST setting (0.80). When RESET may be used in the skill tree to spend points again: NurImOrbit (ship in space), Jederzeit (any time) or Aus (off). Only the host resets the team tree." },
             { "HOST-Einstellung (0.80). So viel Prozent der ausgegebenen Punkte gibt es beim Zurücksetzen zurück.", "HOST setting (0.80). This percentage of the spent points comes back on reset." },
-            { "Markiert die Stelle, auf die du schaust, für alle. Auf Monstern als Warnung.", "Marks the spot you look at for everyone. On monsters as a warning." },
+            { "Markiert die Stelle, auf die du schaust, für alle. Auf Monstern als Warnung. Nochmal innerhalb von 10 s nimmt die Markierung zurück.", "Marks the spot you look at for everyone. On monsters as a warning. Press again within 10 s to remove your mark." },
             { "0.80.2: Beim Pingen macht deine Figur die Zeige-Geste (wie Emote 2).", "0.80.2: When pinging your character does the point gesture (like emote 2)." },
         };
     }

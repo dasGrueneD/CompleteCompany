@@ -290,6 +290,7 @@ namespace LethalFlow.Modules.Menu
             if (Jarvis.Jarvis.CfgKey != null) shown.Add(Jarvis.Jarvis.CfgKey);
             rows.Add(new MenuRow { Section = sAct, Label = L.T("Taste zum Sprechen", "Push-to-talk key"), Desc = L.T("Wird jetzt im Reiter „Tasten“ (Gruppe LethalFlow) eingestellt, zusammen mit allen anderen Tasten.", "Now set in the \"Keys\" tab (group LethalFlow), together with all other keys."),
                 ButtonText = L.T("Zu den Tasten", "Go to keys"), Button = () => FlowMenu.GoTo("keys") });
+            E(sVoice, Jarvis.Jarvis.CfgOutput, L.T("Jarvis-Ausgabe", "Jarvis output"));
             E(sVoice, Jarvis.Jarvis.CfgVolume, L.T("Lautstärke", "Volume"), 0f, 1f);
             E(sVoice, Jarvis.Jarvis.CfgSpeed, L.T("Sprechtempo", "Speaking speed"), 0.5f, 2f, L.T("wirkt nach einem Neustart", "takes effect after a restart"));
             E(sVoice, Jarvis.Jarvis.CfgRadio, L.T("Funk-Klang", "Radio sound"));
@@ -299,6 +300,7 @@ namespace LethalFlow.Modules.Menu
             E(sVoice, Jarvis.Jarvis.CfgSaleChance, L.T("Sale beim Landen ansagen (%)", "Announce sale at landing (%)"), 0f, 100f);
             E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Anzeige (Oszilloskop-Linie)", "Display (oscilloscope line)"));
             E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
+            E(sVoice, Gameplay.Hud.healthShow, L.T("Leben anzeigen", "Show health"));
             rows.Add(new MenuRow { Section = sVoice, Label = L.T("Stimme testen", "Test voice"), Desc = L.T("Jarvis sagt einen kurzen Satz (nur im Spiel, nicht im Hauptmenü).", "Jarvis says a short sentence (only in game, not in the main menu)."), ButtonText = L.T("Testen", "Test"),
                 Button = () => { var b = Jarvis.JarvisBehaviour.Instance; if (b != null) b.TestVoice(); } });
             E(sMates, Jarvis.Jarvis.CfgShare, L.T("Andere hören meinen Jarvis", "Others hear my Jarvis"));
@@ -335,7 +337,7 @@ namespace LethalFlow.Modules.Menu
             E(sKi, Jarvis.Ki.CfgModelOther, L.T("HOST: Eigenes Modell (bei „Andere“)", "HOST: custom model (for \"Other\")"));
             rows.Add(new MenuRow { Section = sKi, Label = L.T("KI-Schlüssel", "AI key"),
                 Desc = (Jarvis.KiKey.Any ? L.T("Vorhanden für: ", "Present for: ") + Jarvis.KiKey.Summary + L.T(" (verschlüsselt, nur auf diesem PC). ", " (encrypted, only on this PC). ") : L.T("Kein Schlüssel auf diesem PC. ", "No key on this PC. ")) +
-                       L.T("Nur der Host braucht welche: Datei API-KEY.txt in diesen Ordner legen, ein Schlüssel pro Zeile (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza…), dann „Neu laden“. Jarvis verschlüsselt sie und löscht die Klartext-Datei.", "Only the host needs them: put a file API-KEY.txt into this folder, one key per line (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza…), then \"Reload\". Jarvis encrypts them and deletes the plain text file."),
+                       L.T("Nur der Host braucht welche: Datei API-KEY.txt in diesen Ordner legen, ein Schlüssel pro Zeile (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza… oder AQ.…), dann „Neu laden“. Jarvis verschlüsselt sie und löscht die Klartext-Datei.", "Only the host needs them: put a file API-KEY.txt into this folder, one key per line (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza… or AQ.…), then \"Reload\". Jarvis encrypts them and deletes the plain text file."),
                 ButtonText = L.T("Neu laden", "Reload"), Button = () => Jarvis.KiKey.Load() });
             // 0.87 (Wunsch 22.11.): Warnhinweis über dem Schlüssel-Ordner
             rows.Add(new MenuRow { Section = sKi, Label = "<color=" + Theme.RichHex(Theme.C.Red) + ">" + L.T("ACHTUNG: Schlüssel geheim halten", "WARNING: keep your key secret") + "</color>",
