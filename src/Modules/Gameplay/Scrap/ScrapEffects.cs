@@ -172,7 +172,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             var d = ScrapDefs.All.FirstOrDefault(x => x.Id == s.Id);
             if (d == null || string.IsNullOrEmpty(d.JarvisDe)) return;
-            if (d.Effect == Effect.YellowPyramid) return;   // 1.6.1: erst beim Betreten der Schattenwelt (JarvisShadow)
+            if (d.Effect == Effect.YellowPyramid || d.Effect == Effect.GreenPyramid) return;   // 1.6.1: erst nach dem Wechsel (JarvisLate)
             if (Time.time < jarvisAt || !saidThisRound.Add(d.Id)) return;
             jarvisAt = Time.time + 30f;
             try
@@ -184,9 +184,10 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Eigener Schrott: Jarvis: " + e.Message); }
         }
 
-        internal static void JarvisShadow()
+        internal static void JarvisShadow() => JarvisLate(Effect.YellowPyramid);
+        internal static void JarvisLate(Effect fx)
         {
-            var d = ScrapDefs.All.FirstOrDefault(x => x.Effect == Effect.YellowPyramid);
+            var d = ScrapDefs.All.FirstOrDefault(x => x.Effect == fx);
             if (d == null || !saidThisRound.Add(d.Id)) return;
             try
             {
@@ -508,10 +509,20 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         // ---------- Kompass ----------
         internal static Transform MainEntranceInside()
         {
+            // 1.7.0: im zweiten Gebäude zu dessen Haupteingang
+            if (Me != null && Green.GreenBuilding.In(Me.transform.position)) { var g = GreenExit(); if (g != null) return g; }
             if (mainEntrance != null) return mainEntrance;
             var e = Object.FindObjectsOfType<EntranceTeleport>().FirstOrDefault(t => t.entranceId == 0 && !t.isEntranceToBuilding);
             mainEntrance = e != null ? (e.entrancePoint != null ? e.entrancePoint : e.transform) : null;
             return mainEntrance;
+        }
+
+        private static Transform greenExit;
+        private static Transform GreenExit()
+        {
+            if (greenExit != null) return greenExit;
+            var e = Green.GreenBuilding.MainInside();
+            return greenExit = e != null ? (e.entrancePoint != null ? e.entrancePoint : e.transform) : null;
         }
 
         // ---------- Boxhandschuhe (wirken in Fists.cs) ----------

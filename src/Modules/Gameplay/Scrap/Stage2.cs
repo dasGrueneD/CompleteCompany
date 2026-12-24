@@ -171,7 +171,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 var near = StartOfRound.Instance.allPlayerScripts.Where(p => p != null && p.isPlayerControlled && !p.isPlayerDead)
                     .OrderBy(p => (p.transform.position - NetPos).sqrMagnitude).FirstOrDefault();
                 if (near == null || (near.transform.position - NetPos).sqrMagnitude > 12f * 12f) { Send(false); return; }
-                var nodes = G.isInFactory ? rm.insideAINodes : rm.outsideAINodes;
+                var nodes = G.isInFactory ? Green.GreenBuilding.NodesFor(NetPos) : rm.outsideAINodes;
                 if (nodes == null || nodes.Length == 0) return;
                 Vector3[] best = null; float bestScore = -1f;
                 for (int i = 0; i < 10; i++)
@@ -444,7 +444,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var inside = StartOfRound.Instance.allPlayerScripts.Where(p => p != null && p.isPlayerControlled && !p.isPlayerDead && p.isInsideFactory).ToList();
             if (inside.Count == 0) return;
             var who = inside[UnityEngine.Random.Range(0, inside.Count)];
-            var node = rm.insideAINodes[UnityEngine.Random.Range(0, rm.insideAINodes.Length)];
+            var nodes = Green.GreenBuilding.NodesFor(who.transform.position);   // 1.7.0: bleibt im eigenen Gebäude
+            var node = nodes[UnityEngine.Random.Range(0, nodes.Length)];
             if (node == null) return;
             var pos = node.transform.position;
             if (NavMesh.SamplePosition(pos, out var hit, 4f, NavMesh.AllAreas)) pos = hit.position;
@@ -470,7 +471,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 if (!ok) break;
                 yield return null;
             }
-            ok = ok && who != null && who.isPlayerControlled && !who.isPlayerDead && who.isInsideFactory;
+            ok = ok && who != null && who.isPlayerControlled && !who.isPlayerDead && who.isInsideFactory
+                && Green.GreenBuilding.In(who.transform.position) == Green.GreenBuilding.In(pos);   // 1.7.0: inzwischen ins andere Gebäude gesprungen
             onlySelf = ok && Stage3.Ghost(who);
             byte ph = (byte)(ok ? 1 : 2);
             Fx(idx, ph, onlySelf);
@@ -478,6 +480,15 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (!ok) yield break;
             if (who == Me) TeleportMe(pos);
             else Messages.SendToClient(who.actualClientId, MsgTp, 16, w => w.WriteValueSafe(pos));
+        }
+
+        /// <summary>Host: Teleport-Effekt bei diesem Spieler auf allen PCs (1.7.0, auch für die grüne Pyramide).</summary>
+        internal static void SendFx(PlayerControllerB who, byte phase)
+        {
+            int idx = (int)who.playerClientId;
+            bool onlySelf = Stage3.Ghost(who);
+            Fx(idx, phase, onlySelf);
+            Messages.SendToClients(MsgTpSound, 8, w => { w.WriteValueSafe(idx); w.WriteValueSafe(phase); w.WriteValueSafe(onlySelf); });
         }
 
         /// <summary>Phase 0 = Aufbau (Partikel + Ton), 1 = Sprung (Aufbau aus, Austritts-Partikel), 2 = abgebrochen.</summary>

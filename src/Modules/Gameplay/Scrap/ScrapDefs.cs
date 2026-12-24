@@ -10,7 +10,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
     internal enum Effect { None, Rattle, Trophy, Vase, Glowsticks, Coffee, Compass, Plasters, Gloves, CarBattery, Voucher,
         MusicBox, Extinguisher, Briefcase, RedPyramid, Patrick, Mirror, Chronos,
-        Tape, BluePyramid, FlowerHeart, YellowPyramid }
+        Tape, BluePyramid, FlowerHeart, YellowPyramid, GreenPyramid }
 
     internal sealed class ScrapDef
     {
@@ -118,6 +118,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             // ---------- Stufe 4 (Darius-Antworten 23.12., analyse/schrott-stufe4-antworten.md) ----------
             new ScrapDef { Id = "pyramide_gelb", De = "Gelbe Pyramide", En = "Yellow pyramid", Min = 70, Max = 150, Lb = 6, ModelScale = 1.8f, HoldTilt = 0f, HoldYaw = 0f, HoldRoll = 0f, HoldDown = -0.04f, HoldFwd = 0.105f, HoldSide = 0.092f, HoldScale = 0.861f, Tier = Tier.Legendaer, Effect = Effect.YellowPyramid,
                 JarvisDe = "Irgendwas stimmt mit der Welt nicht. Alles ist seitenverkehrt.", JarvisEn = "Something is wrong with the world. Everything is mirrored." },
+            new ScrapDef { Id = "pyramide_gruen", De = "Grüne Pyramide", En = "Green pyramid", Min = 70, Max = 150, Lb = 6, ModelScale = 1.8f, HoldTilt = 0f, HoldYaw = 0f, HoldRoll = 0f, HoldDown = -0.04f, HoldFwd = 0.105f, HoldSide = 0.092f, HoldScale = 0.861f, Tier = Tier.Legendaer, Effect = Effect.GreenPyramid,
+                JarvisDe = "Dein Signal war kurz weg. Jetzt kommt es aus einer anderen Richtung.", JarvisEn = "I lost your signal for a moment. Now it's coming from a different direction." },
         };
     }
 }

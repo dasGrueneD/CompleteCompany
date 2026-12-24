@@ -286,7 +286,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static bool Unseen(PlayerControllerB p) => Ghost(p) && !CaseAlarm(p);
 
-        internal static bool NoFists(PlayerControllerB p) => Ghost(p) || HeartState(p) == 2;
+        internal static bool NoFists(PlayerControllerB p) => Ghost(p) || HeartState(p) == 2 || (p == Me && Green.GreenJump.Locked);   // 1.7.0: grüne Pyramide springt gleich
 
         private static bool NoGrab(PlayerControllerB __instance) => !(__instance == Me && Ghost(__instance));
         private static bool NoGrabRpc(PlayerControllerB __instance)

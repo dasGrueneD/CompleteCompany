@@ -122,7 +122,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             try
             {
                 if (__instance.isEntranceToBuilding) { if (InShadow(me)) Request(me, 0); return; }   // Gebäude betreten = zurück
-                if (__instance.entranceId == 0 && !me.isInsideFactory && CarriesYellow(me)) Request(me, 1);                // Haupteingang raus
+                if ((__instance.entranceId == 0 || __instance.entranceId == Green.GreenBuilding.MainId) && !me.isInsideFactory && CarriesYellow(me)) Request(me, 1);                // Haupteingang raus
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Schattenwelt Eingang: " + e.Message); }
         }

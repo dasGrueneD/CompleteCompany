@@ -99,6 +99,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
             var p = __instance;
             if (!action.IsPressed()) { pressedAt = -1f; fired = false; return; }
             if (Skills.Skills.Active && !Skills.Skills.Has("AUS-00")) return;
+            if (Green.GreenJump.Locked) return;   // 1.7.0: grüne Pyramide springt gleich
             if (Ship.DronePilot.Piloting) return;   // 0.69.6: Q = aussteigen   // 0.69: Handgriffe Stufe 1 = Schnell ablegen
             if (pressedAt < 0f) pressedAt = Time.time;
             if (fired) return;

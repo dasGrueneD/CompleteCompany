@@ -73,6 +73,8 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 foreach (var o in p.ItemSlots) { var d = Def(o); if (d != null && d.Effect == Effect.YellowPyramid) return true; }
                 var t = Def(p.ItemOnlySlot); return t != null && t.Effect == Effect.YellowPyramid;
             };
+            // 1.7.0: grüne Pyramide -> zweites Gebäude
+            try { Green.GreenPatches.Install(h); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Zweites Gebäude: nicht eingerichtet: " + e); }
             HoldEditor.Install();
             LethalFlowPlugin.Log.LogInfo("Eigener Schrott: aktiv.");
         }
@@ -255,6 +257,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             }
             if (d.Effect >= Effect.MusicBox && d.Effect < Effect.Tape) prefab.AddComponent<Stage2Item>().Fx = d.Effect;
             if (d.Effect >= Effect.Tape) prefab.AddComponent<Stage3Item>().Fx = d.Effect;
+            if (d.Effect == Effect.GreenPyramid) prefab.AddComponent<Green.GreenItem>();
             var si = prefab.AddComponent<ScrapItem>();
             si.Id = d.Id;
             // Nadel: rote Spitze = +Z im Modell (3D-Thread v3.5), also kein Versatz
