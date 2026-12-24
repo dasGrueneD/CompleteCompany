@@ -40,6 +40,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool punching, freezeRegen;
         private static float recordedStamina = 1f;
         private static Coroutine unfreeze;
+        private static float heldSince = -1f;   // seit wann trotz Deckung etwas in der Hand ist
 
         // Host-Regeln
         // 0.69 Skill-Tree: Flinke Fäuste (KOE-12) = Pause/Reichweite, Harte Rechte (KOE-11) = Schaden an Monstern
@@ -190,15 +191,15 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             var held = p.isHoldingObject ? p.currentlyHeldObjectServer : null;
             // 1.5.6: Boxhandschuhe fallen nie, die Fäuste SIND dann die Handschuhe. In der Hand: einstecken.
             int keepG = Scrap.ScrapEffects.HasGloves(p) ? Gameplay.Feel.DropAll.KeepGloves : 0;
-            if (held != null && Scrap.ScrapEffects.IsGloves(held)) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); held = null; }
+            // 1.7.3: Tab-Teil (Taschenlampe) ebenso, bei jeder Griffbereit-Stufe. Es fällt nicht mit, blieb ohne "Griffbereit 2" aber in
+            // der Hand – während die Arme in die Deckung gingen, schwebte die Lampe vor der Figur.
+            if (held != null && (p.currentItemSlot == 50 || Scrap.ScrapEffects.IsGloves(held))) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); held = null; }
             // 0.69.6: Fäuste lassen standardmäßig alles fallen (Tab-Platz bleibt). Griffbereit (KOE-13):
             // Stufe 1 = nur Plätze 1-4 fallen, Stufe 2 = nur das Teil in der Hand. Klassik = Stufe 2.
             int grip = Skills.Skills.Level("KOE-13");
             if (grip >= 2)
             {
-                // Tab-Platz bleibt immer (wie bei "Alles fallen lassen"): das Tab-Teil nur einstecken
-                if (held != null && p.currentItemSlot == 50) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); }
-                else if (held != null) p.DiscardHeldObject();
+                if (held != null) p.DiscardHeldObject();
             }
             else if (grip == 1)
             {
@@ -466,6 +467,19 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (Up && __instance == Me && __instance.isHoldingObject && !__instance.isGrabbingObjectAnimation
                 && Scrap.ScrapEffects.IsGloves(__instance.currentlyHeldObjectServer))
             { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
+            // 1.7.3: dasselbe für jedes andere Teil, das trotz Deckung in der Hand bleibt (z. B. draußen im All, da fällt nichts)
+            else if (Up && __instance == Me && !AllowItems && __instance.isHoldingObject && __instance.currentlyHeldObjectServer != null
+                && !__instance.isGrabbingObjectAnimation && !__instance.throwingObject)
+            {
+                if (heldSince < 0f) heldSince = Time.time;
+                else if (Time.time - heldSince > 0.5f)
+                {
+                    heldSince = -1f;
+                    if (__instance.currentlyHeldObjectServer.itemProperties.twoHanded) Down();
+                    else { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
+                }
+            }
+            else if (__instance == Me) heldSince = -1f;
             if (__instance != Me || !HaltRegen || !freezeRegen) return;
             __instance.sprintMeter = Mathf.Clamp(__instance.sprintMeter, 0f, recordedStamina);
             if (__instance.sprintMeterUI != null) __instance.sprintMeterUI.fillAmount = __instance.sprintMeter;

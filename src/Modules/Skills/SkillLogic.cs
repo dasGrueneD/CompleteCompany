@@ -32,7 +32,6 @@ namespace LethalFlow.Modules.Skills
             { "SCH-2", L.T("Die Fenster werden beim nächsten Start der Lobby eingebaut. Die Lampen unter dem Schiff leuchten gelandet, wenn das Schiffslicht an ist.", "The windows are installed at the next lobby start. The lights under the ship shine when landed and the ship light is on.") },
             { "CRW-8", L.T("Jarvis \"belebe X wieder\": die Leiche muss nur im Schiff liegen (oder du trägst sie zum Bett).", "Jarvis \"revive X\": the body only has to lie in the ship (or you carry it to the bed).") },
             { "WIR-8", L.T("Terminal-Befehl \"auftrag neu\" (1x pro Tag, jeder darf). Das alte Ziel verschwindet.", "Terminal command \"auftrag neu\" (once per day, anyone may). The old target disappears.") },
-            { "SCH-4", L.T("Dachleiter wirkt. Wetter-Anzeige an der Antenne kommt in einer der nächsten Versionen.", "Roof ladder works. Weather display on the antenna comes in a later version.") },
         };
 
         internal static void MarkDone(string id) => done.Add(id);

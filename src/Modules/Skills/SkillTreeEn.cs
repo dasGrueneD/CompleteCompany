@@ -83,7 +83,6 @@ namespace LethalFlow.Modules.Skills
             { "SCH-1", ("Portholes", "2 windows (door + left) with shutters and switch", null) },
             { "SCH-2", ("Panorama Glass", "+floor and roof windows, lights under the ship", null) },
             { "SCH-3", ("Sphere", "Invisible sphere around the ship: door open in space, catwalk with railing walkable\nAntenna on the roof repairable with [E]", "An invisible sphere surrounds the ship. It lets you go outside in space and repair the antenna that delivers weather data.") },
-            { "SCH-4", ("Roof Ladder", "Roof ladder on in orbit, ship roof walkable", "You can now reach the ship roof in space too.") },
             { "SCH-6", ("Cargo Drone", "Visible drone + live image on the right monitor; fetches 1 item outside up to 60 m from the ship, cooldown 120 s", null) },
             { "SCH-7", ("Drone Pilot", "Fly the drone yourself at the terminal, only outside, 150 m, battery 60 s / 180 s charge (own idea)", null) },
             { "SCH-8", ("Board Computer", "Monitors show quota+days, loot in the ship, collected/sold/overtime", null) },

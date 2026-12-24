@@ -239,7 +239,7 @@ namespace LethalFlow.Modules.Menu
         private static readonly Dictionary<string, string> sectionSkill = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "Tab-Platz", "AUS-0" }, { "Scan-Liste", "AUS-8.1" }, { "Trefferanzeige", "CRW-12" }, { "Leuchtspuren", "AUS-9.1,AUS-9.2,AUS-9.3" },
-            { "Schiffsfenster", "SCH-1,SCH-2" }, { "Im All nach draußen", "SCH-3,SCH-4" }, { "Touchscreen", "SCH-12" }, { "Zwei Radarkarten", "SCH-11" },
+            { "Schiffsfenster", "SCH-1,SCH-2" }, { "Im All nach draußen", "SCH-3" }, { "Touchscreen", "SCH-12" }, { "Zwei Radarkarten", "SCH-11" },
             { "Drohne", "SCH-6,SCH-7" }, { "Drohnen-Ansicht", "SCH-6" }, { "Bodycam", "NEU-8" },
             { "Sprühdose", "AUS-10.1" }, { "Faustkampf", "KOE-0" }, { "Alles fallen lassen", "AUS-00" },
             { "Wiederbeleben am Bett", "CRW-6" }, { "Riesen", "CRW-9" }, { "Fundstücke", "CRW-2" }, { "Leichen", "CRW-2" },
