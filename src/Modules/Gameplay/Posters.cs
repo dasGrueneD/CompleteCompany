@@ -96,7 +96,7 @@ namespace LethalFlow.Modules.Gameplay
         {
             new Slot(0.0011f, 0.4575f, 0.3305f, 0.9980f, 1.58f, 1.49f),
             new Slot(0.3393f, 0.4556f, 0.6129f, 0.9980f, 1.13f, 1.05f),
-            new Slot(0.6266f, 0.7068f, 0.8925f, 0.9423f, 1.27f, 0.69f),
+            new Slot(0.6266f, 0.7068f, 0.8925f, 0.9423f, 1.34f, 0.69f),   // hängt schräg, die Breite ist entlang der Wand gemessen
             new Slot(0.6188f, 0.0323f, 0.9795f, 0.6862f, 1.45f, 1.38f),
             new Slot(0.1799f, 0.0372f, 0.5797f, 0.3930f, 1.55f, 0.69f),
         };
@@ -221,6 +221,7 @@ namespace LethalFlow.Modules.Gameplay
             {
                 if (new FileInfo(file).Length > MaxFile) { LethalFlowPlugin.Log.LogWarning("Poster: Datei zu groß (höchstens 30 MB): " + Path.GetFileName(file)); return null; }
                 var bytes = File.ReadAllBytes(file);
+                if (!Complete(bytes)) throw new InvalidDataException("Datei ist beschädigt oder unvollständig");
                 tex = new Texture2D(2, 2, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear };
                 if (!ImageConversion.LoadImage(tex, bytes, true) || tex.width < 8 || tex.height < 8) throw new InvalidDataException("kein lesbares PNG/JPG");
                 turn = ExifTurn(bytes);
@@ -232,6 +233,36 @@ namespace LethalFlow.Modules.Gameplay
                 LethalFlowPlugin.Log.LogWarning($"Poster: {Path.GetFileName(file)} übersprungen: {e.Message}");
                 return null;
             }
+        }
+
+        /// <summary>Unity lädt abgebrochene JPGs ohne Fehler und füllt den Rest grau. Darum hier die Datei bis zu ihrem Ende abgehen.
+        /// Alles, was nicht wie JPG oder PNG anfängt, entscheidet Unity selbst.</summary>
+        internal static bool Complete(byte[] b)
+        {
+            if (b.Length > 8 && b[0] == 0x89 && b[1] == 'P' && b[2] == 'N' && b[3] == 'G')
+            {
+                for (long p = 8; p + 12 <= b.Length;)
+                {
+                    int i = (int)p;
+                    if (b[i + 4] == 'I' && b[i + 5] == 'E' && b[i + 6] == 'N' && b[i + 7] == 'D') return true;
+                    p += 12 + ((uint)b[i] << 24 | (uint)b[i + 1] << 16 | (uint)b[i + 2] << 8 | b[i + 3]);
+                }
+                return false;
+            }
+            if (b.Length < 4 || b[0] != 0xFF || b[1] != 0xD8) return true;
+            bool scan = false;   // true: mitten in den Bilddaten
+            for (int p = 2; p + 1 < b.Length;)
+            {
+                if (b[p] != 0xFF) { if (!scan) return false; p++; continue; }
+                byte m = b[p + 1];
+                if (m == 0xFF) { p++; continue; }                                    // Füllbyte
+                if (scan && (m == 0x00 || m >= 0xD0 && m <= 0xD7)) { p += 2; continue; }   // FF in den Daten, Neustart-Marke
+                if (m == 0xD9) return scan;                                          // Ende des Bildes
+                if (m < 0xC0 || m >= 0xD0 && m <= 0xD8 || p + 3 >= b.Length) return false;
+                scan = m == 0xDA;
+                p += 2 + Math.Max(2, b[p + 2] << 8 | b[p + 3]);
+            }
+            return false;
         }
 
         /// <summary>Handyfotos liegen oft gedreht in der Datei (EXIF-Ausrichtung), Unity beachtet das nicht. Rückgabe: Grad im Uhrzeigersinn.</summary>
@@ -261,12 +292,15 @@ namespace LethalFlow.Modules.Gameplay
         private static float ImageAspect(Texture2D t, int turn) => turn % 180 == 0 ? (float)t.width / t.height : (float)t.height / t.width;
 
         /// <summary>Bild auf w x h Pixel bringen, sodass es in einem Rahmen mit dem Seitenverhältnis aspect unverzerrt aussieht.
-        /// Passt es ungefähr, wird es mittig beschnitten. Sonst ist es ganz zu sehen, vor seiner eigenen unscharfen Vergrößerung.</summary>
+        /// Es ist fast immer ganz zu sehen: Nur bis MaxCrop wird der Rand abgeschnitten (Schrift steht oft nah am Rand), sonst
+        /// füllt seine eigene unscharfe Vergrößerung die freien Streifen.</summary>
+        private const float MaxCrop = 0.08f;   // zusammen für beide Seiten, also höchstens 4 % je Rand
+
         private static Color32[] Fit(Texture2D src, int turn, int w, int h, float aspect)
         {
             float rel = ImageAspect(src, turn) / aspect;   // > 1: Bild breiter als der Platz
             float cx = rel > 1f ? 1f / rel : 1f, cy = rel > 1f ? 1f : rel;
-            if (Mathf.Min(cx, cy) >= 0.65f) return Scale(src, turn, w, h, cx, cy);
+            if (Mathf.Min(cx, cy) >= 1f - MaxCrop) return Scale(src, turn, w, h, cx, cy);
 
             var small = new Texture2D(8, 8, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
             small.SetPixels32(Scale(src, turn, 8, 8, cx, cy));
