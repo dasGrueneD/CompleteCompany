@@ -17,6 +17,9 @@ using UnityEngine.UI;
 
 namespace LethalFlow.Modules.Jarvis
 {
+    /// <summary>Modell der Jarvis-Anzeige ([Jarvis] Anzeige), im Spiel umschaltbar.</summary>
+    internal enum HudModel { Aus, Oszilloskop }
+
     internal sealed class JarvisHud : MonoBehaviour
     {
         private enum S { Still, Listen, Speak, Wait }
@@ -31,6 +34,8 @@ namespace LethalFlow.Modules.Jarvis
         private bool typingShown;
         private GameObject root;
         private HUDManager builtFor;
+        private HudModel builtModel;
+        private ChatHome home;   // Chat, wie das Spiel ihn gebaut hat
         private CanvasGroup frameGroup, headGroup, cdGroup;
         private Image cdBar;
         private TextMeshProUGUI tag, title;
@@ -49,7 +54,8 @@ namespace LethalFlow.Modules.Jarvis
                 prefix: new HarmonyLib.HarmonyMethod(typeof(JarvisHud), nameof(PingPrefix)));
         }
 
-        private static bool On => Jarvis.CfgIndicator != null && Jarvis.CfgIndicator.Value;
+        private static HudModel Model => Jarvis.CfgIndicator != null ? Jarvis.CfgIndicator.Value : HudModel.Aus;
+        private static bool On => Model != HudModel.Aus;
 
         /// <summary>Chat blendet ganz aus statt auf 13–20 % (nur bei „-“ oder neuer Nachricht sichtbar).</summary>
         private static void PingPrefix(HUDManager __instance, HUDElement element, ref float delay, ref float startAlpha, ref float endAlpha)
@@ -65,7 +71,7 @@ namespace LethalFlow.Modules.Jarvis
         // ---------- Aufbau im Spiel-HUD (pro Lobby neu, das HUD kommt mit der Szene) ----------
         private bool Build(HUDManager hud)
         {
-            builtFor = hud; shownHot = null;
+            shownHot = null;
             root = null;
             if (hud.Chat == null || hud.Chat.canvasGroup == null || hud.chatText == null) return false;
             var blc = (RectTransform)hud.Chat.canvasGroup.transform;   // BottomLeftCorner = Chat-Element
@@ -103,6 +109,7 @@ namespace LethalFlow.Modules.Jarvis
             cdBar = bar.gameObject.AddComponent<Image>(); cdBar.color = Hud;
 
             // Chat in den Kasten
+            home = new ChatHome(hud, blc);
             blc.SetParent(panel, false);
             blc.anchorMin = blc.anchorMax = blc.pivot = new Vector2(0, 1);
             blc.anchoredPosition = new Vector2(0, 0);
@@ -116,6 +123,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (img != null && ch.GetComponent<TMP_InputField>() == null) img.enabled = false; // DialogueBox-Ecken
             }
             var bg = Child("LethalFlow.ChatBg", blc); Stretch(bg); bg.SetAsFirstSibling();
+            home.Added = bg.gameObject;
             bg.gameObject.AddComponent<Image>().color = new Color(0.04f, 0.016f, 0.008f, 0.55f);
 
             var ct = hud.chatText.rectTransform;
@@ -140,6 +148,64 @@ namespace LethalFlow.Modules.Jarvis
             hud.PingHUDElement(hud.Chat, 0f, 0f, 0f);
             LethalFlowPlugin.Log.LogInfo("[Jarvis] Anzeige mit Chat oben links eingebaut.");
             return true;
+        }
+
+        /// <summary>Anzeige abbauen und den Chat wieder so hinstellen, wie das Spiel ihn gebaut hat.</summary>
+        private void Teardown(HUDManager hud)
+        {
+            home?.Restore(hud);
+            home = null; chatRect = null; typingShown = false;
+            if (root != null) Destroy(root);
+            root = null; line = null; tag = title = null; cdBar = null; frameGroup = headGroup = cdGroup = null;
+            state = S.Still; level = 0f;
+            Gameplay.ChatFit.Refresh(hud);
+        }
+
+        /// <summary>Merkt sich Platz und Aussehen des Spiel-Chats vor dem Umhängen.</summary>
+        private sealed class ChatHome
+        {
+            private readonly struct Place
+            {
+                private readonly RectTransform r; private readonly Transform parent; private readonly int index;
+                private readonly Vector2 min, max, pivot, size; private readonly Vector3 pos, scale; private readonly Quaternion rot;
+                internal Place(RectTransform t)
+                {
+                    r = t; parent = t.parent; index = t.GetSiblingIndex();
+                    min = t.anchorMin; max = t.anchorMax; pivot = t.pivot; size = t.sizeDelta; pos = t.anchoredPosition3D; scale = t.localScale; rot = t.localRotation;
+                }
+                internal void Restore()
+                {
+                    if (r == null || parent == null) return;
+                    if (r.parent != parent) r.SetParent(parent, false);
+                    r.SetSiblingIndex(index);
+                    r.anchorMin = min; r.anchorMax = max; r.pivot = pivot; r.sizeDelta = size; r.anchoredPosition3D = pos; r.localScale = scale; r.localRotation = rot;
+                }
+            }
+
+            internal GameObject Added;   // eigener Chat-Hintergrund
+            private readonly Place[] places;
+            private readonly Image[] images;
+            private readonly TextAlignmentOptions align; private readonly Vector4 margin; private readonly string placeholder;
+
+            internal ChatHome(HUDManager hud, RectTransform chat)
+            {
+                var field = hud.chatTextField != null ? (RectTransform)hud.chatTextField.transform : null;
+                places = field != null ? new[] { new Place(chat), new Place(hud.chatText.rectTransform), new Place(field) } : new[] { new Place(chat), new Place(hud.chatText.rectTransform) };
+                var on = new System.Collections.Generic.List<Image>();
+                foreach (Transform ch in chat) { var i = ch.GetComponent<Image>(); if (i != null && i.enabled) on.Add(i); }
+                images = on.ToArray();
+                align = hud.chatText.alignment; margin = hud.chatText.margin;
+                placeholder = hud.chatTextField != null && hud.chatTextField.placeholder is TMP_Text ph ? ph.text : null;
+            }
+
+            internal void Restore(HUDManager hud)
+            {
+                if (Added != null) DestroyImmediate(Added);   // sofort weg, sonst stimmt die Reihenfolge der Geschwister nicht
+                foreach (var p in places) p.Restore();
+                foreach (var i in images) if (i != null) i.enabled = true;
+                hud.chatText.alignment = align; hud.chatText.margin = margin;
+                if (placeholder != null && hud.chatTextField != null && hud.chatTextField.placeholder is TMP_Text ph) ph.text = placeholder;
+            }
         }
 
         private static RectTransform Child(string name, Transform parent)
@@ -210,13 +276,20 @@ namespace LethalFlow.Modules.Jarvis
         {
             var hud = HUDManager.Instance;
             if (hud == null) return;
-            if (hud != builtFor || root == null)
+            if (hud != builtFor || Model != builtModel)   // neue Lobby oder anderes Modell gewählt (wirkt sofort)
             {
-                if (hud == builtFor) return;          // Aufbau für dieses HUD schon versucht
-                if (!On) return;                     // aus: Chat bleibt, wie das Spiel ihn baut
-                try { if (!Build(hud)) return; }
-                catch (Exception e) { LethalFlowPlugin.Log.LogError("[Jarvis] Anzeige: " + e); return; }
+                bool switched = hud == builtFor;
+                if (!switched) home = null;                // altes HUD ist mit der Szene verschwunden
+                builtFor = hud; builtModel = Model;
+                try
+                {
+                    if (switched) Teardown(hud);
+                    if (On) Build(hud);
+                    if (switched) hud.PingHUDElement(hud.Chat, 2f, 1f, 0.2f);   // Chat kurz zeigen, damit man den neuen Platz sieht
+                }
+                catch (Exception e) { LethalFlowPlugin.Log.LogError("[Jarvis] Anzeige: " + e); }
             }
+            if (root == null) return;                      // aus (Chat bleibt, wie das Spiel ihn baut) oder Aufbau nicht möglich
             var j = JarvisBehaviour.Instance;
             var me = JarvisBehaviour.Local;
             bool typing = me != null && me.isTypingChat;

@@ -300,9 +300,9 @@ namespace LethalFlow.Modules.Menu
             E(sVoice, Jarvis.Jarvis.CfgMonsterWarn, L.T("Monster-Warnungen von selbst", "Monster warnings on its own"));
             E(sVoice, Jarvis.Extras.CfgWhisper, L.T("Flüstern (selten, allein im Gebäude)", "Whispers (rare, alone in the building)"));
             E(sVoice, Jarvis.Jarvis.CfgSaleChance, L.T("Sale beim Landen ansagen (%)", "Announce sale at landing (%)"), 0f, 100f);
-            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Anzeige (Oszilloskop-Linie)", "Display (oscilloscope line)"));
-            E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
+            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Jarvis-Anzeige", "Jarvis display"));
             E(sVoice, Gameplay.Hud.healthShow, L.T("Leben anzeigen", "Show health"));
+            E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
             rows.Add(new MenuRow { Section = sVoice, Label = L.T("Stimme testen", "Test voice"), Desc = L.T("Jarvis sagt einen kurzen Satz (nur im Spiel, nicht im Hauptmenü).", "Jarvis says a short sentence (only in game, not in the main menu)."), ButtonText = L.T("Testen", "Test"),
                 Button = () => { var b = Jarvis.JarvisBehaviour.Instance; if (b != null) b.TestVoice(); } });
             E(sMates, Jarvis.Jarvis.CfgShare, L.T("Andere hören meinen Jarvis", "Others hear my Jarvis"));
