@@ -18,6 +18,7 @@ namespace LethalFlow.Modules.Winter
         private static readonly List<Terrain> terrains = new List<Terrain>();
         private static int sceneDone = -1;
         private static bool afterLanding, warned;
+        private static int roofed;   // über beide Durchgänge gezählt
         private static DecalProjector projector;
         private static Material mat;
 
@@ -41,10 +42,9 @@ namespace LethalFlow.Modules.Winter
                 if (r.gameObject.layer == 8 && r.CompareTag("Snow") && r.bounds.size.x > 50f && r.bounds.size.z > 50f) return;   // Schneemonde bleiben wie sie sind
 
             if (projector == null && !MakeProjector()) return;
-            int roofed = 0;
             foreach (var r in all)
             {
-                if (!r.gameObject.activeInHierarchy || !r.enabled || !seen.Add(r) || r.bounds.center.y < -90f || SnowGround.IsGround(r) || Moves(r)) continue;
+                if (!r.gameObject.activeInHierarchy || !r.enabled || !seen.Add(r) || r.bounds.center.y < -90f || SnowGround.IsGround(r) || Moves(r) || InShip(r.bounds.center)) continue;
                 if (Covered(r.bounds)) { roofed++; continue; }
                 r.renderingLayerMask |= Bit;
                 marked.Add(r);
@@ -61,6 +61,9 @@ namespace LethalFlow.Modules.Winter
         private static bool Moves(Renderer r) =>
             r.GetComponentInParent<Animator>() != null || r.GetComponentInParent<Rigidbody>() != null
             || r.GetComponentInParent<GrabbableObject>() != null || r.GetComponentInParent<EnemyAI>() != null;
+
+        // Auf den Monden liegen flache Teile genau dort, wo später der Schiffsboden ist (Koordinaten des gelandeten Schiffs)
+        private static bool InShip(Vector3 p) => p.x > -6f && p.x < 12f && p.z > -19f && p.z < -9f && p.y > -0.3f && p.y < 5f;
 
         /// <summary>Liegt das Objekt größtenteils unter einem Dach oder Felsen? Neun Strahlen von oben.</summary>
         private static bool Covered(Bounds b)
@@ -137,7 +140,7 @@ namespace LethalFlow.Modules.Winter
             foreach (var r in marked) if (r != null) r.renderingLayerMask &= ~Bit;
             foreach (var t in terrains) if (t != null) t.renderingLayerMask &= ~Bit;
             marked.Clear(); seen.Clear(); terrains.Clear();
-            sceneDone = -1;
+            sceneDone = -1; roofed = 0;
             if (projector != null) projector.gameObject.SetActive(false);
         }
     }

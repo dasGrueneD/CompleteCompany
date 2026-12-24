@@ -60,11 +60,11 @@ namespace LethalFlow.Modules.Winter
         {
             var tod = TimeOfDay.Instance;
             float day = tod != null ? tod.normalizedTimeOfDay : 0f;
-            float now = Mathf.Lerp(1f, 0.22f, Mathf.InverseLerp(0.55f, 0.8f, day));
+            float now = Mathf.Lerp(1f, 0.42f, Mathf.InverseLerp(0.55f, 0.8f, day));
             if (Mathf.Abs(now - light) < 0.02f) return;
             light = now;
             if (flakes != null) Tint(flakes, new Color(now, now, now, 0.95f));
-            if (mist != null) Tint(mist, new Color(now, now, now, 0.07f));
+            if (mist != null) Tint(mist, new Color(now, now, now, 0.15f));
         }
         private static void Tint(Material m, Color c)
         {
@@ -138,7 +138,7 @@ namespace LethalFlow.Modules.Winter
         {
             if (puffsTried) return;
             puffsTried = true;
-            var mat = mist = ScrapModel.SmokeMaterial(Soft(), new Color(1f, 1f, 1f, 0.07f));
+            var mat = mist = ScrapModel.SmokeMaterial(Soft(), new Color(1f, 1f, 1f, 0.15f));
             if (mat == null) { LethalFlowPlugin.Log.LogWarning("Winterlook: keine Vorlage für Atemwolken gefunden."); return; }
             light = -1f;
             var go = new GameObject("LFAtem");
