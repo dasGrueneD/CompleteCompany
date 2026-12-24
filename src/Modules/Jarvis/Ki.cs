@@ -496,6 +496,13 @@ namespace LethalFlow.Modules.Jarvis
                     // Nur Gemini 3/4 kennt thinkingLevel; Flash-Lite steht von sich aus auf „minimal“.
                     if ((model.StartsWith("gemini-3") || model.StartsWith("gemini-4")) && !model.Contains("flash-lite"))
                         body["generationConfig"]["thinkingConfig"] = new JObject { ["thinkingLevel"] = "low" };
+                    // 3.8 Flash braucht mit Antwort-Schema laut Google-Forum 30–80 s statt etwa 8 s (Stand 12/2026).
+                    // Darum nur JSON-Modus, das Schema steht im Anweisungstext.
+                    if (model.StartsWith("gemini-3.8-flash"))
+                    {
+                        ((JObject)body["generationConfig"]["responseFormat"]["text"]).Remove("schema");
+                        body["systemInstruction"]["parts"][0]["text"] = KiBrain.System + "\nAntworte nur mit einem JSON-Objekt nach diesem Schema: " + gs.ToString(Formatting.None);
+                    }
                     break;
                 default:
                     // Anthropic Messages API, Structured Outputs über output_config.format
@@ -542,7 +549,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (req.result != UnityWebRequest.Result.Success)
                 {
                     LethalFlowPlugin.Log.LogWarning($"[Jarvis] KI-Anfrage an {prov} ({model}) fehlgeschlagen: HTTP {req.responseCode} {ApiError(text) ?? req.error}");
-                    done(Error("antwort", prov == KiProvider.Gemini && GeminiKeyRejected(req.responseCode, text) ? L.J("Der Gemini-Schlüssel wird abgelehnt. Erstelle in AI Studio einen neuen und prüfe das Projekt.", "The Gemini key is rejected. Create a new one in AI Studio and check the project.") : req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
+                    done(Error("antwort", prov == KiProvider.Gemini && req.responseCode == 0 && req.error != null && req.error.Contains("timeout") ? L.J("Google antwortet nicht. Stell im Menü ein anderes KI-Modell ein, zum Beispiel Gemini 3.5 Flash-Lite.", "Google isn't answering. Pick another AI model in the menu, for example Gemini 3.5 Flash-Lite.") : prov == KiProvider.Gemini && req.responseCode == 429 ? L.J("Google lässt dieses Modell gerade nicht zu. Das Kontingent ist aufgebraucht, oder das Modell gibt es nur mit Abrechnung.", "Google won't allow this model right now. The quota is used up, or the model needs billing.") : prov == KiProvider.Gemini && GeminiKeyRejected(req.responseCode, text) ? L.J("Der Gemini-Schlüssel wird abgelehnt. Erstelle in AI Studio einen neuen und prüfe das Projekt.", "The Gemini key is rejected. Create a new one in AI Studio and check the project.") : req.responseCode == 401 || req.responseCode == 403 ? L.J($"Der Schlüssel für {prov} wird nicht angenommen.", $"The key for {prov} is not accepted.") : req.responseCode == 404 ? L.J("Dieses KI-Modell gibt es beim Anbieter nicht.", "This AI model doesn't exist at the provider.") : req.responseCode == 429 ? L.J("Die KI ist gerade überlastet, versuch es gleich nochmal.", "The AI is overloaded right now, try again in a moment.") : L.J("Ich erreiche die KI gerade nicht.", "I can't reach the AI right now.")));
                     yield break;
                 }
                 string result;
