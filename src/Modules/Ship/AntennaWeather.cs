@@ -3,7 +3,7 @@
 //    Terminal (Mondliste "(Rainy)", Routen-Text "[currentPlanetTime]", LethalFlow-Startbildschirm, versteckte Monde),
 //    großer Monitor ("Weather: ..."), LethalFlow-Schiffsmonitore. Stattdessen "kein Signal".
 //  - Repariert wird sie am Mast mit dem Skill Sphere (SCH-3). Danach (oder im Klassik-Modus) zeigen alle wieder das Wetter,
-//    und am Lampenmast blinkt die Wetter-LED. Leiter und Mast sind immer da (OrbitOutside, 1.7.3).
+//    und am Lampenmast blinkt die Wetter-LED. Leiter und Mast sind immer da (OrbitOutside, 1.7.4).
 // Jarvis' gesprochene Wetteransage hängt an seinem eigenen Skill (Navigator JAR-14) und bleibt davon unberührt.
 // Rein lokal (Anzeige), der Skill-Stand kommt vom Host.
 
@@ -220,7 +220,7 @@ namespace LethalFlow.Modules.Ship
 
             private bool MastVisible()
             {
-                // 1.7.3: "an" reicht nicht, es muss wirklich ein Modell zu sehen sein – sonst schweben die LEDs ohne Mast
+                // 1.7.4: "an" reicht nicht, es muss wirklich ein Modell zu sehen sein – sonst schweben die LEDs ohne Mast
                 return post != null && (OrbitOutside.Shown(post.gameObject) || OrbitOutside.MastShown());
             }
 
@@ -320,7 +320,7 @@ namespace LethalFlow.Modules.Ship
             private void Build(StartOfRound sor)
             {
                 ship = sor.elevatorTransform;
-                havePole = false; sent = false; holdFor = 0f;   // 1.7.3: neue Lobby, nichts vom alten Schiff behalten
+                havePole = false; sent = false; holdFor = 0f;   // 1.7.4: neue Lobby, nichts vom alten Schiff behalten
                 if (holder != null) Destroy(holder.gameObject);
                 post = ship.Find("ShipModels2b/ShipLightsPost");
                 if (post == null) foreach (var t in ship.GetComponentsInChildren<Transform>(true)) if (t.name == "ShipLightsPost") { post = t; break; }

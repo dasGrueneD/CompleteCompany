@@ -120,7 +120,7 @@ internal class HoarderBugAIPatch
 		return false;
 	}
 
-	// 1.7.3: auch HoarderBugFix fragt das (dort wird schon das Senden gesperrt)
+	// 1.7.4: auch HoarderBugFix fragt das (dort wird schon das Senden gesperrt)
 	internal static bool KeepsItem(HoarderBugAI bug)
 	{
 		if (!Huntdown._isHost || Huntdown._currentMission == null)

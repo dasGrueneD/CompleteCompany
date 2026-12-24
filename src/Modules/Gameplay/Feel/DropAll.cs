@@ -77,7 +77,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 var g = p.ItemSlots[i];
                 if (g == null) continue;
                 if (i < keepFrom && !(gloves && Scrap.ScrapEffects.IsGloves(g))) continue;
-                // 1.7.3: bleibt gerade das Teil in der Hand, erst einstecken – sonst hängt es sichtbar an der leeren Hand
+                // 1.7.4: bleibt gerade das Teil in der Hand, erst einstecken – sonst hängt es sichtbar an der leeren Hand
                 if (g == inHand) Ideas.Fists.Hold(p, true);
                 kept[i] = g; p.ItemSlots[i] = null;
             }

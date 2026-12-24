@@ -191,7 +191,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             var held = p.isHoldingObject ? p.currentlyHeldObjectServer : null;
             // 1.5.6: Boxhandschuhe fallen nie, die Fäuste SIND dann die Handschuhe. In der Hand: einstecken.
             int keepG = Scrap.ScrapEffects.HasGloves(p) ? Gameplay.Feel.DropAll.KeepGloves : 0;
-            // 1.7.3: Tab-Teil (Taschenlampe) ebenso, bei jeder Griffbereit-Stufe. Es fällt nicht mit, blieb ohne "Griffbereit 2" aber in
+            // 1.7.4: Tab-Teil (Taschenlampe) ebenso, bei jeder Griffbereit-Stufe. Es fällt nicht mit, blieb ohne "Griffbereit 2" aber in
             // der Hand – während die Arme in die Deckung gingen, schwebte die Lampe vor der Figur.
             if (held != null && (p.currentItemSlot == 50 || Scrap.ScrapEffects.IsGloves(held))) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); held = null; }
             // 0.69.6: Fäuste lassen standardmäßig alles fallen (Tab-Platz bleibt). Griffbereit (KOE-13):
@@ -467,7 +467,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (Up && __instance == Me && __instance.isHoldingObject && !__instance.isGrabbingObjectAnimation
                 && Scrap.ScrapEffects.IsGloves(__instance.currentlyHeldObjectServer))
             { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
-            // 1.7.3: dasselbe für jedes andere Teil, das trotz Deckung in der Hand bleibt (z. B. draußen im All, da fällt nichts)
+            // 1.7.4: dasselbe für jedes andere Teil, das trotz Deckung in der Hand bleibt (z. B. draußen im All, da fällt nichts)
             else if (Up && __instance == Me && !AllowItems && __instance.isHoldingObject && __instance.currentlyHeldObjectServer != null
                 && !__instance.isGrabbingObjectAnimation && !__instance.throwingObject)
             {
