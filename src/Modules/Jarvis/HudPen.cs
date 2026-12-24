@@ -17,7 +17,18 @@ namespace LethalFlow.Modules.Jarvis
         private const float Soft = 0.45f;   // weiche Kante (halbe Breite) gegen Treppchen
         private const float Halo = 0.38f;   // Stärke des Leuchtens direkt an der Kante
 
-        internal void Clear() { V.Clear(); C.Clear(); I.Clear(); }
+        /// <summary>Dunkler Schatten unter Strichen und Schrift, damit sie auch vor Schnee lesbar bleiben. Wird vor allem anderen gezeichnet.</summary>
+        internal readonly HudPen Under;
+        private const float Shade = 0.5f;
+
+        internal HudPen(bool shadow = true) { if (shadow) Under = new HudPen(false); }
+
+        internal void Clear() { V.Clear(); C.Clear(); I.Clear(); Under?.Clear(); }
+
+        private static Color Dark(Color c) => new Color(0f, 0f, 0f, c.a * Shade);
+
+        /// <summary>Weiche dunkle Fläche hinter einer Beschriftung.</summary>
+        internal void Plate(float x, float y, float w, float h, float alpha) { if (Under != null && w > 0f) Under.Rect(x, y, w, h, new Color(0f, 0f, 0f, 0.45f * alpha), 6f); }
 
         private static Color A(Color c, float a) { c.a *= a; return c; }
 
@@ -55,6 +66,7 @@ namespace LethalFlow.Modules.Jarvis
         internal void Arc(float cx, float cy, float r, float width, float a0, float a1, Color c, float glow = 0f)
         {
             if (c.a < 0.005f || Mathf.Abs(a1 - a0) < 0.001f) return;
+            Under?.Arc(cx, cy, r, width + 1f, a0, a1, Dark(c), Mathf.Max(2f, glow * 0.7f));
             int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(a1 - a0) * r / 5f)), n = Profile(width / 2f, glow);
             for (int k = 0; k + 1 < n; k++)
             {
@@ -94,6 +106,7 @@ namespace LethalFlow.Modules.Jarvis
         {
             var d = q - p; float len = Mathf.Sqrt(d.x * d.x + d.y * d.y);
             if (len < 0.01f || cp.a < 0.005f && cq.a < 0.005f) return;
+            Under?.Line(p, q, width + 1f, Dark(cp), Dark(cq), Mathf.Max(2f, glow * 0.7f));
             var nrm = new Vector2(-d.y / len, d.x / len);
             int n = Profile(width / 2f, glow), prev = -1;
             for (int k = 0; k < n; k++)

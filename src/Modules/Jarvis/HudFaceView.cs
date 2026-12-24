@@ -20,8 +20,21 @@ namespace LethalFlow.Modules.Jarvis
         protected override void OnPopulateMesh(VertexHelper vh)
         {
             vh.Clear();
-            for (int i = 0; i < Pen.V.Count; i++) vh.AddVert(new Vector3(Pen.V[i].x, -Pen.V[i].y), Pen.C[i], Vector2.zero);
-            for (int i = 0; i + 2 < Pen.I.Count; i += 3) vh.AddTriangle(Pen.I[i], Pen.I[i + 1], Pen.I[i + 2]);
+            Add(vh, Pen.Under); Add(vh, Pen);
+        }
+
+        private static void Add(VertexHelper vh, HudPen p)
+        {
+            int n = vh.currentVertCount;
+            for (int i = 0; i < p.V.Count; i++) vh.AddVert(new Vector3(p.V[i].x, -p.V[i].y), Linear(p.C[i]), Vector2.zero);
+            for (int i = 0; i + 2 < p.I.Count; i += 3) vh.AddTriangle(n + p.I[i], n + p.I[i + 1], n + p.I[i + 2]);
+        }
+
+        /// <summary>Das Spiel mischt Farben linear, die Vorlage nicht. Ohne Umrechnung leuchten halbdurchsichtige Stellen viel zu stark und dunkle Flächen zu schwach.</summary>
+        private static Color Linear(Color c)
+        {
+            c.a = c.maxColorComponent < 0.1f ? 1f - (1f - c.a) * (1f - c.a) : c.a * c.a;
+            return c;
         }
     }
 
@@ -116,8 +129,11 @@ namespace LethalFlow.Modules.Jarvis
                 LensFace.Corners(paint.Pen, i);
                 weight.fontSize = weight.text.Length > 4 ? 9f : 10.5f;
                 Put(state, i.State == HudState.Still ? jarvis : JarvisHud.StateText(i.State) + num);
-                labelA = Mathf.MoveTowards(labelA, !i.Jarvis ? 0f : i.State == HudState.Still ? 0.4f : 1f, i.Dt * 5f);
+                labelA = Mathf.MoveTowards(labelA, !i.Jarvis ? 0f : i.State == HudState.Still ? 0.55f : 1f, i.Dt * 5f);
                 Fade(state, labelA);
+                Plate(state, LensFace.Cx - state.preferredWidth / 2f, LensFace.Cy + LensFace.R + 26f, labelA);
+                if (batteryA > 0f) paint.Pen.Under.Disc(LensFace.Cx - LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, 0.45f * batteryA));
+                if (weightA > 0f) paint.Pen.Under.Disc(LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, 0.45f * weightA));
             }
             else
             {
@@ -129,8 +145,18 @@ namespace LethalFlow.Modules.Jarvis
                 battery.rectTransform.anchoredPosition = new Vector2(31f, -visor.RowY);
                 weight.rectTransform.anchoredPosition = new Vector2(31f + (batteryA > 0f ? (battery.preferredWidth + 12f) * batteryA : 0f), -visor.RowY);
             }
+            if (visor != null)
+            {
+                Plate(name, 31f, 36f, visor.LabelAlpha); Plate(state, 31f, 50f, visor.LabelAlpha);
+                Plate(battery, 31f, visor.RowY, batteryA); Plate(weight, weight.rectTransform.anchoredPosition.x, visor.RowY, weightA);
+            }
             Fade(battery, batteryA); Fade(weight, weightA);
             paint.SetVerticesDirty();
+        }
+
+        private void Plate(TMP_Text t, float x, float baseline, float alpha)
+        {
+            if (alpha > 0.01f && t.text.Length > 0) paint.Pen.Plate(x - 1f, baseline - t.fontSize * 0.72f, t.preferredWidth + 2f, t.fontSize * 0.78f, alpha);
         }
 
         private static void Put(TMP_Text t, string s) { if (t.text != s) t.text = s; }
@@ -145,6 +171,7 @@ namespace LethalFlow.Modules.Jarvis
             r.sizeDelta = new Vector2(200f, 20f); r.anchoredPosition = new Vector2(x, -y);
             var t = r.gameObject.AddComponent<TextMeshProUGUI>();
             t.font = font; t.fontSize = size; t.alignment = align; t.color = c; t.text = "";
+            t.fontStyle = FontStyles.Bold;   // die Spielschrift ist in dieser Größe sonst zu dünn
             t.enableWordWrapping = false; t.raycastTarget = false;
             r.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
             return t;

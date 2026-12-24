@@ -169,6 +169,11 @@ namespace LethalFlow.Modules.Jarvis
                 f.sizeDelta = new Vector2(PW / 0.8f, 20f / 0.8f);
                 // „Press "/" to talk." weg: auf deutscher Tastatur falsch und kostet eine Zeile (0.25.4)
                 if (hud.chatTextField.placeholder is TMP_Text ph) ph.text = "";
+                // Sichtfenster der Eingabe bis kurz vor den rechten Rand des Kastens kürzen, sonst ragt langer Text hinaus
+                var view = InputView(hud);
+                var corners = new Vector3[4]; view.GetWorldCorners(corners);
+                float over = blc.InverseTransformPoint(corners[2]).x - (PW - 4f);   // blc hat den Drehpunkt links oben
+                if (over > 0f) view.offsetMax -= new Vector2(over / 0.8f, 0f);
             }
             foreach (var g in panel.GetComponentsInChildren<Graphic>(true))
                 if (g.GetComponentInParent<TMP_InputField>() == null) g.raycastTarget = false;
@@ -216,7 +221,7 @@ namespace LethalFlow.Modules.Jarvis
             internal ChatHome(HUDManager hud, RectTransform chat)
             {
                 var field = hud.chatTextField != null ? (RectTransform)hud.chatTextField.transform : null;
-                places = field != null ? new[] { new Place(chat), new Place(hud.chatText.rectTransform), new Place(field) } : new[] { new Place(chat), new Place(hud.chatText.rectTransform) };
+                places = field != null ? new[] { new Place(chat), new Place(hud.chatText.rectTransform), new Place(field), new Place(InputView(hud)) } : new[] { new Place(chat), new Place(hud.chatText.rectTransform) };
                 var on = new System.Collections.Generic.List<Image>();
                 foreach (Transform ch in chat) { var i = ch.GetComponent<Image>(); if (i != null && i.enabled) on.Add(i); }
                 images = on.ToArray();
@@ -233,6 +238,8 @@ namespace LethalFlow.Modules.Jarvis
                 if (placeholder != null && hud.chatTextField != null && hud.chatTextField.placeholder is TMP_Text ph) ph.text = placeholder;
             }
         }
+
+        private static RectTransform InputView(HUDManager hud) => hud.chatTextField.textViewport != null ? hud.chatTextField.textViewport : hud.chatTextField.textComponent.rectTransform;
 
         private static RectTransform Child(string name, Transform parent)
         {

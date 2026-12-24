@@ -108,6 +108,7 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 
 ### Display
 - **HUD** for health, stamina and battery. Weight in lb or kg. Three display styles to choose from (oscilloscope box, lens with pixel face, visor edge), switchable or off in Modify Flow without a restart
+- **Sonar map** (skill): a small floor plan in the Jarvis display. Three levels for 10, 15 and 20 m, showing doors and radar boosters, then mines, then turrets. Never shows monsters. "Jarvis, drone sonar" shows the area around the drone for 5 seconds
 - **Crosshair**, **hit marker** and bigger **name tags**
 - **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**

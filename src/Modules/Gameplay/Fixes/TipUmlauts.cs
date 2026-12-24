@@ -14,8 +14,8 @@ namespace LethalFlow.Modules.Gameplay.Fixes
     {
         private const string Umlauts = "äöüÄÖÜß";
 
-        /// <summary>Strichstärke der Umlaute, aus den Bildern von 1.11.0 und 1.11.1 berechnet (0 = zu dünn).</summary>
-        internal static float Dilate = 0.25f;
+        /// <summary>Strichstärke der Umlaute, im Spiel verglichen (0,25 = etwas zu dünn, 0,5 = zu dick).</summary>
+        internal static float Dilate = 0.35f;
         private static TMP_FontAsset raster, smooth;
 
         internal static void Install()
