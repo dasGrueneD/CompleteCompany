@@ -38,6 +38,7 @@ namespace LethalFlow.Modules.Menu
         public bool IsKeys;                      // 0.68: Reiter „Tasten“ (eigene Darstellung in FlowMenuKeys.cs)
         public bool IsSkills;                    // 0.69: Skill-Tree (eigene Darstellung in FlowMenuSkills.cs). 0.73: nur über den Kopf-Knopf
         public bool IsLook;                      // 0.73: Menüpunkt „Skill-Tree“ = Aussehen (White/Dark Mode, Overlay), FlowMenuLook.cs
+        public bool IsStats;                     // Statistiken (eigene Darstellung in FlowMenuStats.cs)
         public bool Hidden;                      // 0.73: nicht in der linken Liste
         public bool Missing;                     // 0.73.6: empfohlene Mod fehlt/aus → links rot
     }
@@ -60,6 +61,10 @@ namespace LethalFlow.Modules.Menu
                 // 0.69: Skill-Tree 1:1 aus dem Skill-Editor. 0.73: nur noch über SKILL TREE > oben im Menü.
                 new MenuPage { Id = "skills", Title = "Skill-Tree", Group = GroupFlow, IsSkills = true, Hidden = true, Rows = () => new List<MenuRow>(),
                     Info = L.T("Fähigkeiten freischalten. Persönlich = nur für dich, Team = für die ganze Crew.", "Unlock skills. Personal = just for you, Team = for the whole crew.") },
+                new MenuPage { Id = "stats", Title = L.T("Statistiken", "Stats"), Group = GroupFlow, IsStats = true, Rows = () => new List<MenuRow>(),
+                    Info = Stats.StatBook.InLobby
+                        ? L.T("Diese Lobby, du selbst zuerst. Deine Zahlen über alle Spielstände stehen im Hauptmenü auf derselben Seite.", "This lobby, you first. Your numbers across all saves are on the same page in the main menu.")
+                        : L.T("Deine Zahlen über alle Spielstände. In einer Lobby stehen hier die Zahlen der aktuellen Runde mit denen deiner Mitspieler.", "Your numbers across all saves. In a lobby this page shows the current session together with your teammates.") },
                 new MenuPage { Id = "lf", Title = L.T("Module an/aus", "Modules on/off"), Group = GroupFlow, Rows = () => LangRows().Concat(TopicRows(new[] { "Module" })).ToList(),
                     Info = L.T($"LethalFlow {LethalFlowPlugin.PluginVersion}: das zusammengeführte Modpack. Module an/aus wirken nach einem Neustart. Einstellungen mit HOST gelten, wenn du hostest, für alle.", $"LethalFlow {LethalFlowPlugin.PluginVersion}: the merged modpack. Modules on/off take effect after a restart. Settings marked HOST apply to everyone when you host.") },
             };
@@ -91,7 +96,7 @@ namespace LethalFlow.Modules.Menu
             // 0.71: oben auf der Seite die Befehlsliste (nur freigeschaltete Befehle)
             foreach (var pg in list)
             {
-                if (pg.IsKeys || pg.IsSkills || pg.IsLook || !CommandCatalog.All.Any(c => c.Page == pg.Id)) continue;
+                if (pg.IsKeys || pg.IsSkills || pg.IsLook || pg.IsStats || !CommandCatalog.All.Any(c => c.Page == pg.Id)) continue;
                 var orig = pg.Rows; var id = pg.Id;
                 pg.Rows = () => CommandCatalog.Rows(id).Concat(orig()).ToList();
             }

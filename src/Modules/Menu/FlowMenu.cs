@@ -654,6 +654,7 @@ namespace LethalFlow.Modules.Menu
             if (filter.Length == 0 || Has(p.Title, filter)) return true;
             if (p.IsKeys) return KeysMatch();
             if (p.IsLook) return LookMatches();
+            if (p.IsStats) return StatsMatch();
             try { return p.Rows().Any(r => Has(r.Label, filter) || Has(r.Section, filter)); } catch { return false; }
         }
 
@@ -787,6 +788,14 @@ namespace LethalFlow.Modules.Menu
             if (p.IsLook)
             {
                 try { BuildLook(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("[Modify Flow] Aussehen: " + e); }
+                Canvas.ForceUpdateCanvases();
+                rowsScroll.verticalNormalizedPosition = keepScroll ? scroll : 1f;
+                return;
+            }
+
+            if (p.IsStats)
+            {
+                try { BuildStats(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("[Modify Flow] Statistiken: " + e); }
                 Canvas.ForceUpdateCanvases();
                 rowsScroll.verticalNormalizedPosition = keepScroll ? scroll : 1f;
                 return;
