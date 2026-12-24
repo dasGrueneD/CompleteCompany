@@ -14,6 +14,8 @@ namespace LethalFlow.Modules.Gameplay.Fixes
     {
         private const string Umlauts = "äöüÄÖÜß";
 
+        /// <summary>Strichstärke der Umlaute, aus den Bildern von 1.11.0 und 1.11.1 berechnet (0 = zu dünn).</summary>
+        internal static float Dilate = 0.25f;
         private static TMP_FontAsset raster, smooth;
 
         internal static void Install()
@@ -56,7 +58,7 @@ namespace LethalFlow.Modules.Gameplay.Fixes
 
         /// <summary>
         /// TextMeshPro überträgt Strichstärke und Umriss der Rasterschrift auf die Ersatzschrift. Beim Raster sieht man davon nichts,
-        /// eine glatte Schrift wird dadurch fett. Darum behalten die Umlaute ihr eigenes Material und übernehmen nur die Farbe.
+        /// eine glatte Schrift wird dadurch fett. Darum behalten die Umlaute ihr eigenes Material, etwas kräftiger, und übernehmen nur die Farbe.
         /// </summary>
         public static void CleanMaterial(Material sourceMaterial, Material targetMaterial, Material __result)
         {
@@ -64,7 +66,7 @@ namespace LethalFlow.Modules.Gameplay.Fixes
             if (sourceMaterial.GetTexture(ShaderUtilities.ID_MainTex) != raster.atlasTexture) return;
             __result.shader = targetMaterial.shader;
             __result.CopyPropertiesFromMaterial(targetMaterial);
-            __result.SetFloat(ShaderUtilities.ID_FaceDilate, 0f);
+            __result.SetFloat(ShaderUtilities.ID_FaceDilate, Dilate);
             __result.SetFloat(ShaderUtilities.ID_OutlineWidth, 0f);
             __result.SetFloat(ShaderUtilities.ID_WeightBold, 0f);
             if (sourceMaterial.HasProperty(ShaderUtilities.ID_FaceColor))
