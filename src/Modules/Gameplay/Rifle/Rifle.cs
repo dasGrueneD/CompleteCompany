@@ -335,7 +335,51 @@ namespace LethalFlow.Modules.Gameplay
 
         // ---------- 0.58: FPS-schonendes Schießen (gemeinsam für Gewehr und Revolver) ----------
         internal const float Range = 200f;                       // statt unendlich weit casten
-        internal static readonly HashSet<EnemyAI> HitOnce = new HashSet<EnemyAI>();
+        private static readonly HashSet<EnemyAI> hitOnce = new HashSet<EnemyAI>();
+        private static readonly RaycastHit[] enemyHits = new RaycastHit[35];
+        private static readonly IComparer<RaycastHit> byDistance = Comparer<RaycastHit>.Create((a, b) => a.distance.CompareTo(b.distance));
+
+        /// <summary>Ein Schuss auf Monster, jedes höchstens einmal, nächster Treffer zuerst.
+        /// 1.7.2: Steht die Kamera schon im Trefferbereich (Hund: bis etwa 4 m), meldet der Kugelstrahl Abstand 0 ohne Trefferpunkt.
+        /// Solche Treffer fielen früher weg, der Schuss ging daneben. Jetzt zählen sie als Treffer aus nächster Nähe, wenn man auf das Monster zielt.</summary>
+        internal static void HitEnemies(Transform cam, GameNetcodeStuff.PlayerControllerB shooter, EnemyAI holder, System.Func<float, int> force)
+        {
+            int n = Physics.SphereCastNonAlloc(new Ray(cam.position, cam.forward), 0.25f, enemyHits, Range, 524288, QueryTriggerInteraction.Collide);
+            System.Array.Sort(enemyHits, 0, n, byDistance);
+            hitOnce.Clear();
+            for (int i = 0; i < n; i++)
+            {
+                var hit = enemyHits[i];
+                if (!hit.transform.TryGetComponent<EnemyAICollisionDetect>(out var det)) continue;
+                var enemy = det.mainScript;
+                if (enemy == null || enemy == holder || hitOnce.Contains(enemy)) continue;
+                bool inside = hit.distance == 0f;
+                if (inside ? Clinging(enemy, shooter) || !AimedAt(cam, enemy, hit.collider) : Blocked(cam.position, hit.point, enemy)) continue;
+                float d = inside ? 0f : Vector3.Distance(cam.position, hit.point);
+                if (((IHittable)det).Hit(force(d), cam.forward, shooter, true)) hitOnce.Add(enemy);
+            }
+        }
+
+        // Sitzt am Schützen: den Schaden macht schon HitClinging.
+        private static bool Clinging(EnemyAI e, GameNetcodeStuff.PlayerControllerB p) =>
+            (e is CentipedeAI c && c.clingingToPlayer == p) || (e is FlowerSnakeEnemy f && f.clingingToPlayer == p);
+
+        private static bool AimedAt(Transform cam, EnemyAI e, Collider col) =>
+            AimedAt(cam, e, col.bounds.center) || AimedAt(cam, e, e.transform.position + Vector3.up * 0.5f) || (e.eye != null && AimedAt(cam, e, e.eye.position));
+
+        // Höchstens 35 Grad neben dem Punkt oder 1 m an ihm vorbei, und keine Wand dazwischen.
+        private static bool AimedAt(Transform cam, EnemyAI e, Vector3 point)
+        {
+            var to = point - cam.position;
+            float ahead = Vector3.Dot(to, cam.forward);
+            if (ahead <= 0f) return false;
+            if (Vector3.Angle(cam.forward, to) > 35f && (to - cam.forward * ahead).sqrMagnitude > 1f) return false;
+            return !Blocked(cam.position, point, e);
+        }
+
+        private static bool Blocked(Vector3 from, Vector3 to, EnemyAI e) =>
+            Physics.Linecast(from, to, out var wall, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore) && !wall.transform.IsChildOf(e.transform);
+
         private static float noiseUntil;
 
         /// <summary>Hundertfüßer/Tulpenschlange am Schützen treffen: Liste der gespawnten Monster statt FindObjectsByType (Szenen-Scan pro Schuss).</summary>
