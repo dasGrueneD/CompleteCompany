@@ -107,7 +107,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             items.Clear(); cols.Clear(); body = null;
         }
 
-        private static bool OfShip(Transform t)
+        internal static bool OfShip(Transform t)
         {
             var ship = Ship;
             return ship != null && t != null && (t.IsChildOf(ship) || t.GetComponentInParent<AutoParentToShip>() != null);
@@ -248,6 +248,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             return clip;
         }
 
+        private const float FlashMax = 0.75f;   // bei 1 ist das HUD kaum noch lesbar
         private static void Lightning()
         {
             if (flash == null) return;
@@ -260,7 +261,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             }
             float t = Time.time - flashStart;
             // zwei Zuckungen, die zweite klingt langsamer aus
-            flash.weight = t < 0f || t > 1.2f ? 0f : Mathf.Clamp01(Mathf.Max(Mathf.Exp(-t * 10f), t > 0.25f ? 0.85f * Mathf.Exp(-(t - 0.25f) * 5f) : 0f));
+            flash.weight = t < 0f || t > 1.2f ? 0f : FlashMax * Mathf.Clamp01(Mathf.Max(Mathf.Exp(-t * 10f), t > 0.25f ? 0.85f * Mathf.Exp(-(t - 0.25f) * 5f) : 0f));
         }
     }
 }

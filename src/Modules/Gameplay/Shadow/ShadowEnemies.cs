@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection.Emit;
 using GameNetcodeStuff;
 using HarmonyLib;
 using LethalFlow.Net;
@@ -32,10 +33,13 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForPlayer)), postfix: M(nameof(SeeOne)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForClosestPlayer)), postfix: M(nameof(SeeOne)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.GetAllPlayersInLineOfSightNonAlloc),
-                new[] { typeof(float), typeof(int), typeof(Transform), typeof(float), typeof(int) }), prefix: M(nameof(GiantSight)));
+                new[] { typeof(float), typeof(int), typeof(Transform), typeof(float), typeof(int) }), prefix: M(nameof(GiantSight)), transpiler: M(nameof(ThroughShip)));
+            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForPosition)), transpiler: M(nameof(ThroughShip)));
+            h.Patch(AccessTools.Method(typeof(ForestGiantAI), nameof(ForestGiantAI.OnCollideWithPlayer)), transpiler: M(nameof(ThroughShip)));
+            h.Patch(AccessTools.Method(typeof(ForestGiantAI), nameof(ForestGiantAI.ReachForPlayerIfClose)), transpiler: M(nameof(ThroughShip)));
             h.Patch(AccessTools.Method(typeof(EnemyAICollisionDetect), nameof(EnemyAICollisionDetect.OnTriggerStay)), prefix: M(nameof(Touch)));
             h.Patch(AccessTools.Method(typeof(EnemyAICollisionDetect), "INoiseListener.DetectNoise"), prefix: M(nameof(Hear)));
-            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.HitEnemyOnLocalClient)), prefix: M(nameof(Hit)));
+            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.HitEnemyOnLocalClient)), prefix: new HarmonyMethod(typeof(ShadowEnemies), nameof(Hit)) { priority = Priority.First });
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "IVisibleThreat.GetVisibility"), postfix: M(nameof(PlayerThreat)));
             h.Patch(AccessTools.Method(typeof(ForestGiantAI), "IVisibleThreat.GetVisibility"), postfix: M(nameof(GiantThreat)));
             h.Patch(AccessTools.Method(typeof(ForestGiantAI), nameof(ForestGiantAI.GiantSeePlayerEffect)), prefix: M(nameof(NotForMe)));
@@ -53,7 +57,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         private static bool Active => ids.Count > 0 || ShadowWorld.Any;
         private static bool IsGiant(EnemyAI e) => ids.Count > 0 && e is ForestGiantAI && ids.Contains(e.NetworkObjectId);
         private static int WorldOf(EnemyAI e) => IsGiant(e) ? 1 : 0;
-        private static bool Apart(EnemyAI e, PlayerControllerB p) => Active && e != null && p != null && WorldOf(e) != ShadowWorld.World(p);
+        internal static bool Apart(EnemyAI e, PlayerControllerB p) => Active && e != null && p != null && WorldOf(e) != ShadowWorld.World(p);
 
         /// <summary>Welt, die auf diesem PC zu sehen ist: die eigene, tot die des Spielers, dem man zuschaut.</summary>
         private static int ViewWorld(PlayerControllerB me) =>
@@ -88,6 +92,44 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         }
 
         private static void GiantSight(EnemyAI __instance, ref int range) { if (IsGiant(__instance)) range = Mathf.Min(range, SightRange); }
+
+        // Das Schiff gibt es in der Schattenwelt nicht: der Schatten-Riese sieht und greift hindurch. Alle anderen Monster
+        // laufen unverändert über Physics.Linecast.
+        private static IEnumerable<CodeInstruction> ThroughShip(IEnumerable<CodeInstruction> code, System.Reflection.MethodBase original)
+        {
+            int n = 0;
+            foreach (var c in code)
+            {
+                if ((c.opcode == OpCodes.Call || c.opcode == OpCodes.Callvirt) && c.operand is System.Reflection.MethodInfo m && m.DeclaringType == typeof(Physics) && m.Name == nameof(Physics.Linecast))
+                {
+                    var types = m.GetParameters().Select(p => p.ParameterType).Append(typeof(EnemyAI)).ToArray();
+                    var mine = typeof(ShadowEnemies).GetMethod(nameof(Line), AccessTools.all, null, types, null);
+                    if (mine != null)
+                    {
+                        n++;
+                        yield return new CodeInstruction(OpCodes.Ldarg_0) { labels = c.labels, blocks = c.blocks };
+                        yield return new CodeInstruction(OpCodes.Call, mine);
+                        continue;
+                    }
+                }
+                yield return c;
+            }
+            if (n == 0) LethalFlowPlugin.Log.LogWarning("Schattenwelt: keine Sichtprüfung gefunden in " + original.Name + ".");
+            else LethalFlowPlugin.Log.LogDebug($"Schattenwelt: {n} Sichtprüfungen in {original.Name}.");
+        }
+
+        private static bool Line(Vector3 a, Vector3 b, int mask, EnemyAI e) => Line(a, b, mask, QueryTriggerInteraction.UseGlobal, e);
+        private static bool Line(Vector3 a, Vector3 b, int mask, QueryTriggerInteraction q, EnemyAI e) => IsGiant(e) ? Blocked(a, b, out _, mask, q) : Physics.Linecast(a, b, mask, q);
+        private static bool Line(Vector3 a, Vector3 b, out RaycastHit hit, int mask, QueryTriggerInteraction q, EnemyAI e) => IsGiant(e) ? Blocked(a, b, out hit, mask, q) : Physics.Linecast(a, b, out hit, mask, q);
+
+        private static bool Blocked(Vector3 a, Vector3 b, out RaycastHit hit, int mask, QueryTriggerInteraction q)
+        {
+            hit = default;
+            if (!Physics.Linecast(a, b, mask, q)) return false;
+            foreach (var h in Physics.RaycastAll(a, b - a, Vector3.Distance(a, b), mask, q))
+                if (!ShadowScene.OfShip(h.collider.transform)) { hit = h; return true; }
+            return false;
+        }
 
         private static bool Touch(EnemyAICollisionDetect __instance, Collider other)
         {
@@ -141,6 +183,23 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             if (ids.Count > 0)
                 Messages.SendToClients(MsgGiant, 4 + 8 * ids.Count, w => { int n = ids.Count; w.WriteValueSafe(n); foreach (var id in ids) w.WriteValueSafe(id); });
         }
+
+        /// <summary>Host: ein Spieler ist nicht mehr in der Schattenwelt. Der Riese bricht seine Jagd auf ihn sofort ab.</summary>
+        internal static void HostLeft(int idx)
+        {
+            foreach (var g in giants)
+            {
+                if (g == null || g.isEnemyDead || !g.IsOwner || g.inEatingPlayerAnimation) continue;
+                if (g.playerStealthMeters != null && idx >= 0 && idx < g.playerStealthMeters.Length) g.playerStealthMeters[idx] = 0f;
+                if (g.currentBehaviourStateIndex != 1 || g.chasingPlayer == null || (int)g.chasingPlayer.playerClientId != idx) continue;
+                g.targetPlayer = null; g.movingTowardsTargetPlayer = false;
+                g.chasingPlayerInLOS = false; g.noticePlayerTimer = 0f; g.investigating = false; g.timeSpentStaring = 0f;
+                g.SwitchToBehaviourState(0);
+            }
+        }
+
+        /// <summary>Jemand hat die Welt gewechselt: im nächsten Bild neu ein- und ausblenden.</summary>
+        internal static void Refresh() => scanAt = 0f;
 
         private static void Spawn()
         {

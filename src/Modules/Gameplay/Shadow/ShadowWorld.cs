@@ -63,13 +63,14 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             bool first = worlds.Count == 0;
             if (w != 0) ShadowPortals.HostPlace();
             Apply(idx, w);
-            if (w != 0) ShadowEnemies.HostGiant(first);
+            if (w != 0) ShadowEnemies.HostGiant(first); else ShadowEnemies.HostLeft(idx);
             Messages.SendToClients(MsgSet, 8, x => { x.WriteValueSafe(idx); x.WriteValueSafe(w); });
         }
 
         private static void Apply(int idx, byte w)
         {
             if (w == 0) worlds.Remove(idx); else worlds[idx] = w;
+            ShadowEnemies.Refresh();
             var all = StartOfRound.Instance != null ? StartOfRound.Instance.allPlayerScripts : null;
             string name = all != null && idx >= 0 && idx < all.Length && all[idx] != null ? all[idx].playerUsername : "#" + idx;
             LethalFlowPlugin.Log.LogInfo($"Schattenwelt: {name} ist jetzt in Welt {w}.");

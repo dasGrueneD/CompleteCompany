@@ -19,14 +19,14 @@ namespace LethalFlow.Modules.Gameplay.Shadow
     {
         internal const string MsgPlace = "shadow.portals", MsgPress = "shadow.press";
         private const int Count = 3;
-        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, GlowNear = 60f;
+        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, LampLumen = 40f;
 
         private sealed class Portal
         {
             public Vector3 Pos; public GameObject Go; public Vector3 Pad, Button;
             public Animator PadAnim, ButtonAnim; public AudioSource PadAudio, ButtonAudio;
             public AudioClip Press, Spin, Beam, Body; public float ReadyAt;
-            public UnityEngine.Rendering.HighDefinition.HDAdditionalLightData Glow;
+            public UnityEngine.Rendering.HighDefinition.HDAdditionalLightData Glow; public Light GlowLight;
         }
         private static readonly List<Portal> portals = new List<Portal>();
         private static AudioClip hum;
@@ -161,6 +161,14 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             var li = lgo.AddComponent<Light>(); li.type = LightType.Point; li.color = new Color(0.45f, 0.7f, 1f); li.range = 14f;
             p.Glow = lgo.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
             p.Glow.SetIntensity(GlowFar, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
+            p.GlowLight = li;
+            // Kleine Lampe hinter dem Knopf, damit er von der Plattform aus gut zu sehen ist, wenn das große Licht aus ist
+            var lamp = new GameObject("Knopflampe"); lamp.transform.SetParent(root.transform, false);
+            var side = Vector3.ProjectOnPlane(p.Button - p.Pad, Vector3.up).normalized;
+            lamp.transform.position = p.Button + side * 0.5f + Vector3.up * 0.6f;
+            var ll = lamp.AddComponent<Light>(); ll.type = LightType.Point; ll.color = new Color(0.65f, 0.82f, 1f); ll.range = 4f;
+            var ld = lamp.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+            ld.SetIntensity(LampLumen, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen); ld.affectsVolumetric = false;
             // tiefes Brummen, weit zu hören
             var au = lgo.AddComponent<AudioSource>();
             au.clip = hum != null ? hum : hum = Hum(); au.loop = true; au.spatialBlend = 1f; au.volume = 0.6f; au.dopplerLevel = 0f;
@@ -257,13 +265,14 @@ namespace LethalFlow.Modules.Gameplay.Shadow
         /// <summary>Hinweis am Knopf. Das Spiel schreibt cursorTip erst in LateUpdate, darum setzt ihn ShadowScene.NoShipTrigger danach.</summary>
         internal static string Tip;
 
-        // Aus der Ferne hell, auf der Plattform gedimmt: sonst überstrahlt das Licht direkt am Kopf das ganze Bild
+        // Aus der Ferne hell, auf der Plattform aus: dort hängt das Licht direkt am Kopf, das gab erst Weiß, dann grobes Nebel-Rauschen
         private static void Dim(PlayerControllerB me, Portal p)
         {
             if (p.Glow == null || me.gameplayCamera == null) return;
-            float k = Mathf.InverseLerp(1.5f, 6f, Vector3.Distance(me.gameplayCamera.transform.position, p.Pad + Vector3.up * 2f));
-            p.Glow.SetIntensity(Mathf.Lerp(GlowNear, GlowFar, k * k), UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
-            p.Glow.volumetricDimmer = Mathf.Lerp(0.15f, 1f, k);
+            float k = Mathf.InverseLerp(2.2f, 6f, Vector3.Distance(me.gameplayCamera.transform.position, p.Pad + Vector3.up * 2f));
+            p.GlowLight.enabled = k > 0.01f;
+            p.Glow.SetIntensity(GlowFar * k * k, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen);
+            p.Glow.volumetricDimmer = k;
         }
 
         private static void Use(PlayerControllerB me, Portal p, int i)

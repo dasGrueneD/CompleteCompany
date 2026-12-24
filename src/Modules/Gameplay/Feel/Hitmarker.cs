@@ -73,6 +73,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
 
         public static void OnLocal(EnemyAI __instance, int force, PlayerControllerB playerWhoHit)
         {
+            if (Shadow.ShadowEnemies.Apart(__instance, playerWhoHit)) return;   // 1.6.3: Monster der anderen Welt, der Schlag zählt nicht
             if (playerWhoHit != null && playerWhoHit == Me) Hit(__instance, force, playerWhoHit);
         }
 
