@@ -24,6 +24,9 @@ namespace LethalFlow.Modules.Winter
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
 
+        // Ordner in assets/winter/ketten. Kommen weitere Arten dazu, wird daraus eine Auswahl im Menü.
+        internal const string ChainId = "einfach";
+
         internal static bool Active { get; private set; }
 
         internal static void Install()
@@ -116,7 +119,7 @@ namespace LethalFlow.Modules.Winter
             try
             {
                 if (run) SnowAir.Tick(sor, me); else SnowAir.Off();
-                ShipDeco.Blink();
+                LightChain.Blink();
                 SnowSteps.Tick(run);
                 if (Time.unscaledTime < slow) return;
                 slow = Time.unscaledTime + 0.5f;
