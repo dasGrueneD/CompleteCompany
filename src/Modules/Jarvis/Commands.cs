@@ -223,7 +223,9 @@ namespace LethalFlow.Modules.Jarvis
         private static string Health(PlayerControllerB me)
         {
             if (me.criticallyInjured || me.bleedingHeavily) return L.J($"Du hast {me.health} Leben und blutest. Ab ins Schiff!", $"You have {me.health} health and you're bleeding. Get to the ship!");
-            if (me.health >= 100) return L.J("Du bist kerngesund.", "You are perfectly healthy.");
+            if (me.health >= Skills.ThickSkin.Max(me)) return L.J("Du bist kerngesund.", "You are perfectly healthy.");
+            int max = Skills.ThickSkin.Max(me);
+            if (max > 100) return L.J($"Du hast {me.health} von {max} Leben.", $"You have {me.health} of {max} health.");
             return L.J($"Du hast {me.health} Leben.", $"You have {me.health} health.");
         }
 

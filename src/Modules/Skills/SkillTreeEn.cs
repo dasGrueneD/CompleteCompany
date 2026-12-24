@@ -22,6 +22,7 @@ namespace LethalFlow.Modules.Skills
             { "KOE-11", ("Hard Right", "Fist damage to monsters 0.5 → 0.75/1.0/1.25 shovel hits", null) },
             { "KOE-12", ("Quick Fists", "Punch pause 1.0 → 0.8/0.6 s, range 1.2 → 1.35/1.5", null) },
             { "KOE-14", ("Grounded", "Immune to lightning during storms (even holding metal)", null) },
+            { "KOE-15", ("Thick Skin", "Maximum health 100 → 150/200/300. Healing goes up to the new maximum. Instant deaths stay deadly.", null) },
             { "KOE-13", ("Ready Grip", "Fists up drops: everything → slots 1-4 → only hand", null) },
             { "AUS-0", ("Belt", "Utility slot clearly visible next to the slots (without skill: invisible like vanilla)", null) },
             { "AUS-00", ("Handy Moves", "Quick drop (Q), hold scan", null) },

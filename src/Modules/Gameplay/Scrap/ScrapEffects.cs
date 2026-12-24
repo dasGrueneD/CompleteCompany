@@ -248,7 +248,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             if (s.Busy) return;
             if (s.Used >= 2) { if (mine) Tip("Die Dose ist leer.", "The tin is empty."); return; }
-            if (mine && holder.health >= 100) { Tip("Du bist nicht verletzt.", "You are not hurt."); return; }
+            if (mine && holder.health >= Skills.ThickSkin.Max(holder)) { Tip("Du bist nicht verletzt.", "You are not hurt."); return; }
             s.Used++;
             s.Busy = true;
             if (s.Used >= 2) SetHeader(g, L.T("Leere Pflaster-Dose", "Empty plaster tin"));
@@ -264,7 +264,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             p.isMovementHindered = Mathf.Max(0, p.isMovementHindered - 1);
             if (p.isMovementHindered == 0) p.hinderedMultiplier = 1f;
             if (p.isPlayerDead) yield break;
-            p.health = Mathf.Min(100, p.health + Mathf.RoundToInt(HostSync.Get("scrap.heal")));
+            p.health = Mathf.Min(Skills.ThickSkin.Max(p), p.health + Mathf.RoundToInt(HostSync.Get("scrap.heal")));
             HUDManager.Instance.UpdateHealthUI(p.health, false);
             if (p.health >= 20 && p.criticallyInjured) p.MakeCriticallyInjured(false);
         }

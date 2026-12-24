@@ -182,7 +182,7 @@ namespace LethalFlow.Modules.Gameplay
                 if (kg) { weight *= 0.453592f; carryText.text = $"{weight}<size=60%>kg</size>"; }
                 else carryText.text = $"{weight}<size=60%>lb</size>";
 
-                healthBar.fillAmount = health / 100f;
+                healthBar.fillAmount = health / (float)Skills.ThickSkin.Max(player);
                 healthText.text = health.ToString();
                 if (healthText2 != null) healthText2.text = health.ToString();
                 float delay = hideDelay.Value;

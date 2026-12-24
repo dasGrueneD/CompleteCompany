@@ -127,6 +127,7 @@ namespace LethalFlow.Modules.Skills
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "ResetSavedGameValues"), postfix: new HarmonyMethod(typeof(Skills), nameof(Fired)));
             h.Patch(AccessTools.Method(typeof(DepositItemsDesk), "SellAndDisplayItemProfits"), postfix: new HarmonyMethod(typeof(Skills), nameof(Sold)));
             try { BodySkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Körper: " + e); }
+            try { ThickSkin.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Dickes Fell: " + e); }
             try { WeaponSkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Waffen: " + e); }
             try { GearSkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Ausrüstung: " + e); }
             try { TeleportKeep.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Teleporter: " + e); }

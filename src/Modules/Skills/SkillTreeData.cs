@@ -22,6 +22,7 @@ namespace LethalFlow.Modules.Skills
             new SkillDef("KOE-11", "Harte Rechte", "P", "Körper", new[] { 1,2,3 }, "Faust-Schaden Monster 0,5 → 0,75/1,0/1,25 Schaufelschläge", ""),
             new SkillDef("KOE-12", "Flinke Fäuste", "P", "Körper", new[] { 1,2,3 }, "Schlag-Pause 1,0 → 0,8/0,6 s, Reichweite 1,2 → 1,35/1,5", ""),
             new SkillDef("KOE-14", "Geerdet", "P", "Körper", new[] { 2 }, "Immun gegen Blitze bei Gewitter (auch mit Metall in der Hand)", ""),
+            new SkillDef("KOE-15", "Dickes Fell", "P", "Körper", new[] { 1,1,1 }, "Maximale Leben 100 → 150/200/300. Heilung geht bis zum neuen Maximum. Sofort-Tode bleiben tödlich.", ""),
             new SkillDef("KOE-13", "Griffbereit", "P", "Körper", new[] { 1,2 }, "Fäuste hoch lässt fallen: alles → Plätze 1-4 → nur Hand", ""),
             new SkillDef("AUS-0", "Gürtel", "P", "Ausrüstung", new[] { 1 }, "Tab-Platz gut sichtbar neben den Plätzen (ohne Skill: unsichtbar wie in Vanilla)", ""),
             new SkillDef("AUS-00", "Handgriffe", "P", "Ausrüstung", new[] { 1,2 }, "Schnell ablegen (Q), Scan halten", ""),
@@ -122,6 +123,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeNode("KOE-12", -550f, -100f, false, true),
                     new TreeNode("KOE-13", -550f, -170f, false, true),
                     new TreeNode("KOE-14", -880f, -330f, false, true),
+                    new TreeNode("KOE-15", -550f, -370f, false, true),
                     new TreeNode("AUS-0", -1490f, -1400f, false, true),
                     new TreeNode("AUS-00", -880f, -1400f, false, true),
                     new TreeNode("AUS-1.1", -1190f, -1160f, false, true),
@@ -169,7 +171,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeGroup("Jarvis", "#3FE0C5", -1670f, -810f, 2450f, 390f),
                 },
                 new[] {
-                    "KOE-1", "KOE-3", "KOE-1", "KOE-5", "KOE-2", "KOE-10", "KOE-0", "KOE-12", "KOE-0", "KOE-13", "KOE-3", "KOE-13", "AUS-1.1", "AUS-1.2", "AUS-1.2", "AUS-1.3", "AUS-4.1", "AUS-4.2", "AUS-4.2", "AUS-4.3", "AUS-5.1", "AUS-5.2", "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-00", "AUS-8.1", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.2", "AUS-9.3", "JAR-1", "JAR-2", "JAR-4", "JAR-5", "JAR-2", "JAR-6", "JAR-6", "JAR-7", "JAR-1", "JAR-10", "KOE-12", "KOE-11", "KOE-2", "KOE-1", "KOE-5", "KOE-6", "KOE-1", "KOE-0", "KOE-9", "KOE-8", "KOE-9", "KOE-14", "KOE-10", "NEU-3", "AUS-0", "AUS-00", "AUS-0", "AUS-1.1", "AUS-00", "AUS-2", "AUS-4.1", "AUS-9.1", "AUS-6.1", "AUS-4.1", "AUS-6.2", "AUS-7.1", "AUS-6.1", "AUS-5.1", "JAR-2", "JAR-4", "JAR-3", "JAR-13", "CRW-11", "CRW-12", "CRW-12", "CRW-13", "AUS-1.1", "AUS-10.1", "AUS-1.1", "AUS-6.1", "CRW-11", "JAR-1", "JAR-14", "JAR-15", "JAR-12", "JAR-14", "JAR-2", "JAR-12", "KOE-7", "JAR-12", "CRW-11", "AUS-0", "AUS-2", "AUS-8.2", "AUS-10.1", "AUS-1.3", "CRW-11", "KOE-2", "JAR-3", "AUS-4.1", "KOE-2", "KOE-9", "KOE-7", "KOE-8", "KOE-2", "KOE-7", "KOE-5", "KOE-4", "AUS-00", "NEU-4", "NEU-4", "NEU-5", "NEU-5", "NEU-7", "AUS-1.3", "AUS-5.2", "JAR-10", "JAR-3",
+                    "KOE-1", "KOE-3", "KOE-1", "KOE-5", "KOE-2", "KOE-10", "KOE-0", "KOE-12", "KOE-0", "KOE-13", "KOE-3", "KOE-13", "AUS-1.1", "AUS-1.2", "AUS-1.2", "AUS-1.3", "AUS-4.1", "AUS-4.2", "AUS-4.2", "AUS-4.3", "AUS-5.1", "AUS-5.2", "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-00", "AUS-8.1", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.2", "AUS-9.3", "JAR-1", "JAR-2", "JAR-4", "JAR-5", "JAR-2", "JAR-6", "JAR-6", "JAR-7", "JAR-1", "JAR-10", "KOE-12", "KOE-11", "KOE-2", "KOE-1", "KOE-5", "KOE-6", "KOE-1", "KOE-0", "KOE-9", "KOE-8", "KOE-8", "KOE-15", "KOE-9", "KOE-14", "KOE-10", "NEU-3", "AUS-0", "AUS-00", "AUS-0", "AUS-1.1", "AUS-00", "AUS-2", "AUS-4.1", "AUS-9.1", "AUS-6.1", "AUS-4.1", "AUS-6.2", "AUS-7.1", "AUS-6.1", "AUS-5.1", "JAR-2", "JAR-4", "JAR-3", "JAR-13", "CRW-11", "CRW-12", "CRW-12", "CRW-13", "AUS-1.1", "AUS-10.1", "AUS-1.1", "AUS-6.1", "CRW-11", "JAR-1", "JAR-14", "JAR-15", "JAR-12", "JAR-14", "JAR-2", "JAR-12", "KOE-7", "JAR-12", "CRW-11", "AUS-0", "AUS-2", "AUS-8.2", "AUS-10.1", "AUS-1.3", "CRW-11", "KOE-2", "JAR-3", "AUS-4.1", "KOE-2", "KOE-9", "KOE-7", "KOE-8", "KOE-2", "KOE-7", "KOE-5", "KOE-4", "AUS-00", "NEU-4", "NEU-4", "NEU-5", "NEU-5", "NEU-7", "AUS-1.3", "AUS-5.2", "JAR-10", "JAR-3",
                 }),
             new TreeDef("tT", "Team", true, true,
                 new[] {

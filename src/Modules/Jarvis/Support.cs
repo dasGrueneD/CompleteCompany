@@ -285,8 +285,8 @@ namespace LethalFlow.Modules.Jarvis
             }
 
             bool diag = Commands.Lock("JAR-2") == null;   // 0.69 Selbstdiagnose: Warnungen Leben/Gewicht
-            if (diag && !health && (me.health < 30 || me.criticallyInjured || me.bleedingHeavily)) { health = true; j.Warn(L.J("Achtung, du bist schwer verletzt.", "Careful, you are badly hurt.")); return; }
-            if (health && me.health >= 50 && !me.criticallyInjured) health = false;
+            if (diag && !health && (Skills.ThickSkin.Percent(me) < 30 || me.criticallyInjured || me.bleedingHeavily)) { health = true; j.Warn(L.J("Achtung, du bist schwer verletzt.", "Careful, you are badly hurt.")); return; }
+            if (health && Skills.ThickSkin.Percent(me) >= 50 && !me.criticallyInjured) health = false;
             if (World.Tick(j, me)) return;
 
             if (Commands.Lock("JAR-3") == null)   // 0.69 Akku-Check
