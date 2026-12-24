@@ -164,6 +164,7 @@ namespace LethalFlow
                 Modules.Ship.TouchScreen.Install, "me.pm.TheDeadSnake");
             Merged("Zwei Radarkarten", "Das Terminal hat eine eigene Radarkarte, der große Monitor bleibt bei seinem Spieler (ersetzt TwoRadarMaps). Alle brauchen dieselbe Einstellung.",
                 Modules.Ship.TwoRadar.TwoRadar.Install, "Zaggy1024.TwoRadarMaps");
+            Run("Umlaute in Hinweisen", Modules.Gameplay.Fixes.TipUmlauts.Install);
             Run("Früher losfliegen", Modules.Gameplay.Death.EarlyLeave.Install);
             Merged("Monstern zuschauen", "Als Toter mit [E] Monstern statt Mitspielern zuschauen, mit Zoom und Lampe (ersetzt SpectateEnemies).",
                 Modules.Gameplay.Death.WatchMonsters.Install, "SpectateEnemy");
