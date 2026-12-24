@@ -23,8 +23,9 @@ namespace LethalFlow.Modules.Winter
             var cam = sor.activeCamera != null ? sor.activeCamera.transform : null;
             bool outside = cam != null && !sor.inShipPhase && sor.shipDoorsEnabled && !seen.isInsideFactory && !ShadowWorld.InShadow(me);
 
+            if (outside) Daylight();
             bool falls = outside && WinterLook.fall.Value > 0 && !Wet(sor);
-            if (falls && snow == null && WinterAssets.Template != null) MakeSnow();
+            if (falls && snow == null) MakeSnow();
             if (snow != null)
             {
                 if (falls)
@@ -52,15 +53,41 @@ namespace LethalFlow.Modules.Winter
             return w == LevelWeatherType.Rainy || w == LevelWeatherType.Stormy || w == LevelWeatherType.Flooded;
         }
 
+        private static Material flakes, mist;
+        private static float light = -1f;
+        // Unlit-Material kennt kein Licht: tags hell, abends und nachts dunkler, sonst leuchten Flocken und Atem im Dunkeln
+        private static void Daylight()
+        {
+            var tod = TimeOfDay.Instance;
+            float day = tod != null ? tod.normalizedTimeOfDay : 0f;
+            float now = Mathf.Lerp(1f, 0.22f, Mathf.InverseLerp(0.55f, 0.8f, day));
+            if (Mathf.Abs(now - light) < 0.02f) return;
+            light = now;
+            if (flakes != null) Tint(flakes, new Color(now, now, now, 0.95f));
+            if (mist != null) Tint(mist, new Color(now, now, now, 0.07f));
+        }
+        private static void Tint(Material m, Color c)
+        {
+            if (m.HasProperty("_UnlitColor")) m.SetColor("_UnlitColor", c);
+            if (m.HasProperty("_Color")) m.SetColor("_Color", c);
+        }
+
+        private static bool snowTried;
         private static void MakeSnow()
         {
+            if (snowTried) return;
+            snowTried = true;
+            // Weich und durchsichtig: So stehen die Flocken nicht im Tiefenbild, und der Comic-Filter zieht keine schwarzen Ränder darum
+            flakes = ScrapModel.SmokeMaterial(Soft(), Color.white);
+            if (flakes == null) { LethalFlowPlugin.Log.LogWarning("Winterlook: keine Vorlage für Schneeflocken gefunden."); return; }
+            light = -1f;
             var go = new GameObject("LFSchneefall");
             go.SetActive(false);
             Object.DontDestroyOnLoad(go);
             snow = go.AddComponent<ParticleSystem>();
             var main = snow.main;
             main.loop = true; main.prewarm = true; main.startLifetime = Life; main.startSpeed = 0f;
-            main.startSize = new ParticleSystem.MinMaxCurve(0.02f, 0.055f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.085f);
             main.startRotation = new ParticleSystem.MinMaxCurve(0f, 6.28f);
             main.maxParticles = FlakesAt100 * 2;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
@@ -75,8 +102,8 @@ namespace LethalFlow.Modules.Winter
             tr.inside = ParticleSystemOverlapAction.Kill; tr.enter = ParticleSystemOverlapAction.Kill;
             tr.exit = ParticleSystemOverlapAction.Ignore; tr.outside = ParticleSystemOverlapAction.Ignore;
             var r = go.GetComponent<ParticleSystemRenderer>();
-            r.sharedMaterials = ScrapModel.Materials(WinterAssets.Template, new List<PartStyle>
-                { new PartStyle { Color = new Color(0.93f, 0.96f, 1f), Gloss = 0f, Glow = true, GlowStrength = 0.02f, Key = "LFWinterFlocke" } });
+            r.sharedMaterial = flakes;
+            r.maxParticleSize = 0.012f;   // keine riesigen Flocken direkt vor dem Auge
             r.shadowCastingMode = ShadowCastingMode.Off;
         }
 
@@ -111,8 +138,9 @@ namespace LethalFlow.Modules.Winter
         {
             if (puffsTried) return;
             puffsTried = true;
-            var mat = ScrapModel.SmokeMaterial(Soft(), new Color(1f, 1f, 1f, 0.07f));
+            var mat = mist = ScrapModel.SmokeMaterial(Soft(), new Color(1f, 1f, 1f, 0.07f));
             if (mat == null) { LethalFlowPlugin.Log.LogWarning("Winterlook: keine Vorlage für Atemwolken gefunden."); return; }
+            light = -1f;
             var go = new GameObject("LFAtem");
             Object.DontDestroyOnLoad(go);
             puffs = go.AddComponent<ParticleSystem>();

@@ -79,6 +79,11 @@ namespace LethalFlow.Modules.Winter
                 if (m.HasProperty("_MaskMap" + i) && m.GetTexture("_MaskMap" + i) != null) m.SetTexture("_MaskMap" + i, WinterAssets.Mask);
                 if (m.HasProperty("_Metallic" + i)) m.SetFloat("_Metallic" + i, 0f);
                 if (m.HasProperty("_Smoothness" + i)) m.SetFloat("_Smoothness" + i, 0.15f);
+                // Schnee füllt Rillen: Relief fast weg, sonst zeichnet der Comic-Filter des Spiels überall dunkle Linien
+                if (m.HasProperty("_NormalScale" + i)) m.SetFloat("_NormalScale" + i, 0.15f);
+                if (m.HasProperty("_DetailAlbedoScale" + i)) m.SetFloat("_DetailAlbedoScale" + i, 0f);
+                if (m.HasProperty("_DetailNormalScale" + i)) m.SetFloat("_DetailNormalScale" + i, 0f);
+                if (m.HasProperty("_DetailSmoothnessScale" + i)) m.SetFloat("_DetailSmoothnessScale" + i, 0f);
             }
             if (m.HasProperty("_Color")) m.SetColor("_Color", Color.white);
             return m;
@@ -91,6 +96,7 @@ namespace LethalFlow.Modules.Winter
             made.Add(l);
             l.diffuseTexture = WinterAssets.Snow;
             l.maskMapTexture = null;
+            l.normalScale = 0.15f;
             l.metallic = 0f; l.smoothness = 0.15f;
             l.diffuseRemapMin = Vector4.zero; l.diffuseRemapMax = Vector4.one;
             return l;

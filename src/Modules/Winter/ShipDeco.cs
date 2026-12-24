@@ -68,6 +68,8 @@ namespace LethalFlow.Modules.Winter
             hd.SetIntensity(lumen, LightUnit.Lumen);
             hd.range = range;
             hd.EnableShadows(false);
+            hd.affectsVolumetric = false;   // Nebel-Licht ist teuer und hier kaum zu sehen
+            hd.fadeDistance = 25f;
         }
 
         // ---------- Lichterkette ----------
@@ -82,10 +84,8 @@ namespace LethalFlow.Modules.Winter
         private static GameObject BuildChain(string style)
         {
             var go = LightChain.Build(root, "LFLichterkette", ChainStyle.Load(style), Rails.Select(r => r.Select(p => new Vector3(p.x, RailTop, p.y)).ToArray()));
-            AddLight(go.transform, new Vector3(-8.6f, 1.6f, -14f), new Color(1f, 0.45f, 0.35f), 120f, 6f);
-            AddLight(go.transform, new Vector3(-3f, 1.6f, -9.6f), new Color(1f, 0.75f, 0.35f), 120f, 6f);
-            AddLight(go.transform, new Vector3(10f, 1.6f, -8.5f), new Color(0.5f, 0.7f, 1f), 120f, 6f);
-            AddLight(go.transform, new Vector3(13.9f, 1.6f, -14.5f), new Color(1f, 0.45f, 0.7f), 120f, 6f);
+            AddLight(go.transform, new Vector3(-8.5f, 1.6f, -14f), new Color(1f, 0.6f, 0.45f), 90f, 4f);
+            AddLight(go.transform, new Vector3(10f, 1.6f, -8.6f), new Color(0.6f, 0.75f, 1f), 90f, 4f);
             return go;
         }
 
@@ -137,14 +137,28 @@ namespace LethalFlow.Modules.Winter
                     case "blink_b": mats[i] = LightChain.Glow("warm_b", new Color(1f, 0.68f, 0.3f), 0.5f, 2); break;
                 }
             var go = Child("LFWeihnachtsbaum", root);
-            go.layer = RailLayer;   // wie das Geländer: hält Spieler auf, verdeckt aber keine Monster-Sicht
+            Leaves(model);
             go.AddComponent<MeshFilter>().sharedMesh = model.Main;
-            go.AddComponent<MeshRenderer>().sharedMaterials = mats;
-            var col = go.AddComponent<CapsuleCollider>();
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterials = mats;
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            // Eigenes Kind auf der Geländer-Ebene: hält Spieler auf, verdeckt aber keine Monster-Sicht. Die Kamera zeigt diese Ebene nicht.
+            var block = Child("Kollision", go.transform);
+            block.layer = RailLayer;
+            var col = block.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.95f, 0f); col.radius = 0.45f; col.height = 1.9f;
-            AddLight(go.transform, new Vector3(0f, 1.1f, 0.55f), new Color(1f, 0.72f, 0.4f), 160f, 5f);
-            AddLight(go.transform, new Vector3(0f, 0.9f, -0.55f), new Color(1f, 0.72f, 0.4f), 160f, 5f);
+            AddLight(go.transform, new Vector3(0f, 1.5f, 0f), new Color(1f, 0.85f, 0.65f), 70f, 4f);
             return go;
+        }
+
+        // Zweige sind flache Karten: Normalen nach außen und oben, dann ist der Baum rundum gleichmäßig beleuchtet statt halb schwarz
+        private static void Leaves(LoadedModel model)
+        {
+            int sub = model.MainStyles.FindIndex(s => s.Name == "zweige");
+            if (sub < 0) return;
+            var v = model.Main.vertices; var n = model.Main.normals;
+            foreach (int i in model.Main.GetTriangles(sub)) n[i] = (new Vector3(v[i].x, 0f, v[i].z).normalized * 0.8f + Vector3.up).normalized;
+            model.Main.normals = n;
         }
 
         // ---------- Schnee auf dem Schiff ----------

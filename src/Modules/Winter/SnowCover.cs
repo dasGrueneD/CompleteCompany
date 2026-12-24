@@ -3,7 +3,6 @@
 // Das Spiel nutzt sie nicht, nur feste Teile des Mondes bekommen sie. Spieler, Monster, Items und Schiff bleiben frei.
 // Rahmenbedingungen im Spiel geprüft (Asset): Decal-Ebenen an, Reichweite 1000 m, in der Spielerkamera eingeschaltet.
 using System.Collections.Generic;
-using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.SceneManagement;
@@ -45,7 +44,7 @@ namespace LethalFlow.Modules.Winter
             int roofed = 0;
             foreach (var r in all)
             {
-                if (!seen.Add(r) || r.bounds.center.y < -90f || SnowGround.IsGround(r) || r.GetComponentInParent<NetworkObject>() != null) continue;
+                if (!r.gameObject.activeInHierarchy || !r.enabled || !seen.Add(r) || r.bounds.center.y < -90f || SnowGround.IsGround(r) || Moves(r)) continue;
                 if (Covered(r.bounds)) { roofed++; continue; }
                 r.renderingLayerMask |= Bit;
                 marked.Add(r);
@@ -56,6 +55,12 @@ namespace LethalFlow.Modules.Winter
             Place();
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Schnee auf {marked.Count} Objekten von {scene.name}, {roofed} unter Dach ausgelassen.");
         }
+
+        // Türen, Lieferrakete, Aufzüge (Animator), Fahrzeuge (Rigidbody), Items und Monster. Ein NetworkObject sagt nichts aus:
+        // „Environment“ und „Map“, unter denen fast alles hängt, haben selbst eins.
+        private static bool Moves(Renderer r) =>
+            r.GetComponentInParent<Animator>() != null || r.GetComponentInParent<Rigidbody>() != null
+            || r.GetComponentInParent<GrabbableObject>() != null || r.GetComponentInParent<EnemyAI>() != null;
 
         /// <summary>Liegt das Objekt größtenteils unter einem Dach oder Felsen? Neun Strahlen von oben.</summary>
         private static bool Covered(Bounds b)

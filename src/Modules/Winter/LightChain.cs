@@ -201,7 +201,9 @@ namespace LethalFlow.Modules.Winter
                     foreach (int k in d.t[s].Reverse())   // Rückseite
                     {
                         sub.Add(v.Count);
-                        v.Add(v[first + k]); n.Add(-n[first + k]); uv.Add(uv[first + k]);
+                        // Zweige auf beiden Seiten von oben beleuchten, sonst ist die Unterseite schwarz
+                        n[first + k] = (n[first + k] * 0.4f + Vector3.up).normalized;
+                        v.Add(v[first + k]); n.Add(n[first + k]); uv.Add(uv[first + k]);
                     }
                 }
             }
