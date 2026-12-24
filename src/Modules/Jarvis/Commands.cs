@@ -39,6 +39,7 @@ namespace LethalFlow.Modules.Jarvis
             "info", "infos", "information", "informationen", "selbst", "speichern", "später",
             "drohne", "drone", "loot", "holen", "sammle", "sammel", "sammeln", "einsammeln", "items", "sachen", "teile",
             "belebe", "beleben", "wiederbeleben", "wiederbelebung", "wiederbelebt", "bett", "betten", "etagenbett", "ladestand", "hand", "zeig", "terminal", "radar", "karte", "bildschirm", "schirm", "verfolge", "folge", "mich",
+            "leuchtfackel", "leucht", "leuchte", "fackel", "fackeln", "leuchtrakete", "rakete", "flair", "aufmerksam", "aufmerksamkeit",
             "rückweg", "zurück", "verloren", "raus", "heraus", "ausgang", "spuren", "spur", "leuchten", "verlaufen",
             "auftrag", "aufträge", "jagd", "ziel", "mission", "zielperson",
             // 0.48: Wörter aus einer Testrunde (Nachrichten, Schiffsstatus, Tipps)
@@ -68,6 +69,10 @@ namespace LethalFlow.Modules.Jarvis
             Has(w, "rückweg", "verloren", "verlaufen", "ausgang", "spuren", "spur") ||
             ((w.Contains("raus") || w.Contains("heraus")) && Has(w, "hier", "müssen", "muss", "wir", "wie")) ||
             (Has(w, "zurück", "rück") && w.Contains("weg") && Names.Find(w, JarvisBehaviour.Local) == null);
+
+        // Leuchtfackel (AUS-11): Vosk kennt nur "leucht" + "fackel", Whisper schreibt es zusammen. "Flare" klingt für das deutsche Modell wie "Flair"
+        private static bool WantsFlare(List<string> w) =>
+            w.Any(x => x.Contains("fackel")) || Has(w, "leuchtrakete", "signalrakete", "flare", "flares", "flair", "aufmerksam", "aufmerksamkeit") || (Has(w, "leucht", "leuchte") && w.Contains("rakete"));
 
         private static string WayBack(List<string> w, PlayerControllerB me)
         {
@@ -104,6 +109,7 @@ namespace LethalFlow.Modules.Jarvis
             if (TellsSomeone(w, me)) return Message(w, me);
             // 0.56: "Hilfe"/"Befehle" = Kategorien mit Rückfrage, "Befehle Schiff" direkt (vor Drohne/Schiff, sonst löst "Befehle Drohne" die Drohne aus)
             if (Help.Wants(w)) return Help.Run(w);
+            if (WantsFlare(w)) return Gameplay.Feel.Flare.Command(me);
             // 0.51.1 (vor Bestellen/Drohne, sonst öffnet "brauchen" den Kaufdialog): "Wie viele Credits brauchen wir noch?" / "Haben wir genug Beute?" / "Wie viel Geld brauchen wir noch?"
             if (Has(w, "credits", "geld", "beute", "quote") && Has(w, "brauchen", "brauche", "fehlt", "fehlen", "genug")) return Lock("JAR-5") ?? ShipPa.LootLine();
             // 0.59: "Schick eine Nachricht über den Übersetzer" (vor "Nachricht")

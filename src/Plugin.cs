@@ -180,6 +180,7 @@ namespace LethalFlow
                 Modules.Gameplay.Feel.InventoryPlus.Install, "FlipMods.HotbarPlus");
             Merged("Sprühdose", "Farbe [T] und Größe [+/-] wechseln, mit [E] radieren, Dose wird nie leer, leiser; alle sehen dasselbe (ersetzt BetterSprayPaint, eigene einfachere Fassung).",
                 Modules.Gameplay.Feel.SprayPaint.Install, "taffyko.BetterSprayPaint");
+            Run("Leuchtfackel", Modules.Gameplay.Feel.Flare.Install);
             Run("Signaturfarbe", Modules.Gameplay.Feel.Signature.Install);
             Merged("Ping", "Mittlere Maustaste markiert die Stelle, auf die du schaust, für alle Mitspieler (Monster = rote Warnung). Alle brauchen LethalFlow.",
                 Modules.Gameplay.Feel.Ping.Install);   // 0.80   // 0.71 Skill KOS-9

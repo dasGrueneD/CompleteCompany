@@ -718,7 +718,7 @@ status | leben | gewicht | inventar | akku | uhrzeit | quote | geld | beute | we
 licht an | licht aus | tür auf | tür zu | teleporter | teleporter <name> | inverse | landen | abheben | sofort landen | sofort abheben
 flieg nach <mond> | zufälliger mond | neuer anzug | zeig <name> auf dem terminal | zeig <name> auf dem bildschirm | drohne hol die beute
 bestelle <zahl als wort> <ware> | was kostet <ware> | belebe <name> wieder
-info <name> | verbindung <name> | mannschaft | lebt <name> noch | zeig mir den rückweg
+info <name> | verbindung <name> | mannschaft | lebt <name> noch | zeig mir den rückweg | leuchtfackel
 nachricht abspielen | todesnachricht abspielen | log abspielen | nachricht erneut | sei still | rede wieder
 tür auf | tür zu | geschütz aus | mine aus | falle aus | alle fallen aus
 musik | anderes lied | musik aus | wie viele credits brauchen wir noch

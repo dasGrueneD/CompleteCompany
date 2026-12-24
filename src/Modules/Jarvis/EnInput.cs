@@ -35,6 +35,7 @@ namespace LethalFlow.Modules.Jarvis
             ("who is alive", "wer lebt"), ("who's alive", "wer lebt"), ("is anyone alive", "lebt noch wer"), ("anyone alive", "lebt noch wer"),
             ("shut up", "sei still"), ("be quiet", "sei still"), ("talk again", "rede wieder"), ("speak again", "rede wieder"), ("you can talk", "rede wieder"),
             ("never mind", "vergiss es"), ("forget it", "vergiss es"), ("take off", "abheben"), ("lift off", "abheben"),
+            ("draw attention to me", "leuchtfackel"), ("get their attention", "leuchtfackel"), ("signal flare", "leuchtfackel"), ("fire a flare", "leuchtfackel"), ("launch a flare", "leuchtfackel"),
             ("way back", "rückweg"), ("fire exit", "notausgang"), ("emergency exit", "notausgang"), ("main entrance", "haupteingang"), ("front door", "haupteingang"),
             ("ship status", "schiffsstatus"), ("black box", "blackbox"), ("death message", "todesnachricht"), ("last message", "letzte nachricht"),
             ("play the message", "nachricht abspielen"), ("play message", "nachricht abspielen"), ("play the recording", "aufnahme abspielen"), ("play recording", "aufnahme abspielen"),
@@ -104,7 +105,7 @@ namespace LethalFlow.Modules.Jarvis
             { "hand", "hand" }, { "holding", "hand" }, { "show", "zeig" }, { "terminal", "terminal" }, { "radar", "radar" }, { "map", "karte" }, { "screen", "bildschirm" }, { "monitor", "bildschirm" },
             { "follow", "verfolge" }, { "track", "verfolge" },
             // Rückweg
-            { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
+            { "flare", "leuchtfackel" }, { "flares", "leuchtfackel" }, { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
             // Schiff
             { "ship", "schiff" }, { "light", "licht" }, { "lights", "licht" }, { "on", "an" }, { "off", "aus" }, { "door", "tür" }, { "doors", "türen" }, { "gate", "tor" },
             { "open", "öffne" }, { "close", "schließe" }, { "shut", "schließe" }, { "teleport", "teleport" }, { "teleporter", "teleport" }, { "beam", "beamen" },
