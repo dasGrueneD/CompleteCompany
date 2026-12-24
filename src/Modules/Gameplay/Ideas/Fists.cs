@@ -29,7 +29,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static ConfigEntry<int> playerDamage, clingers, drain, requirement;
         private static ConfigEntry<bool> haltRegen, allowItems;
 
-        private const int Marker = -22;              // Kennzahl für "Faustschlag" im Hit-Aufruf (wie im Original)
+        internal const int Marker = -22;              // Kennzahl für "Faustschlag" im Hit-Aufruf (wie im Original)
         private const int ShovelMask = 11012424;
         private static readonly string[] Tips = { "Linker Schlag : [Linksklick]", "Rechter Schlag : [Rechtsklick]" };
         private static readonly List<AudioClip> hits = new List<AudioClip>(), swings = new List<AudioClip>();
@@ -45,7 +45,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         // 0.69 Skill-Tree: Flinke Fäuste (KOE-12) = Pause/Reichweite, Harte Rechte (KOE-11) = Schaden an Monstern
         private static float Range => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1.2f, 1.35f, 1.5f, 1.65f) : HostSync.Get("fist.range")) * Scrap.ScrapEffects.GloveRange;   // 1.3.0 Boxhandschuhe
         private static float Cooldown => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1f, 0.8f, 0.6f, 0.5f) : HostSync.Get("fist.cd")) * Scrap.ScrapEffects.GloveCooldown;
-        private static float EnemyDamage => (Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg")) * Scrap.ScrapEffects.GloveDamage;
+        internal static float EnemyDamage => (Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg")) * Scrap.ScrapEffects.GloveDamage;
         private static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("fist.pdmg") * Scrap.ScrapEffects.GlovePlayerDamage);
         private static int Clingers => Mathf.RoundToInt(HostSync.Get("fist.cling"));
         private static float Drain => HostSync.Get("fist.drain") * 0.01f;
@@ -396,9 +396,12 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool NoUtility(PlayerControllerB __instance) => !(Up && __instance == Me);
 
         // ---------- Schaden ----------
+        private static bool Immune(EnemyAI e) => e is NutcrackerEnemyAI n && !n.isInspecting && n.currentBehaviourStateIndex != 2;
+        /// <summary>Ganze HP, die der nächste Faustschlag abziehen wird (halbe Schläge werden je Monster gesammelt).</summary>
+        internal static int NextDamage(EnemyAI e) { partial.TryGetValue(e, out var v); return Immune(e) ? 0 : (int)(v + EnemyDamage); }
         private static int Damage(EnemyAI e)
         {
-            if (e is NutcrackerEnemyAI n && !n.isInspecting && n.currentBehaviourStateIndex != 2) return 0;
+            if (Immune(e)) return 0;
             partial.TryGetValue(e, out var v);
             v += EnemyDamage;
             int dmg = 0;

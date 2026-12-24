@@ -57,7 +57,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Trefferanzeige: Ton fehlt (" + e.Message + ")."); }
 
             var h = LethalFlowPlugin.H;
-            h.Patch(AccessTools.Method(typeof(EnemyAI), "HitEnemyOnLocalClient"), prefix: new HarmonyMethod(typeof(Hitmarker), nameof(OnLocal)));
+            h.Patch(AccessTools.Method(typeof(EnemyAI), "HitEnemyOnLocalClient"), prefix: new HarmonyMethod(typeof(Hitmarker), nameof(OnLocal)) { priority = Priority.First });   // vor dem Faustschlag, der zieht die HP sofort ab
             h.Patch(AccessTools.Method(typeof(EnemyAI), "HitEnemyServerRpc"), prefix: new HarmonyMethod(typeof(Hitmarker), nameof(OnServerRpc)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), "HitEnemyClientRpc"), prefix: new HarmonyMethod(typeof(Hitmarker), nameof(OnClientRpc)));
             LethalFlowPlugin.Log.LogInfo("Trefferanzeige: aktiv.");
@@ -101,6 +101,10 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 if (enemy == null || enemy.enemyType == null || !enemy.enemyType.canDie || enemy.isEnemyDead || enemy.enemyHP <= 0) return;
                 if (Skills.Skills.Active && !Skills.Skills.Has("CRW-12")) return;   // 0.71 Skill Trefferanzeige
                 bool mine = by == Me;
+                // Faustschläge kommen mit einer Kennzahl statt mit dem Schaden
+                bool fist = force == Ideas.Fists.Marker;
+                string shown = fist ? Ideas.Fists.EnemyDamage.ToString("0.##") : force.ToString();
+                if (fist) force = Ideas.Fists.NextDamage(enemy);
                 bool kill = enemy.enemyHP - force <= 0;
                 string name = enemy.enemyType.enemyName;
                 var ui = HitmarkerUI.Get();
@@ -109,7 +113,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 {
                     if (showImage.Value) ui.Flash(kill);
                     if (playSound.Value && sound != null && HUDManager.Instance != null) HUDManager.Instance.UIAudio.PlayOneShot(sound, volume.Value);
-                    if (damageMsg.Value && !kill) ui.Message($"{name} -{force} HP", Color.white);
+                    if (damageMsg.Value && !kill) ui.Message($"{name} -{shown} HP", Color.white);
                 }
                 if (kill && killMsg.Value && (mine || othersKills.Value))
                     ui.Message(mine ? L.T($"{name} erledigt", $"{name} killed") : L.T($"{by.playerUsername} hat {name} erledigt", $"{by.playerUsername} killed {name}"), new Color(1f, 0.25f, 0.2f));

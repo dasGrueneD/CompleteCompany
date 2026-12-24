@@ -19,7 +19,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
     {
         internal const string MsgPlace = "shadow.portals", MsgPress = "shadow.press";
         private const int Count = 3;
-        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, LampLumen = 40f;
+        private const float PadRadius = 2f, Cooldown = 10f, BeamTime = 3f, GlowFar = 1800f, LampLumen = 120f;
 
         private sealed class Portal
         {
@@ -155,6 +155,13 @@ namespace LethalFlow.Modules.Gameplay.Shadow
                 }
                 LethalFlowPlugin.Log.LogInfo($"Schattenwelt: Portal gebaut, Knopf {Vector3.Distance(p.Button, p.Pad + Vector3.up * 1.2f):F2} m von der Plattform-Mitte.");
                 Strip(go);
+                // Die kleinen Lampen oben in der Kabine hängen im Stehen direkt vor der Kamera: im dichten Nebel nur noch Rauschen
+                foreach (var l in go.GetComponentsInChildren<Light>(true).ToList())
+                {
+                    var hd = l.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
+                    if (hd != null) Object.DestroyImmediate(hd);
+                    Object.DestroyImmediate(l);
+                }
                 foreach (var an in go.GetComponentsInChildren<Animator>(true)) an.fireEvents = false;   // die Empfänger der Animations-Ereignisse sind weg
             }
             var lgo = new GameObject("Licht"); lgo.transform.SetParent(root.transform, false); lgo.transform.localPosition = Vector3.up * 2.9f;
@@ -166,7 +173,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             var lamp = new GameObject("Knopflampe"); lamp.transform.SetParent(root.transform, false);
             var side = Vector3.ProjectOnPlane(p.Button - p.Pad, Vector3.up).normalized;
             lamp.transform.position = p.Button + side * 0.5f + Vector3.up * 0.6f;
-            var ll = lamp.AddComponent<Light>(); ll.type = LightType.Point; ll.color = new Color(0.65f, 0.82f, 1f); ll.range = 4f;
+            var ll = lamp.AddComponent<Light>(); ll.type = LightType.Point; ll.color = new Color(0.65f, 0.82f, 1f); ll.range = 5f;
             var ld = lamp.AddComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>();
             ld.SetIntensity(LampLumen, UnityEngine.Rendering.HighDefinition.LightUnit.Lumen); ld.affectsVolumetric = false;
             // tiefes Brummen, weit zu hören
