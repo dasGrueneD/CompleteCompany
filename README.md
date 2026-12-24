@@ -27,6 +27,7 @@ LethalFlow has its own settings menu called **Modify Flow**, in the main menu an
 - Settings that only affect you (display, graphics, sound, keys, your own colours, your own Jarvis) stay with each player.
 - A mods page lets you switch other installed mods on and off, and shows the settings of all other mods.
 - English and German can be switched at the top of the menu.
+- **Font size** and font weight can be changed under Modify Flow > Skill Tree.
 
 ## Jarvis
 
