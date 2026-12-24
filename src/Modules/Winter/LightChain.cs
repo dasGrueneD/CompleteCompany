@@ -1,5 +1,6 @@
 // Winterlook: Lichterketten zum Verlegen an beliebigen Stellen. Jede Art ist ein Ordner in assets/winter/ketten/<id>/:
 // kette.txt (Abstand, Durchhang, Kabel, Lichter), ein oder mehrere Teile als OBJ (Gruppe "licht" leuchtet) und farben.json.
+// Gruppen mit Textur (Tannenzweige) werden ausgeschnitten und beidseitig gezeichnet.
 // Der Code hängt die Teile entlang einer Punktliste auf und erzeugt das Kabel dazu.
 using System;
 using System.Collections.Generic;
@@ -93,7 +94,7 @@ namespace LethalFlow.Modules.Winter
         {
             var g = new Geometry();
             var rnd = new System.Random(24);
-            int n = 0;
+            int n = 0, lamps = 0;
             foreach (var path in paths)
                 for (int s = 0; s + 1 < path.Length; s++)
                 {
@@ -109,8 +110,11 @@ namespace LethalFlow.Modules.Winter
                         var p = Vector3.Lerp(a, b, t) + Vector3.down * (style.Sag * 4f * u * (1f - u));
                         if (style.Cable > 0f) Cable(g, last, p, style.Cable);
                         var rot = along * Quaternion.Euler(Rand(rnd) * style.Tilt, 0f, Rand(rnd) * style.Tilt);
-                        g.Add(style.Parts[n % style.Parts.Count], p, rot, "licht" + n % style.Lights.Count);
-                        n++;
+                        if (style.Cable <= 0f) rot = Quaternion.FromToRotation(along * Vector3.right, (p - last).normalized) * rot;   // ohne Kabel steckt der Draht im Teil: dem Durchhang folgen
+                        var part = style.Parts[n++ % style.Parts.Count];
+                        bool lit = part.MainStyles.Any(Geometry.IsLight);
+                        g.Add(part, p, rot, "licht" + lamps % style.Lights.Count);
+                        if (lit) lamps++;
                         last = p;
                     }
                 }
@@ -119,7 +123,7 @@ namespace LethalFlow.Modules.Winter
             foreach (var (key, look) in g.Order)
             {
                 if (key == "kabel") mats.Add(Plain(new PartStyle { Color = style.CableColor, Gloss = 0.2f, Key = "LFWinter_kabel_" + style.Id }));
-                else if (look != null) mats.Add(Plain(look));
+                else if (look != null) mats.Add(look.Tex != null ? Cut(look.Tex) : Plain(look));
                 else
                 {
                     int i = int.Parse(key.Substring(5), CultureInfo.InvariantCulture);
@@ -136,6 +140,14 @@ namespace LethalFlow.Modules.Winter
             r.sharedMaterials = mats.ToArray();
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Lichterkette {style.Id} mit {n} Teilen und {g.Triangles} Dreiecken verlegt.");
             return go;
+        }
+
+        private static Material Cut(Texture2D tex)
+        {
+            var m = WinterAssets.Cutout(StartOfRound.Instance, tex);
+            if (m == null) throw new Exception("Vorlage für ausgeschnittene Texturen fehlt.");
+            m.SetFloat("_AlphaCutoff", 0.45f);
+            return m;
         }
 
         private static float Rand(System.Random r) => (float)(r.NextDouble() * 2.0 - 1.0);
@@ -172,6 +184,8 @@ namespace LethalFlow.Modules.Winter
                 return tris[tris.Count - 1];
             }
 
+            internal static bool IsLight(PartStyle s) => string.Equals(s.Name, "licht", StringComparison.OrdinalIgnoreCase);
+
             internal void Add(LoadedModel m, Vector3 pos, Quaternion rot, string light)
             {
                 if (!read.TryGetValue(m, out var d))
@@ -181,9 +195,14 @@ namespace LethalFlow.Modules.Winter
                 for (int s = 0; s < d.t.Length; s++)
                 {
                     var look = m.MainStyles[s];
-                    bool lit = string.Equals(look.Name, "licht", StringComparison.OrdinalIgnoreCase);
-                    var sub = lit ? Sub(light, null) : Sub("teil_" + look.Name, look);
+                    var sub = IsLight(look) ? Sub(light, null) : Sub("teil_" + look.Name, look);
                     foreach (int k in d.t[s]) sub.Add(first + k);
+                    if (look.Tex == null || IsLight(look)) continue;
+                    foreach (int k in d.t[s].Reverse())   // Rückseite
+                    {
+                        sub.Add(v.Count);
+                        v.Add(v[first + k]); n.Add(-n[first + k]); uv.Add(uv[first + k]);
+                    }
                 }
             }
 

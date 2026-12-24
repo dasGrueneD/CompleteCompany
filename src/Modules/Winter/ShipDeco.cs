@@ -71,7 +71,7 @@ namespace LethalFlow.Modules.Winter
         }
 
         // ---------- Lichterkette ----------
-        private const float RailTop = 1.74f;
+        private const float RailTop = 1.71f;
         private static readonly Vector2[][] Rails =
         {
             new[] { new Vector2(-4.05f, -17.4f), new Vector2(-4f, -18.62f), new Vector2(-4.86f, -18.62f) },

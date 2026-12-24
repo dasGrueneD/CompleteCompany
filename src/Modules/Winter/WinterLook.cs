@@ -24,8 +24,8 @@ namespace LethalFlow.Modules.Winter
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
 
-        // Ordner in assets/winter/ketten. Kommen weitere Arten dazu, wird daraus eine Auswahl im Menü.
-        internal const string ChainId = "einfach";
+        // Ordner in assets/winter/ketten: gluehbirnen, eiszapfen oder tannengirlande
+        internal const string ChainId = "gluehbirnen";
 
         internal static bool Active { get; private set; }
 
