@@ -71,6 +71,7 @@ namespace LethalFlow.Modules.Menu
             new Cmd("jarvis", J, L.T("Nachricht abspielen / Todesnachricht / Log", "Play message / Death message / Log"), L.T("Blackbox an einer Leiche.", "Blackbox at a body."), "CRW-4"),
             new Cmd("jarvis", J, L.T("Belebe [Mitspieler] wieder", "Revive [Crewmate]"), L.T("Jarvis-Sanitäter: Leiche liegt im Schiff oder du trägst sie zum Bett.", "Jarvis medic: the body lies in the ship or you carry it to the bed."), "CRW-8"),
             new Cmd("jarvis", J, L.T("Drohne, hol die Beute", "Drone, get the loot"), L.T("Lastendrohne.", "Cargo drone."), "SCH-6"),
+            new Cmd("jarvis", J, L.T("Drohne Sonar / Wie sieht's beim Schiff aus?", "Drone sonar / How does it look at the ship?"), L.T("Die Sonar-Karte zeigt 5 Sekunden lang die Umgebung der Drohne, mit Monstern.", "The sonar map shows the drone's surroundings for 5 seconds, including monsters."), "JAR-16+SCH-6"),
 
             // ---------- Schiff ----------
             new Cmd("lf-schiff", M, L.T("Radar-Monitor antippen", "Tap the radar monitor"), L.T("Geschütz/Mine aus, Tür, Spieler wählen, Booster-Ping/Blitz.", "Turret/mine off, door, select player, booster ping/flash."), "SCH-12"),

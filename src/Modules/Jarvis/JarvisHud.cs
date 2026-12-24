@@ -34,6 +34,8 @@ namespace LethalFlow.Modules.Jarvis
         private GameObject root;
         private HUDManager builtFor;
         private HudModel builtModel;
+        private bool builtMap;      // mit Kartenplatz gebaut (Skill Sonar-Karte)
+        private SonarView sonar;
         private ChatHome home;   // Chat, wie das Spiel ihn gebaut hat
         private CanvasGroup frameGroup, headGroup, cdGroup;
         private Image cdBar;
@@ -56,7 +58,7 @@ namespace LethalFlow.Modules.Jarvis
         }
 
         private static HudModel Model => Jarvis.CfgIndicator != null ? Jarvis.CfgIndicator.Value : HudModel.Aus;
-        private static bool On => Model != HudModel.Aus;
+        internal static bool On => Model != HudModel.Aus;
 
         /// <summary>Chat blendet ganz aus statt auf 13–20 % (nur bei „-“ oder neuer Nachricht sichtbar).</summary>
         private static void PingPrefix(HUDManager __instance, HUDElement element, ref float delay, ref float startAlpha, ref float endAlpha)
@@ -80,6 +82,10 @@ namespace LethalFlow.Modules.Jarvis
             {
                 face = new HudFaceView(hud, blc.parent, Model);
                 root = face.Root.gameObject;
+                if (builtMap)
+                    sonar = Model == HudModel.Linse
+                        ? new SonarView(face.Root, new Rect(LensFace.Cx - LensFace.R, LensFace.Cy - LensFace.R, 2f * LensFace.R, 2f * LensFace.R), true, false, 1f)
+                        : new SonarView(face.Root, new Rect(106f - 132f, 106f - 132f, 264f, 264f), true, true, 1f);
                 HangChat(hud, blc, face.Root, new Vector2(17f, -face.ChatTop), 1f / HudFaceView.Scale, (440f - face.ChatTop) * HudFaceView.Scale, 4f);
                 LethalFlowPlugin.Log.LogInfo($"[Jarvis] Anzeige {Model} mit Chat oben links eingebaut.");
                 return true;
@@ -117,7 +123,12 @@ namespace LethalFlow.Modules.Jarvis
             var bar = Child("Bar", cd); Stretch(bar); bar.pivot = new Vector2(0, 0.5f);
             cdBar = bar.gameObject.AddComponent<Image>(); cdBar.color = Hud;
 
-            HangChat(hud, blc, panel, Vector2.zero, 1f, ChatH, HeadH);
+            if (builtMap)   // Kasten um Akku, Leben, Ausdauer und Linie, darunter die Karte, darunter der halbe Chat
+            {
+                sonar = new SonarView(panel, new Rect(0f, 32f, PW, 135f), false, false, HudFaceView.Scale, new Rect(-7f, -80f, PW + 14f, 253f));
+                HangChat(hud, blc, panel, new Vector2(0f, -178f), 1f, 125f, 4f);
+            }
+            else HangChat(hud, blc, panel, Vector2.zero, 1f, ChatH, HeadH);
             LethalFlowPlugin.Log.LogInfo("[Jarvis] Anzeige mit Chat oben links eingebaut.");
             return true;
         }
@@ -168,7 +179,7 @@ namespace LethalFlow.Modules.Jarvis
         private void Teardown(HUDManager hud)
         {
             home?.Restore(hud);
-            face?.Restore(); face = null;
+            face?.Restore(); face = null; sonar = null;
             home = null; chatRect = null; typingShown = false;
             if (root != null) Destroy(root);
             root = null; line = null; tag = title = null; cdBar = null; frameGroup = headGroup = cdGroup = null;
@@ -291,16 +302,18 @@ namespace LethalFlow.Modules.Jarvis
         {
             var hud = HUDManager.Instance;
             if (hud == null) return;
-            if (hud != builtFor || Model != builtModel)   // neue Lobby oder anderes Modell gewählt (wirkt sofort)
+            if (StartOfRound.Instance != null && StartOfRound.Instance.inShipPhase) SonarLevel.Reset();
+            bool map = On && Sonar.Now != Sonar.Kind.None;
+            if (hud != builtFor || Model != builtModel || map != builtMap)   // neue Lobby oder anderes Modell gewählt (wirkt sofort)
             {
-                bool switched = hud == builtFor;
-                if (!switched) { home = null; face = null; }                // altes HUD ist mit der Szene verschwunden
-                builtFor = hud; builtModel = Model;
+                bool switched = hud == builtFor, chosen = Model != builtModel;
+                if (!switched) { home = null; face = null; sonar = null; }                // altes HUD ist mit der Szene verschwunden
+                builtFor = hud; builtModel = Model; builtMap = map;
                 try
                 {
                     if (switched) Teardown(hud);
                     if (On) Build(hud);
-                    if (switched) hud.PingHUDElement(hud.Chat, 2f, 1f, 0.2f);   // Chat kurz zeigen, damit man den neuen Platz sieht
+                    if (switched && chosen) hud.PingHUDElement(hud.Chat, 2f, 1f, 0.2f);   // Chat kurz zeigen, damit man den neuen Platz sieht
                 }
                 catch (Exception e) { LethalFlowPlugin.Log.LogError("[Jarvis] Anzeige: " + e); }
             }
@@ -316,6 +329,7 @@ namespace LethalFlow.Modules.Jarvis
             }
             ChatWatchdog(hud, typing);
             bool show = On && Jarvis.Unlocked && j != null && Jarvis.Ear != null && me != null && !me.isPlayerDead;   // 0.71: Balken erst mit Funk-Grundmodul
+            if (show) sonar?.Tick(me);
             if (face != null) { if (me != null && !me.isPlayerDead) TickFace(me, j, show); return; }
             line.enabled = show;
             title.enabled = tag.enabled = show;
@@ -350,7 +364,7 @@ namespace LethalFlow.Modules.Jarvis
         private void TickFace(GameNetcodeStuff.PlayerControllerB me, JarvisBehaviour j, bool jarvis)
         {
             float now = Time.unscaledTime;
-            var i = new HudInput { Jarvis = jarvis, Left = -1f };
+            var i = new HudInput { Jarvis = jarvis, Map = sonar != null, Left = -1f };
             seconds = -1f;
             if (jarvis)
             {

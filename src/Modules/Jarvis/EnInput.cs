@@ -48,7 +48,7 @@ namespace LethalFlow.Modules.Jarvis
             ("bunker spider", "bunkerspinne"), ("hoarding bug", "plünderkäfer"), ("snare flea", "schlingfloh"), ("spore lizard", "sporenechse"), ("coil head", "coil"),
             ("baboon hawk", "pavianfalke"), ("old bird", "roboter"), ("tulip snake", "tulpenschlange"), ("eyeless dog", "hund"), ("forest giant", "riese"), ("earth leviathan", "sandwurm"),
             ("fuse box", "sicherungskasten"), ("breaker box", "sicherungskasten"), ("how many", "wie viele"), ("how much", "wieviel"), ("how much is", "was kostet"), ("how much does", "was kostet"), ("how much are", "was kosten"), ("how much do", "was kosten"),
-            ("a i", "ki"), ("all traps off", "alle fallen aus"), ("drone get the loot", "drohne hol die beute"), ("follow me", "folge mir"),
+            ("a i", "ki"), ("all traps off", "alle fallen aus"), ("drone get the loot", "drohne hol die beute"), ("drone sonar", "drohne sonar"), ("drone camera", "drohne kamera"), ("drone's camera", "drohne kamera"), ("camera of the drone", "drohne kamera"), ("how is the drone doing", "drohne sonar"), ("how does it look at the ship", "drohne sonar"), ("how does the ship look", "drohne sonar"), ("follow me", "folge mir"),
             ("light on", "licht an"), ("lights on", "licht an"), ("light off", "licht aus"), ("lights off", "licht aus"),
             ("turn on", "an"), ("turn off", "aus"), ("switch on", "an"), ("switch off", "aus"), ("shut down", "aus"),
             ("note to myself", "nachricht an mich"), ("note to self", "nachricht an mich"), ("message to myself", "nachricht an mich"), ("message to me", "nachricht an mich"),

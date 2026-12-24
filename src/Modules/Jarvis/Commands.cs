@@ -37,7 +37,7 @@ namespace LethalFlow.Modules.Jarvis
             "wetter", "mond", "verbindung", "verbindungen", "mannschaft", "nachricht", "an", "alle", "sei", "still", "ruhe",
             "rede", "wieder", "ich", "bin", "zum", "du", "blackbox", "aufnahme", "signal", "abspielen", "hören", "letzte", "todesnachricht", "log", "logs", "erneut", "nochmal", "wiederholen", "spiele", "befehle", "befehl", "sale", "sales", "angebot", "angebote", "rabatt", "rabatte", "lebt", "lebendig", "spieler", "mitspieler", "leute", "andere", "anderen", "team", "crew", "stopp", "sofort", "kannst", "monster", "gefährlich", "gefahr", "geister", "geist", "gegner", "feinde", "feind", "nachrichten", "sende", "senden", "schick", "schicke", "schicken", "schreib", "schreibe", "schreiben", "sag", "sage",
             "info", "infos", "information", "informationen", "selbst", "speichern", "später",
-            "drohne", "drone", "loot", "holen", "sammle", "sammel", "sammeln", "einsammeln", "items", "sachen", "teile",
+            "sonar", "kamera", "sieht", "siehts", "zeigen", "drohne", "drone", "loot", "holen", "sammle", "sammel", "sammeln", "einsammeln", "items", "sachen", "teile",
             "belebe", "beleben", "wiederbeleben", "wiederbelebung", "wiederbelebt", "bett", "betten", "etagenbett", "ladestand", "hand", "zeig", "terminal", "radar", "karte", "bildschirm", "schirm", "verfolge", "folge", "mich",
             "leuchtfackel", "leucht", "leuchte", "fackel", "fackeln", "leuchtrakete", "rakete", "flair", "aufmerksam", "aufmerksamkeit",
             "rückweg", "zurück", "verloren", "raus", "heraus", "ausgang", "spuren", "spur", "leuchten", "verlaufen",
@@ -125,6 +125,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (Has(w, "aus", "stopp", "beenden", "halt", "ende")) return Music.StopOwn() ? L.J("Musik ist aus.", "Music is off.") : L.J("Es läuft gerade keine Musik.", "No music is playing right now.");
                 return Music.Start(me);
             }
+            if (Sonar.Wants(w)) return Sonar.Command(me);   // vor „Drohne“, sonst holt sie Beute
             // 0.43: "Drohne, hol die Beute" (Modul Drohne) – nur in Schiffsnähe oder mit eingeschaltetem Walkie
             if (Has(w, "drohne", "drone")) return Drone(w, me);
             if (w.Contains("nachricht")) return Message(w, me);

@@ -716,7 +716,7 @@ Antworte nur im vorgegebenen JSON. Wähle genau eine Art:
 1. art = ""befehl"": Der Spieler will etwas, das einer dieser festen Befehle kann. Schreib in ""befehl"" genau eine Zeile in diesem Wortlaut (klein, ohne Satzzeichen, Platzhalter ersetzen):
 status | leben | gewicht | inventar | akku | uhrzeit | quote | geld | beute | wetter | monster | sale | auftrag | status schiff | was sollen wir machen | hilfe
 licht an | licht aus | tür auf | tür zu | teleporter | teleporter <name> | inverse | landen | abheben | sofort landen | sofort abheben
-flieg nach <mond> | zufälliger mond | neuer anzug | zeig <name> auf dem terminal | zeig <name> auf dem bildschirm | drohne hol die beute
+flieg nach <mond> | zufälliger mond | neuer anzug | zeig <name> auf dem terminal | zeig <name> auf dem bildschirm | drohne hol die beute | drohne sonar
 bestelle <zahl als wort> <ware> | was kostet <ware> | belebe <name> wieder
 info <name> | verbindung <name> | mannschaft | lebt <name> noch | zeig mir den rückweg | leuchtfackel
 nachricht abspielen | todesnachricht abspielen | log abspielen | nachricht erneut | sei still | rede wieder

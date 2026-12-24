@@ -107,6 +107,7 @@ namespace LethalFlow.Modules.Jarvis
             CfgOutput = c.Bind(Section, "Ausgabe", JarvisOutput.NurStimme, "Nur Stimme: wie bisher. StimmeUndChat: jeder Satz steht auch in deinem Chat. NurChat: nur Chat, keine Sprachausgabe auf diesem PC. Nur du siehst die Zeilen.");
             CfgWarnings = c.Bind(Section, "Warnungen", true, "Jarvis meldet sich von selbst (wenig Leben, schwache Batterie, spät, zu schwer, Quote voll).");
             CfgIndicator = BindModel(c);
+            Sonar.Install(c, Section);
             CfgChatHide = c.Bind(Section, "Chat ausblenden nach (Sekunden)", 10f, new ConfigDescription("So lange bleibt der Chat nach einer neuen Nachricht sichtbar, dann blendet er ganz aus (nur mit Anzeige an).", new AcceptableValueRange<float>(2f, 60f)));
             CfgSaleChance = c.Bind(Section, "Sale von allein ansagen (%)", 33f, new ConfigDescription("Beim Landen sagt Jarvis mit dieser Wahrscheinlichkeit von selbst die Shop-Angebote an (nur wenn es welche gibt; 0 = nie, 100 = immer).", new AcceptableValueRange<float>(0f, 100f)));
             CfgMonsterWarn = c.Bind(Section, "Monster-Warnungen", true, "Jarvis warnt von selbst, wenn ein Monster nah ist (gescannte beim Namen).");

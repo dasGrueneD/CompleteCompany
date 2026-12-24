@@ -57,6 +57,9 @@ namespace LethalFlow.Modules.Ship
     {
         private Camera cam;
         internal static Camera Cam;
+        /// <summary>Bild der Drohnenkamera im Orbit für die Jarvis-Anzeige. Sie meldet über HudUntil, dass sie es gerade zeigt.</summary>
+        internal static Texture Picture;
+        internal static float HudUntil;
         private HDAdditionalCameraData hd;
         private HDAdditionalCameraData.ClearColorMode skyClear;
         private ManualCameraRenderer screen;
@@ -115,10 +118,13 @@ namespace LethalFlow.Modules.Ship
 
             // Monitor aus (Knopf) oder gerade nicht im Bild → nichts rendern.
             bool visible = scr.mesh == null || scr.mesh.isVisible || (scr.mesh2 != null && scr.mesh2.isVisible);
-            if (scr.currentCameraDisabled || !visible) { cam.enabled = false; return; }
+            // Zeigt nur die Jarvis-Anzeige das Bild (Skill Sonar-Karte), reichen 8 Bilder pro Sekunde.
+            bool monitor = visible && !scr.currentCameraDisabled, hudOnly = !monitor && orbit && Time.unscaledTime < HudUntil;
+            Picture = orbit ? cam.targetTexture : null;
+            if (!monitor && !hudOnly) { cam.enabled = false; return; }
 
             elapsed += Time.deltaTime;
-            float f = body ? BodyCam.fps.Value : DroneView.fps.Value;
+            float f = body ? BodyCam.fps.Value : hudOnly ? Mathf.Min(8f, DroneView.fps.Value) : DroneView.fps.Value;
             if (elapsed >= 1f / f) { elapsed = 0f; if (body) PlaceBody(); else Place(sor); cam.enabled = true; wasShown = true; }
             else cam.enabled = false;
         }
@@ -378,6 +384,7 @@ namespace LethalFlow.Modules.Ship
 
         private void Off()
         {
+            Picture = null;
             if (active) { active = false; LethalFlowPlugin.Log.LogInfo("Drohnen-Ansicht: aus."); }
             if (cam != null) cam.enabled = false;
             if (bodyRendering) { bodyRendering = false; BodyCam.Restore(); }
@@ -404,6 +411,7 @@ namespace LethalFlow.Modules.Ship
 
         private void DropCam()
         {
+            Picture = null;
             Show(false);
             onScreen = false; shown = null; bodyMode = false; bodyLamp = null;
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= BodyBegin;

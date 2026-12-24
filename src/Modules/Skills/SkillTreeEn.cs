@@ -57,6 +57,7 @@ namespace LethalFlow.Modules.Skills
             { "JAR-12", ("Ship Interface", "Lights, door, random suit, 'show [Crewmate] on the terminal' by voice", null) },
             { "JAR-13", ("Delivery Service", "Ordering with price confirmation as a question, ask prices, sales + sale announcement", null) },
             { "JAR-14", ("Navigator", "Moon route in orbit with confirmation, weather/moon + visit count, announce daily contract", null) },
+            { "JAR-16", ("Sonar Map", "Sonar map in the HUD: a pulse shows walls and teammates, no monsters. Level 1: 10 m, doors + radar boosters. Level 2: 15 m, + mines. Level 3: 20 m, + turrets.", null) },
             { "JAR-15", ("Bridge Access", "Land/take off, teleporter, inverse teleporter by voice, always with confirmation", null) },
             { "CRW-1", ("Crew Radio Rules", "Start: walkie rule + outbox, death report only after finding and transmission at the ship, Jarvis 'info X', last scream 2 s", null) },
             { "CRW-2", ("Traces of Earlier Crews", "Start: 3-8 remnants per moon, bodies of earlier crews (2 % x 1.2 per danger level)", null) },
