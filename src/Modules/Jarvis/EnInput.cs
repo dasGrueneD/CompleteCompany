@@ -25,7 +25,7 @@ namespace LethalFlow.Modules.Jarvis
             ("show me the way back", "zeig mir den rückweg"), ("get us out of here", "wir müssen hier raus"), ("we have to get out", "wir müssen hier raus"),
             ("we need to get out", "wir müssen hier raus"), ("we are lost", "wir sind verloren"), ("we're lost", "wir sind verloren"), ("i am lost", "verloren"), ("i'm lost", "verloren"),
             ("tell me a joke", "erzähl einen witz"), ("tell a joke", "erzähl einen witz"), ("tell me a story", "erzähl eine geschichte"), ("tell a story", "erzähl eine geschichte"),
-            ("what can you do", "was kannst du"), ("how are you", "wie geht es dir"), ("how is it going", "wie geht es dir"), ("merry christmas", "frohe weihnachten"),
+            ("what can you do", "was kannst du"), ("how are you", "wie geht es dir"), ("how is it going", "wie geht es dir"), ("how's it going", "wie geht es dir"), ("how am i doing", "wie geht es mir"), ("how am i", "wie geht es mir"), ("merry christmas", "frohe weihnachten"),
             ("are you there", "bist du da"), ("are we alone", "sind wir allein"), ("i am scared", "ich habe angst"), ("i'm scared", "ich habe angst"),
             ("i am afraid", "ich habe angst"), ("i'm afraid", "ich habe angst"), ("is the power on", "ist der strom an"),
             ("where is the exit", "wo ist der ausgang"), ("where's the exit", "wo ist der ausgang"), ("where is the ship", "wo ist das schiff"), ("where's the ship", "wo ist das schiff"),
@@ -35,6 +35,7 @@ namespace LethalFlow.Modules.Jarvis
             ("who is alive", "wer lebt"), ("who's alive", "wer lebt"), ("is anyone alive", "lebt noch wer"), ("anyone alive", "lebt noch wer"),
             ("shut up", "sei still"), ("be quiet", "sei still"), ("talk again", "rede wieder"), ("speak again", "rede wieder"), ("you can talk", "rede wieder"),
             ("never mind", "vergiss es"), ("forget it", "vergiss es"), ("take off", "abheben"), ("lift off", "abheben"),
+            ("draw attention to me", "leuchtfackel"), ("get their attention", "leuchtfackel"), ("signal flare", "leuchtfackel"), ("fire a flare", "leuchtfackel"), ("launch a flare", "leuchtfackel"),
             ("way back", "rückweg"), ("fire exit", "notausgang"), ("emergency exit", "notausgang"), ("main entrance", "haupteingang"), ("front door", "haupteingang"),
             ("ship status", "schiffsstatus"), ("black box", "blackbox"), ("death message", "todesnachricht"), ("last message", "letzte nachricht"),
             ("play the message", "nachricht abspielen"), ("play message", "nachricht abspielen"), ("play the recording", "aufnahme abspielen"), ("play recording", "aufnahme abspielen"),
@@ -104,7 +105,7 @@ namespace LethalFlow.Modules.Jarvis
             { "hand", "hand" }, { "holding", "hand" }, { "show", "zeig" }, { "terminal", "terminal" }, { "radar", "radar" }, { "map", "karte" }, { "screen", "bildschirm" }, { "monitor", "bildschirm" },
             { "follow", "verfolge" }, { "track", "verfolge" },
             // Rückweg
-            { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
+            { "flare", "leuchtfackel" }, { "flares", "leuchtfackel" }, { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
             // Schiff
             { "ship", "schiff" }, { "light", "licht" }, { "lights", "licht" }, { "on", "an" }, { "off", "aus" }, { "door", "tür" }, { "doors", "türen" }, { "gate", "tor" },
             { "open", "öffne" }, { "close", "schließe" }, { "shut", "schließe" }, { "teleport", "teleport" }, { "teleporter", "teleport" }, { "beam", "beamen" },

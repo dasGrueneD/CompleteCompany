@@ -34,6 +34,7 @@ namespace LethalFlow.Modules.Menu
             { "Zurücksetzen erlaubt", "Reset allowed" },
             { "Zurücksetzen Rückgabe (%)", "Reset refund (%)" },
             { "Ping / Markieren", "Ping / mark" },
+            { "Leuchtfackel", "Flare" }, { "Fackel-Helligkeit", "Flare brightness" }, { "Fackel-Lautstärke", "Flare volume" },
             { "Zeigen beim Ping", "Point when pinging" },
             { "Sprache", "Language" },
             // 0.79.9: fehlten noch
@@ -1051,6 +1052,9 @@ namespace LethalFlow.Modules.Menu
             { "HOST-Einstellung (0.80). Wann man im Skill-Tree ZURÜCKSETZEN darf, um Punkte neu zu verteilen: NurImOrbit (Schiff im All), Jederzeit oder Aus. Den Team-Baum setzt nur der Host zurück.", "HOST setting (0.80). When RESET may be used in the skill tree to spend points again: NurImOrbit (ship in space), Jederzeit (any time) or Aus (off). Only the host resets the team tree." },
             { "HOST-Einstellung (0.80). So viel Prozent der ausgegebenen Punkte gibt es beim Zurücksetzen zurück.", "HOST setting (0.80). This percentage of the spent points comes back on reset." },
             { "Markiert die Stelle, auf die du schaust, für alle. Auf Monstern als Warnung. Nochmal innerhalb von 10 s nimmt die Markierung zurück.", "Marks the spot you look at for everyone. On monsters as a warning. Press again within 10 s to remove your mark." },
+            { "Schießt eine rote Leuchtfackel aus der Flasche auf deinem Rücken. Monster hören den Knall.", "Fires a red flare from the tank on your back. Monsters hear the bang." },
+            { "Wie hell Leuchtfackeln die Umgebung beleuchten.", "How brightly flares light up their surroundings." },
+            { "Knall und Zischen der Leuchtfackeln, nur bei dir. Monster hören sie immer gleich laut.", "Bang and hiss of the flares, only for you. Monsters always hear them equally loud." },
             { "0.80.2: Beim Pingen macht deine Figur die Zeige-Geste (wie Emote 2).", "0.80.2: When pinging your character does the point gesture (like emote 2)." },
         };
     }

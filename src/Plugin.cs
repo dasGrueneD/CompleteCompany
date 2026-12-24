@@ -164,6 +164,7 @@ namespace LethalFlow
                 Modules.Ship.TouchScreen.Install, "me.pm.TheDeadSnake");
             Merged("Zwei Radarkarten", "Das Terminal hat eine eigene Radarkarte, der große Monitor bleibt bei seinem Spieler (ersetzt TwoRadarMaps). Alle brauchen dieselbe Einstellung.",
                 Modules.Ship.TwoRadar.TwoRadar.Install, "Zaggy1024.TwoRadarMaps");
+            Run("Umlaute in Hinweisen", Modules.Gameplay.Fixes.TipUmlauts.Install);
             Run("Früher losfliegen", Modules.Gameplay.Death.EarlyLeave.Install);
             Merged("Monstern zuschauen", "Als Toter mit [E] Monstern statt Mitspielern zuschauen, mit Zoom und Lampe (ersetzt SpectateEnemies).",
                 Modules.Gameplay.Death.WatchMonsters.Install, "SpectateEnemy");
@@ -180,6 +181,7 @@ namespace LethalFlow
                 Modules.Gameplay.Feel.InventoryPlus.Install, "FlipMods.HotbarPlus");
             Merged("Sprühdose", "Farbe [T] und Größe [+/-] wechseln, mit [E] radieren, Dose wird nie leer, leiser; alle sehen dasselbe (ersetzt BetterSprayPaint, eigene einfachere Fassung).",
                 Modules.Gameplay.Feel.SprayPaint.Install, "taffyko.BetterSprayPaint");
+            Run("Leuchtfackel", Modules.Gameplay.Feel.Flare.Install);
             Run("Signaturfarbe", Modules.Gameplay.Feel.Signature.Install);
             Merged("Ping", "Mittlere Maustaste markiert die Stelle, auf die du schaust, für alle Mitspieler (Monster = rote Warnung). Alle brauchen LethalFlow.",
                 Modules.Gameplay.Feel.Ping.Install);   // 0.80   // 0.71 Skill KOS-9

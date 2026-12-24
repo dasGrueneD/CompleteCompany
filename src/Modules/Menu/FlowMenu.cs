@@ -295,6 +295,7 @@ namespace LethalFlow.Modules.Menu
             st.offsetMin = new Vector2(28, 0); st.offsetMax = new Vector2(-(24 + closeW + 16 + applyW + 16 + badgeW + 16), 28);
             descText = W.Text(foot, "", 16, P.Ink2, TextAlignmentOptions.TopLeft, "DescText");
             descText.richText = true;
+            descText.enableAutoSizing = true; descText.fontSizeMin = 12; descText.fontSizeMax = 16;   // lange Beschreibungen etwas kleiner statt abgeschnitten
             var dt = descText.rectTransform; dt.anchorMin = new Vector2(0, 0.5f); dt.anchorMax = new Vector2(1, 0.5f); dt.pivot = new Vector2(0, 1);
             dt.offsetMin = new Vector2(28, -26); dt.offsetMax = new Vector2(-(24 + closeW + 16 + applyW + 16 + 16), -2);
 

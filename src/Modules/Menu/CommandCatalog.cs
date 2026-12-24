@@ -67,6 +67,7 @@ namespace LethalFlow.Modules.Menu
             new Cmd("jarvis", J, L.T("Bestelle zwei Taschenlampen / Sale", "Buy two flashlights / Sale"), L.T("Lieferdienst mit Preis-Rückfrage.", "Delivery service with price confirmation."), "JAR-13"),
             new Cmd("jarvis", J, L.T("Landen, Abheben, Teleporter, Inverse", "Land, take off, teleporter, inverse"), L.T("Brücken-Zugriff, immer mit Rückfrage.", "Bridge access, always with confirmation."), "JAR-15"),
             new Cmd("jarvis", J, L.T("Zeig mir den Rückweg", "Show me the way back"), L.T("Brotkrumen: 60 s deine Leuchtspuren.", "Breadcrumbs: your glowing trails for 60 s."), "AUS-9.1"),
+            new Cmd("jarvis", J, L.T("Leuchtfackel! / Mach auf mich aufmerksam", "Flare! / Draw attention to me"), L.T("Schießt eine rote Leuchtfackel aus deiner Rückenflasche.", "Fires a red flare from the tank on your back."), "AUS-11"),
             new Cmd("jarvis", J, L.T("Nachricht abspielen / Todesnachricht / Log", "Play message / Death message / Log"), L.T("Blackbox an einer Leiche.", "Blackbox at a body."), "CRW-4"),
             new Cmd("jarvis", J, L.T("Belebe [Mitspieler] wieder", "Revive [Crewmate]"), L.T("Jarvis-Sanitäter: Leiche liegt im Schiff oder du trägst sie zum Bett.", "Jarvis medic: the body lies in the ship or you carry it to the bed."), "CRW-8"),
             new Cmd("jarvis", J, L.T("Drohne, hol die Beute", "Drone, get the loot"), L.T("Lastendrohne.", "Cargo drone."), "SCH-6"),
@@ -81,6 +82,7 @@ namespace LethalFlow.Modules.Menu
             // ---------- Spieler & Ausrüstung ----------
             new Cmd("lf-spiel", K, "F", L.T("Fäuste hoch/runter (Faustkampf).", "Fists up/down (fist fight)."), "KOE-0"),
             new Cmd("lf-spiel", K, "Q", L.T("Alles fallen lassen, der Tab-Platz bleibt.", "Drop everything, the utility slot stays."), "AUS-00"),
+            new Cmd("lf-spiel", K, "L", L.T("Leuchtfackel abschießen (1-3 pro Tag), Monster hören den Knall.", "Fire a flare (1-3 per day), monsters hear the bang."), "AUS-11"),
             new Cmd("lf-spiel", K, L.T("Scan halten", "Hold scan"), L.T("Scan-Taste gedrückt halten scannt weiter.", "Holding the scan key keeps scanning."), "AUS-00"),
             new Cmd("lf-spiel", K, "TAB", L.T("Tab-Platz (Gürtel) neben den Plätzen.", "Utility slot (belt) next to the slots."), "AUS-0"),
             new Cmd("lf-spiel", K, "1 - 7", L.T("Inventar-Plätze direkt wählen (Plätze 5-7 mit den Taschen-Skills).", "Pick inventory slots directly (slots 5-7 with the bag skills)."), null),
