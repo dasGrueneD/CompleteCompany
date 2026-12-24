@@ -110,7 +110,7 @@ namespace LethalFlow
                 Modules.Gameplay.Shop.Install, "MegaPiggy.BuyableShotgun", "MegaPiggy.BuyableShotgunShells", "IyeQ.BuyableKnives");
             Merged("Sturmgewehr", "M4A1-Sturmgewehr und Magazine im Laden und als Fundstück, Netz über LethalFlow (aus Piggys Variety Mod, ohne Elektrotür, v81-tauglich gemacht).",
                 Modules.Gameplay.Rifle.Install, "Piggy.PiggyVarietyMod");
-            Merged("Poster", "Eigene Poster-Bilder im Schiff, jedes Bild nur einmal geladen (ersetzt LethalPosters).",
+            Merged("Poster", "Bei jedem Spielstart andere Poster im Schiff. Der Host legt Bilder (PNG/JPG) in %AppData%\\LethalFlow\\poster, alle sehen dieselben (ersetzt LethalPosters).",
                 Modules.Gameplay.Posters.Install, "LethalPosters");
             Merged("Alones Emotes", "64 zusätzliche Emotes mit Musik für TooManyEmotes (ersetzt Alones_TooManyEmotes).",
                 Modules.Gameplay.EmoteFix.AloneEmotes.Install, "luvsya.aloneemotes");

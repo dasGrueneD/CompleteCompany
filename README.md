@@ -102,7 +102,7 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 - **Bigger batteries** and **dimming flashlights**
 - **Spray can:** change colour and size, erase, never runs empty
 - **Alone's emotes:** 64 extra emotes with music when Alone's TooManyEmotes is installed
-- **Posters:** poster packs made for LethalPosters show up in the ship
+- **Posters:** the ship shows different posters at every game start. The host puts own images (PNG/JPG) into `%AppData%\LethalFlow\poster` and everyone in the lobby sees them. A few starter posters are included. Poster packs made for LethalPosters still work
 - **Signature colour:** your own colour for glowing trails and spray paint
 
 ### Display
