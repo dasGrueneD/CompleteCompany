@@ -16,11 +16,10 @@ namespace LethalFlow.Modules.Winter
     {
         private static readonly Vector3 Elevator = new Vector3(1.27f, 0.28f, -7.50f);
         private const int RailLayer = 28;
-        private const int RoomMask = 1 << 8;
 
         private static Transform ship, root;
         private static GameObject chain, tree, snow, treeLight;
-        private static int treePlace;
+        private static int treePlace, snowWindows;
 
         internal static void Refresh(StartOfRound sor, bool run)
         {
@@ -44,7 +43,9 @@ namespace LethalFlow.Modules.Winter
             if (chain != null && chain.activeSelf != WinterLook.lights.Value) chain.SetActive(WinterLook.lights.Value);
 
             bool still = sor.inShipPhase || sor.shipHasLanded;   // beim Messen darf sich das Schiff nicht bewegen
-            if (WinterLook.shipSnow.Value && snow == null && still) snow = BuildSnow(sor);
+            // Schiffsfenster tauschen Teile des Dachs aus
+            if (snow != null && still && snowWindows != Ship.ShipWindows.Count) { Object.Destroy(snow); snow = null; }
+            if (WinterLook.shipSnow.Value && snow == null && still) { snowWindows = Ship.ShipWindows.Count; snow = BuildSnow(); }
             if (snow != null && snow.activeSelf != WinterLook.shipSnow.Value) snow.SetActive(WinterLook.shipSnow.Value);
 
             int place = WinterLook.TreePlace;
@@ -176,137 +177,108 @@ namespace LethalFlow.Modules.Winter
         }
 
         // ---------- Schnee auf dem Schiff ----------
-        // Einmal von oben abtasten, was zum Schiff gehört und nicht zu steil ist, und eine dünne Decke darüberlegen.
-        // Am Rand wird zwischen zwei Rasterpunkten genau gesucht, wo der Schnee aufhört. So folgt er der Dachkante statt in Treppen zu enden.
-        private const float Cell = 0.3f, X0 = -9.6f, Z0 = -21f;
-        private const int NX = 84, NZ = 48;
-        // Das vordere Dach besteht aus vielen Dreiecken mit Neigungen von 20° bis 60° (n.y 0,93 bis 0,5). Eine Grenze mittendrin ergibt Löcher
-        // und Zacken, deshalb liegt sie darunter. Die Wände der Aufbauten beginnen bei 0,46.
-        private const float RoofSlope = 0.47f, FloorSlope = 0.75f;
+        // Die Decke ist eine Kopie der Dachflächen des Schiffs, ein paar Zentimeter angehoben und am Rand nach unten geschlossen.
+        // So folgt sie jeder Kante genau. Ein abgetastetes Raster ergab an den Schrägen Treppen, Löcher und Zacken (1.9.0 bis 1.15.3).
+        private const float SnowHeight = 0.05f, RoofFrom = 3.4f;
 
-        private struct Spot { internal bool Ok; internal float Y, Slope; }   // Slope = Höhenmeter je Meter
+        // Vorn hat das Dach Neigungen bis 62° (n.y 0,47), an den beiden Ecken der Nase noch steilere. Höher oben beginnen darunter die Wände des Aufbaus.
+        private static bool SnowStays(float up, float y) => up >= (y < 5.2f ? 0.38f : 0.47f);
 
-        private static Spot SnowAt(StartOfRound sor, float px, float pz)
+        private static readonly Vector3[] Probes =
         {
-            if (!FloorAt(new Vector3(px, 12f, pz), RoomMask, out var hit)) return default;
-            float y = root.InverseTransformPoint(hit.point).y, up = hit.normal.y;
-            if (up < (y > 2f ? RoofSlope : FloorSlope)) return default;
-            if (sor.shipInnerRoomBounds != null && sor.shipInnerRoomBounds.bounds.Contains(hit.point)) return default;   // unter einem Dachfenster liegt kein Schnee
-            string name = hit.collider.name;
-            if (name.IndexOf("window", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("glass", StringComparison.OrdinalIgnoreCase) >= 0) return default;
-            if (y <= 2f && Mathf.PerlinNoise(px * 0.55f + 40f, pz * 0.55f + 40f) < 0.45f) return default;   // unten nur Flecken
-            return new Spot { Ok = true, Y = y, Slope = Mathf.Sqrt(Mathf.Max(0f, 1f / (up * up) - 1f)) };
-        }
+            new Vector3(1f, 1f, 1f) / 3f, new Vector3(0.8f, 0.1f, 0.1f), new Vector3(0.1f, 0.8f, 0.1f), new Vector3(0.1f, 0.1f, 0.8f),
+            new Vector3(0.45f, 0.45f, 0.1f), new Vector3(0.1f, 0.45f, 0.45f), new Vector3(0.45f, 0.1f, 0.45f),
+        };
 
-        /// <summary>Gehören zwei Stellen zur selben Fläche? Der Höhenunterschied muss zur Neigung passen, sonst liegt eine Stufe dazwischen.</summary>
-        private static bool Same(Spot a, Spot b, float dist) => a.Ok && b.Ok && Mathf.Abs(a.Y - b.Y) <= Mathf.Max(a.Slope, b.Slope) * dist + 0.1f;
-
-        private static float Thick(float px, float y, float pz) =>
-            (y > 2f ? 0.03f : 0.012f) + (y > 2f ? 0.05f : 0.015f) * Mathf.Clamp01(Mathf.PerlinNoise(px * 1.3f, pz * 1.3f));
-
-        private static readonly int[] CornerX = { 0, 0, 1, 1 }, CornerZ = { 0, 1, 1, 0 };
-
-        private static GameObject BuildSnow(StartOfRound sor)
+        private static GameObject BuildSnow()
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var floor = new Spot[NX, NZ];
-            for (int x = 0; x < NX; x++)
-                for (int z = 0; z < NZ; z++) floor[x, z] = SnowAt(sor, X0 + x * Cell, Z0 + z * Cell);
-
-            var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
-            var index = new Dictionary<(int x, int z, int dx, int dz), int>();
-            int Add(float px, float py, float pz)
+            var index = new Dictionary<Vector3Int, int>();
+            var pos = new List<Vector3>(); var nor = new List<Vector3>(); var faces = new List<int>();
+            int Point(Vector3 p, Vector3 n)   // gleiche Ecken zusammenlegen, damit die Decke weich schattiert ist
             {
-                v.Add(new Vector3(px, py, pz)); uv.Add(new Vector2(px, pz) * 0.5f);
-                return v.Count - 1;
-            }
-            int Corner(int x, int z)
-            {
-                if (index.TryGetValue((x, z, 0, 0), out int have)) return have;
-                float px = X0 + x * Cell, pz = Z0 + z * Cell, y = floor[x, z].Y;
-                return index[(x, z, 0, 0)] = Add(px, y + Thick(px, y, pz), pz);
-            }
-            // Vom Punkt mit Schnee in Richtung des Nachbarn: die letzte Stelle, die noch zur selben Fläche gehört
-            int Border(int x, int z, int dx, int dz)
-            {
-                if (index.TryGetValue((x, z, dx, dz), out int have)) return have;
-                var from = floor[x, z];
-                float px = X0 + x * Cell, pz = Z0 + z * Cell, y = from.Y, lo = 0f, hi = 1f;
-                for (int i = 0; i < 6; i++)
-                {
-                    float mid = (lo + hi) / 2f;
-                    var s = SnowAt(sor, px + dx * mid * Cell, pz + dz * mid * Cell);
-                    if (Same(from, s, mid * Cell)) { lo = mid; y = s.Y; } else hi = mid;
-                }
-                return index[(x, z, dx, dz)] = Add(px + dx * lo * Cell, y + 0.015f, pz + dz * lo * Cell);
+                var key = Vector3Int.RoundToInt(p * 500f);
+                if (!index.TryGetValue(key, out int i)) { index[key] = i = pos.Count; pos.Add(p); nor.Add(Vector3.zero); }
+                nor[i] += n;
+                return i;
             }
 
-            var poly = new List<int>();
-            for (int x = 0; x + 1 < NX; x++)
-                for (int z = 0; z + 1 < NZ; z++)
+            foreach (var col in ship.GetComponentsInChildren<MeshCollider>())
+            {
+                int layer = col.gameObject.layer;
+                if (!col.enabled || (layer != 8 && layer != 0) || col.sharedMesh == null || !col.sharedMesh.isReadable || !IsHull(col.transform)) continue;
+                var m = root.worldToLocalMatrix * col.transform.localToWorldMatrix;
+                float side = m.determinant < 0f ? -1f : 1f;
+                var verts = col.sharedMesh.vertices; var tris = col.sharedMesh.triangles;
+                for (int i = 0; i < verts.Length; i++) verts[i] = m.MultiplyPoint3x4(verts[i]);
+                for (int t = 0; t < tris.Length; t += 3)
                 {
-                    int links = 0, done = 0;   // Bit i: Ecke i und die nächste liegen auf derselben Fläche
-                    for (int i = 0; i < 4; i++)
-                    {
-                        int j = (i + 1) & 3;
-                        if (Same(floor[x + CornerX[i], z + CornerZ[i]], floor[x + CornerX[j], z + CornerZ[j]], Cell)) links |= 1 << i;
-                    }
-                    for (int first = 0; first < 4; first++)   // an einer Stufe liegen zwei Flächen in einem Feld
-                    {
-                        if (!floor[x + CornerX[first], z + CornerZ[first]].Ok || (done & 1 << first) != 0) continue;
-                        int inside = 1 << first;
-                        for (int round = 0; round < 3; round++)
-                            for (int i = 0; i < 4; i++)
-                                if ((links & 1 << i) != 0 && (inside & (1 << i | 1 << ((i + 1) & 3))) != 0) inside |= 1 << i | 1 << ((i + 1) & 3);
-                        done |= inside;
-                        poly.Clear();
-                        for (int i = 0; i < 4; i++)
-                        {
-                            int j = (i + 1) & 3;
-                            int ax = x + CornerX[i], az = z + CornerZ[i], bx = x + CornerX[j], bz = z + CornerZ[j];
-                            bool a = (inside & 1 << i) != 0, b = (inside & 1 << j) != 0, linked = (links & 1 << i) != 0;
-                            if (a) poly.Add(Corner(ax, az));
-                            if (a && !linked) poly.Add(Border(ax, az, bx - ax, bz - az));
-                            if (b && !linked) poly.Add(Border(bx, bz, ax - bx, az - bz));
-                        }
-                        // Eigener Punkt in der Mitte: Knicke im Dach laufen oft quer durch das Feld
-                        var c = Vector3.zero;
-                        foreach (int i in poly) c += v[i];
-                        c /= poly.Count;
-                        var mid = SnowAt(sor, c.x, c.z);
-                        if (mid.Ok && Mathf.Abs(mid.Y - c.y) < 0.3f) c.y = Mathf.Max(c.y, mid.Y + (inside == 15 ? Thick(c.x, mid.Y, c.z) : 0.015f));
-                        int center = Add(c.x, c.y, c.z);
-                        for (int i = 0; i < poly.Count; i++) { tri.Add(center); tri.Add(poly[i]); tri.Add(poly[(i + 1) % poly.Count]); }
-                    }
+                    Vector3 a = verts[tris[t]], b = verts[tris[t + 1]], c = verts[tris[t + 2]];
+                    if (side < 0f) (b, c) = (c, b);
+                    float y = (a.y + b.y + c.y) / 3f;
+                    if (y < RoofFrom) continue;
+                    var n = Vector3.Cross(b - a, c - a);
+                    float len = n.magnitude;
+                    if (len < 1e-7f || !SnowStays(n.y / len, y) || !OpenSky(a, b, c)) continue;
+                    n /= len;
+                    int ia = Point(a, n * Vector3.Angle(b - a, c - a)), ib = Point(b, n * Vector3.Angle(c - b, a - b)), ic = Point(c, n * Vector3.Angle(a - c, b - c));
+                    if (ia != ib && ib != ic && ia != ic) { faces.Add(ia); faces.Add(ib); faces.Add(ic); }
                 }
+            }
 
-            // Zwischen den Punkten kann eine Dachkante durch den Schnee schauen: in der Mitte jeder Kante nachmessen und anheben
-            var lift = new float[v.Count];
-            var measured = new HashSet<(int, int)>();
-            for (int t = 0; t < tri.Count; t += 3)
-                for (int k = 0; k < 2; k++)
-                {
-                    int i = tri[t + k], j = tri[t + k + 1];
-                    if (!measured.Add(i < j ? (i, j) : (j, i))) continue;
-                    var m = (v[i] + v[j]) / 2f;
-                    var s = SnowAt(sor, m.x, m.z);
-                    float d = s.Y + 0.02f - m.y;
-                    if (!s.Ok || d <= 0f || d > 0.15f) continue;
-                    lift[i] = Mathf.Max(lift[i], d); lift[j] = Mathf.Max(lift[j], d);
-                }
-            for (int i = 0; i < lift.Length; i++) v[i] += Vector3.up * lift[i];
+            var v = new List<Vector3>(); var norm = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
+            int Add(Vector3 p, Vector3 n) { v.Add(p); norm.Add(n); uv.Add(new Vector2(p.x, p.z) * 0.5f); return v.Count - 1; }
+            var up = Vector3.up * SnowHeight;
+            for (int i = 0; i < pos.Count; i++) Add(pos[i] + up, (nor[i].normalized + Vector3.up).normalized);   // Schnee rundet Knicke ab
+            tri.AddRange(faces);
+            // Rand: Kanten, die nur zu einem Dreieck gehören, bekommen eine Seitenfläche bis aufs Dach
+            var edges = new Dictionary<(int, int), int>();
+            for (int t = 0; t < faces.Count; t++)
+            {
+                int i = faces[t], j = faces[t % 3 == 2 ? t - 2 : t + 1];
+                var key = i < j ? (i, j) : (j, i);
+                edges[key] = edges.TryGetValue(key, out int have) ? have + 1 : 1;
+            }
+            for (int t = 0; t < faces.Count; t++)
+            {
+                int i = faces[t], j = faces[t % 3 == 2 ? t - 2 : t + 1];
+                if (edges[i < j ? (i, j) : (j, i)] != 1) continue;
+                var n = Vector3.Cross(Vector3.up, pos[i] - pos[j]).normalized;
+                int p = Add(pos[i] + up, n), pd = Add(pos[i], n), q = Add(pos[j] + up, n), qd = Add(pos[j], n);
+                tri.Add(p); tri.Add(pd); tri.Add(qd); tri.Add(p); tri.Add(qd); tri.Add(q);
+            }
 
             var go = Child("LFSchiffSchnee", root);
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Schnee auf dem Schiff, {tri.Count / 3} Dreiecke in {watch.ElapsedMilliseconds} ms.");
             if (tri.Count == 0) return go;
             var mesh = new Mesh { name = "LFSchiffSchnee" };
-            mesh.SetVertices(v); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
-            mesh.RecalculateNormals(); mesh.RecalculateBounds();
+            mesh.SetVertices(v); mesh.SetNormals(norm); mesh.SetUVs(0, uv); mesh.SetTriangles(tri, 0);
+            mesh.RecalculateBounds();
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
             var r = go.AddComponent<MeshRenderer>();
             r.shadowCastingMode = ShadowCastingMode.Off;
             r.sharedMaterials = ScrapModel.Materials(WinterAssets.Template, new List<PartStyle> { new PartStyle { Color = Color.white, Tex = WinterAssets.Snow, Gloss = 0.15f, Key = "LFWinter_schnee" } });
             return go;
+        }
+
+        /// <summary>Teil der Schiffshülle? „ShipInside“, bei eingebauten Schiffsfenstern dessen Ersatzteile. Glas nicht.</summary>
+        private static bool IsHull(Transform t)
+        {
+            if (t.GetComponent<MeshCollider>().sharedMesh.name.StartsWith("Window", StringComparison.Ordinal)) return false;
+            for (; t != null && t != ship; t = t.parent)
+                if (t.name == "ShipInside" || t.name.IndexOf("Window", StringComparison.Ordinal) >= 0) return true;
+            return false;
+        }
+
+        /// <summary>Ist wenigstens ein Stück des Dreiecks von oben zu sehen? Decken und Möbel im Schiff fallen so heraus, Dach unter einem Fenster auch.</summary>
+        private static bool OpenSky(Vector3 a, Vector3 b, Vector3 c)
+        {
+            foreach (var w in Probes)
+            {
+                var p = a * w.x + b * w.y + c * w.z;
+                if (FloorAt(new Vector3(p.x, 12f, p.z), 1 << 8 | 1, out var hit) && root.InverseTransformPoint(hit.point).y < p.y + 0.03f) return true;
+            }
+            return false;
         }
 
         // ---------- Glöckchen ----------

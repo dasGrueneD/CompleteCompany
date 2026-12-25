@@ -1,5 +1,7 @@
 // Pflanzen von beiden Seiten sichtbar. Im Originalspiel zeigen Gräser, Blätter und flache Bäume nur ihre Vorderseite.
 // Alle teilen sich wenige HDRP-Materialien: Dort wird nur _CullMode umgestellt (reiner Render-Zustand, braucht keine andere Shader-Variante).
+// Viele flache Bäume und Blüten (TreeFlat, SwampTree..., SwampForestTexture, flowersMat, BigMapleBillboardMat, ForestTextureSnowy) haben schon eine
+// eigene, deckungsgleiche Rückseite. Sie bleiben unverändert, sonst streiten zwei Flächen und der Schnee springt auf die falsche Seite (Test 1.15.3).
 // Nur Optik, nur auf dem eigenen PC. Monster sehen durch Büsche wie bisher.
 using System;
 using System.Collections.Generic;
@@ -14,9 +16,8 @@ namespace LethalFlow.Modules.Gameplay
     {
         internal const string Section = "Pflanzen";
         private static ConfigEntry<bool> on;
-        private static readonly List<(Material mat, float cull, float forward)> changed = new List<(Material, float, float)>();
-        // Leaves1, ForestTexture, SwampForestTexture, TreeFlat, SwampTreeAFlat, MapleLeaf, BigMapleBillboardMat, flowersMat, WavingGrassMat, Weed2 ...
-        private static readonly string[] Names = { "leaves", "foresttexture", "treeflat", "swamptree", "maple", "flowersmat", "grass", "weed" };
+        // Nur Materialien ohne eigene Rückseite im Modell (nachgemessen, ForestTexture höchstens 3 %)
+        private static readonly string[] Names = { "Leaves1", "WavingGrass", "MapleLeaf", "SmallMapleBillboardMat" };
 
         internal static void Install()
         {
@@ -24,7 +25,7 @@ namespace LethalFlow.Modules.Gameplay
             Menu.Live.On(Section, Apply);
             SceneManager.sceneLoaded += (scene, mode) =>
             {
-                // Beim Szenenwechsel entlädt Unity Materialien; neue Monde bringen ihre eigenen mit
+                // Neue Monde bringen ihre eigenen Materialien mit
                 try { Apply(); }
                 catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Pflanzen beidseitig: " + e.Message); }
             };
@@ -32,32 +33,20 @@ namespace LethalFlow.Modules.Gameplay
 
         private static void Apply()
         {
-            if (!on.Value)
-            {
-                foreach (var (mat, cull, forward) in changed)
-                    if (mat != null) { mat.SetFloat("_CullMode", cull); if (mat.HasProperty("_CullModeForward")) mat.SetFloat("_CullModeForward", forward); }
-                changed.Clear();
-                return;
-            }
-            changed.RemoveAll(c => c.mat == null);
-            int before = changed.Count;
+            float cull = on.Value ? 0f : 2f;   // im Original zeigen alle nur die Vorderseite (2 = Rückseiten weglassen)
+            var names = new SortedSet<string>();
             foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
             {
-                if (!IsPlant(m)) continue;
-                changed.Add((m, m.GetFloat("_CullMode"), m.HasProperty("_CullModeForward") ? m.GetFloat("_CullModeForward") : 2f));
-                m.SetFloat("_CullMode", 0f);
-                if (m.HasProperty("_CullModeForward")) m.SetFloat("_CullModeForward", 0f);
+                if (!IsPlant(m.name) || !m.HasProperty("_CullMode") || m.GetFloat("_CullMode") == cull) continue;
+                m.SetFloat("_CullMode", cull);
+                if (m.HasProperty("_CullModeForward")) m.SetFloat("_CullModeForward", cull);
+                // Das Spiel legt bei Büschen laufend Kopien an ("(Instance)"). Neue erben den Wert, vorhandene bekommen ihn hier mit.
+                if (!m.name.EndsWith("(Instance)", StringComparison.Ordinal)) names.Add(m.name);
             }
-            if (changed.Count != before)
-                LethalFlowPlugin.Log.LogInfo($"Pflanzen beidseitig: {changed.Count} Materialien ({string.Join(", ", changed.Select(c => c.mat.name).Distinct())}).");
+            if (names.Count > 0) LethalFlowPlugin.Log.LogInfo($"Pflanzen beidseitig {(on.Value ? "an" : "aus")}: {string.Join(", ", names)}.");
         }
 
-        private static bool IsPlant(Material m)
-        {
-            string name = m.name;
-            if (!Names.Any(n => name.IndexOf(n, StringComparison.OrdinalIgnoreCase) >= 0)) return false;
-            if (name.IndexOf("Particle", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("Flowerman", StringComparison.OrdinalIgnoreCase) >= 0) return false;   // Bracken
-            return m.HasProperty("_CullMode") && m.HasProperty("_AlphaCutoffEnable") && m.GetFloat("_AlphaCutoffEnable") > 0.5f && m.GetFloat("_CullMode") > 0.5f;
-        }
+        private static bool IsPlant(string name) =>
+            name == "ForestTexture" || name.StartsWith("ForestTexture (", StringComparison.Ordinal) || Names.Any(n => name.StartsWith(n, StringComparison.Ordinal));
     }
 }
