@@ -136,15 +136,15 @@ namespace LethalFlow.Modules.Gameplay
         /// Vier dunkle, leicht versetzte Kopien hinter der Schrift: das klappt mit jeder Schriftart und jedem Shader, auch bei Umlauten.</summary>
         internal sealed class TextEdge : MonoBehaviour
         {
-            private const float Alpha = 0.6f;
+            internal const float Strong = 1f;   // für die blassere Schrift beim Oszilloskop, vor Schnee und Nebel im Spiel verglichen
             private static readonly Vector2[] Dirs = { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) };
-            private TMP_Text text; private CanvasGroup group; private float width;
+            private TMP_Text text; private CanvasGroup group; private float width, alpha;
             private readonly TextMeshProUGUI[] copies = new TextMeshProUGUI[4];
 
-            internal static void Around(TMP_Text t, float width = 0.6f)
+            internal static void Around(TMP_Text t, float alpha = 0.6f, float width = 0.6f)
             {
                 var e = t.gameObject.AddComponent<TextEdge>();
-                e.text = t; e.group = t.GetComponent<CanvasGroup>(); e.width = width;
+                e.text = t; e.group = t.GetComponent<CanvasGroup>(); e.width = width; e.alpha = alpha;
                 for (int i = 0; i < Dirs.Length; i++)
                 {
                     var go = new GameObject("LethalFlow.TextEdge", typeof(RectTransform)) { layer = t.gameObject.layer };
@@ -162,7 +162,7 @@ namespace LethalFlow.Modules.Gameplay
             private void LateUpdate()
             {
                 var r = text.rectTransform; bool on = text.isActiveAndEnabled;
-                var c = new Color(0f, 0f, 0f, Alpha * text.color.a * (group != null ? group.alpha : 1f));
+                var c = new Color(0f, 0f, 0f, alpha * text.color.a * (group != null ? group.alpha : 1f));
                 for (int i = 0; i < copies.Length; i++)
                 {
                     var t = copies[i];
@@ -217,7 +217,7 @@ namespace LethalFlow.Modules.Gameplay
                 if (ok)
                 {
                     instance = this; staminaColor = staminaBar.color;
-                    TextEdge.Around(staminaText); TextEdge.Around(carryText);
+                    TextEdge.Around(staminaText, TextEdge.Strong); TextEdge.Around(carryText, TextEdge.Strong);
                     foreach (var grp in new[] { batteryGroup, flashlightGroup })   // Akku immer in der gleichen gelben Farbe
                         foreach (var gr in grp.GetComponentsInChildren<Graphic>(true)) gr.color = new Color(BatteryYellow.r, BatteryYellow.g, BatteryYellow.b, gr.color.a);
                 }
