@@ -27,6 +27,7 @@ namespace LethalFlow.Modules.Jarvis
 
         internal void Clear() { V.Clear(); C.Clear(); I.Clear(); Under?.Clear(); }
 
+        private static float Shadow(float glow) => glow > 0f ? Mathf.Max(2f, glow * 0.7f) : -1.3f;
         private Color Dark(Color c) => new Color(0f, 0f, 0f, c.a * Shade);
 
         /// <summary>Weiche dunkle Fläche hinter einer Beschriftung.</summary>
@@ -52,6 +53,12 @@ namespace LethalFlow.Modules.Jarvis
         private int Profile(float half, float glow)
         {
             float s = Mathf.Min(Soft, half);
+            if (glow < 0f)   // schlichter Schatten der Sonar-Linien: halb so viele Punkte wie mit Leuchten
+            {
+                off[0] = -half + glow; off[1] = -half; off[2] = half; off[3] = half - glow;
+                alp[0] = alp[3] = 0f; alp[1] = alp[2] = 0.8f;
+                return 4;
+            }
             if (glow <= 0f)
             {
                 off[0] = -half - s; off[1] = -half + s; off[2] = half - s; off[3] = half + s;
@@ -68,7 +75,7 @@ namespace LethalFlow.Modules.Jarvis
         internal void Arc(float cx, float cy, float r, float width, float a0, float a1, Color c, float glow = 0f)
         {
             if (c.a < 0.005f || Mathf.Abs(a1 - a0) < 0.001f) return;
-            Under?.Arc(cx, cy, r, width + 1f, a0, a1, Dark(c), Mathf.Max(2f, glow * 0.7f));
+            Under?.Arc(cx, cy, r, width + 1f, a0, a1, Dark(c), Shadow(glow));
             int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(a1 - a0) * r / 5f)), n = Profile(width / 2f, glow);
             for (int k = 0; k + 1 < n; k++)
             {
@@ -108,7 +115,7 @@ namespace LethalFlow.Modules.Jarvis
         {
             var d = q - p; float len = Mathf.Sqrt(d.x * d.x + d.y * d.y);
             if (len < 0.01f || cp.a < 0.005f && cq.a < 0.005f) return;
-            Under?.Line(p, q, width + 1f, Dark(cp), Dark(cq), Mathf.Max(2f, glow * 0.7f));
+            Under?.Line(p, q, width + 1f, Dark(cp), Dark(cq), Shadow(glow));
             var nrm = new Vector2(-d.y / len, d.x / len);
             int n = Profile(width / 2f, glow), prev = -1;
             for (int k = 0; k < n; k++)
