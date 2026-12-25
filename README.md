@@ -112,6 +112,7 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 - **Crosshair**, **hit marker** and bigger **name tags**
 - **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**
+- **Stats page:** deaths, scrap, kills, emotes, distance and more, for you across all saves and for the whole crew in a lobby
 - **Sales on landing** and **moon visits**
 - **Chat in frame** with scrolling
 - **HD graphics:** higher render resolution and better fog, LOD and textures
@@ -123,6 +124,7 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 - **Fairer giants**
 - **Weather bonus:** scrap is worth more in dangerous weather
 - **Remnants:** items and bodies of earlier crews on the moons
+- **Own scrap items** with their own effects, for example an old television that shows facts about your crew while you carry it
 
 ### Monsters and traps
 - **Traps hit monsters:** turrets, mines and quicksand also affect monsters
