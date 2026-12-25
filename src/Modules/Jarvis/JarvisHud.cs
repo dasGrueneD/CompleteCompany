@@ -125,9 +125,9 @@ namespace LethalFlow.Modules.Jarvis
             var bar = Child("Bar", cd); Stretch(bar); bar.pivot = new Vector2(0, 0.5f);
             cdBar = bar.gameObject.AddComponent<Image>(); cdBar.color = Hud;
 
-            if (builtMap)   // Kasten um Akku, Leben, Ausdauer und Linie, darunter die Karte, darunter der halbe Chat
+            if (builtMap)   // Kasten um Akku, Leben, Ausdauer und Linie, darunter die Karte, darunter der halbe Chat. Oben 94, damit das Akku-Symbol (bis etwa 86) ganz im Rahmen liegt
             {
-                sonar = new SonarView(panel, new Rect(0f, 32f, PW, 135f), false, false, HudFaceView.Scale, new Rect(-7f, -80f, PW + 14f, 253f));
+                sonar = new SonarView(panel, new Rect(0f, 32f, PW, 135f), false, false, HudFaceView.Scale, new Rect(-7f, -94f, PW + 14f, 267f));
                 HangChat(hud, blc, panel, new Vector2(0f, -178f), 1f, 125f, 4f);
             }
             else HangChat(hud, blc, panel, Vector2.zero, 1f, ChatH, HeadH);
