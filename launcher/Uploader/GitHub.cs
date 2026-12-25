@@ -50,6 +50,24 @@ namespace LethalFlowLauncher
             catch { return null; }
         }
 
+        // ---------- Feedback-Kanal (Discord-Webhook), gleich geschützt wie der Token ----------
+
+        private static readonly string HookFile = Path.Combine(Path.GetDirectoryName(TokenFile), "feedback.bin");
+
+        /// <summary>Leer = Feedback ausgeschaltet.</summary>
+        public static void SaveHook(string url)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(HookFile));
+            File.WriteAllBytes(HookFile, ProtectedData.Protect(Encoding.UTF8.GetBytes(url), null, DataProtectionScope.CurrentUser));
+        }
+
+        /// <summary>null = auf diesem PC noch nie eingetragen, "" = ausgeschaltet.</summary>
+        public static string LoadHook()
+        {
+            try { return File.Exists(HookFile) ? Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(HookFile), null, DataProtectionScope.CurrentUser)) : null; }
+            catch { return null; }
+        }
+
         // ---------- Lesen ----------
 
         /// <summary>version.json des neuesten (nicht Test-)Releases, null wenn es noch keins gibt.</summary>

@@ -305,7 +305,7 @@ namespace LethalFlowLauncher
     /// <summary>Kleiner gezeichneter Knopf oben rechts (Zahnrad, Sprache).</summary>
     internal sealed class IconButton : Control
     {
-        public enum Kind { Gear, Text, Discord }
+        public enum Kind { Gear, Text, Discord, Label }
         public Kind Glyph;
         public bool Active;
         private bool hot;
@@ -341,6 +341,7 @@ namespace LethalFlowLauncher
                 DrawChat(g, Color.White, Width / 2f - 0.5f, Height / 2f - 0.5f);
             }
             else if (Glyph == Kind.Gear) DrawGear(g, c, Width / 2f, Height / 2f, 9f);
+            else if (Glyph == Kind.Label) TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 0, Width - 1, Height), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             else
             {
                 var r = new Rectangle(0, 0, Width - 14, Height);

@@ -10,6 +10,7 @@
 //   "images": [ { "url": "...", "sha256": "...", "size": 123 } ],   // bis zu 5 Bilder für den Launcher (16:9)
 //   "imageText": "Text oben links auf den Bildern",                  // optional, ab Launcher 0.7.0
 //   "configValues": [ { "file": "FlipMods.TooManyEmotes.cfg", "section": "Emote Settings", "key": "PersistentUnlocks", "value": "true" } ],   // ab 0.8.0
+//   "reportKey": "...",                                            // Discord-Kanal für „Feedback/Report“, siehe Webhook.cs, ab 0.10.0
 //   "launcher": { "version": "0.1.0", "url": "...", "sha256": "...", "size": 123 },
 //   "packages": [
 //     { "id": "bepinex", "name": "BepInEx", "version": "5.4.2305",
@@ -38,6 +39,7 @@ namespace LethalFlowLauncher
         public List<ImageInfo> images { get; set; }      // Bilder für den Launcher (16:9), optional, ab Launcher 0.4.0
         public string imageText { get; set; }            // Text oben links auf den Bildern, optional, ab Launcher 0.7.0
         public List<ConfigValue> configValues { get; set; }   // feste Config-Werte für alle (z. B. TooManyEmotes), ab Launcher 0.8.0
+        public string reportKey { get; set; }            // Discord-Kanal für „Feedback/Report“ (Webhook.Pack), ab Launcher 0.10.0
 
         public static ReleaseManifest Parse(string json)
         {

@@ -42,12 +42,13 @@ namespace LethalFlowLauncher
         private readonly Button btnWithdraw = new Button { Text = "Zurückziehen ...", Width = 140, Height = 34 };
         private readonly Button btnStats = new Button { Text = "Statistik", Width = 100, Height = 34 };
         private readonly Button btnImages = new Button { Text = "Bilder-Ordner", Width = 120, Height = 34 };
+        private readonly Button btnHook = new Button { Text = "Feedback-Kanal ...", Width = 140, Height = 34 };
         private bool busy;
 
         public UploaderForm()
         {
             Text = "LethalFlow Upload-Werkzeug";
-            ClientSize = new Size(900, 590);
+            ClientSize = new Size(1000, 590);
             Font = new Font("Segoe UI", 9f);
             StartPosition = FormStartPosition.CenterScreen;
             AllowDrop = true;
@@ -70,7 +71,7 @@ namespace LethalFlowLauncher
             grid.Controls.Add(txtImageText, 1, 2);
             grid.Controls.Add(chkTest, 1, 3);
             var row = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft };
-            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnStats, btnToken, btnLibs, btnImages });
+            row.Controls.AddRange(new Control[] { btnPublish, btnWithdraw, btnStats, btnToken, btnHook, btnLibs, btnImages });
             grid.Controls.Add(row, 0, 4);
             grid.SetColumnSpan(row, 2);
             grid.Controls.Add(txtLog, 0, 5);
@@ -87,6 +88,7 @@ namespace LethalFlowLauncher
             Log.Line += line => { if (IsHandleCreated) BeginInvoke(new Action(() => txtLog.AppendText(line + Environment.NewLine))); };
 
             btnToken.Click += (s, e) => AskToken();
+            btnHook.Click += async (s, e) => await AskHookAsync();
             btnLibs.Click += (s, e) => { Directory.CreateDirectory(LibsDir); Process.Start("explorer.exe", "\"" + LibsDir + "\""); };
             btnImages.Click += (s, e) => { Directory.CreateDirectory(ImagesDir); Process.Start("explorer.exe", "\"" + ImagesDir + "\""); };
             btnPublish.Click += async (s, e) => await PublishAsync();
@@ -136,6 +138,35 @@ namespace LethalFlowLauncher
             Log.Info("GitHub-Schlüssel gespeichert.");
         }
 
+        /// <summary>Webhook-Adresse eintragen und mit einer Testnachricht samt Anhang prüfen. Gespeichert wird nur, was funktioniert.</summary>
+        private async Task AskHookAsync()
+        {
+            string t = Prompt.Show(this, "Webhook-Adresse des Discord-Kanals für „Feedback/Report“ einfügen.\nLeer lassen und speichern = Feedback ausschalten.\nGeht mit dem nächsten Veröffentlichen an alle Launcher.", "Feedback-Kanal");
+            if (t == null) return;
+            t = t.Trim();
+            if (t.Length == 0) { GitHub.SaveHook(""); Log.Info("Feedback-Kanal ausgeschaltet. Gilt ab dem nächsten Veröffentlichen."); return; }
+            if (!Webhook.IsValid(t)) { MessageBox.Show(this, "Das ist keine Webhook-Adresse. Sie beginnt mit https://discord.com/api/webhooks/", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning); return; }
+            btnHook.Enabled = false;
+            try
+            {
+                byte[] zip;
+                using (var ms = new MemoryStream())
+                {
+                    using (var z = new System.IO.Compression.ZipArchive(ms, System.IO.Compression.ZipArchiveMode.Create, true))
+                    using (var w = new StreamWriter(z.CreateEntry("test.txt").Open())) w.Write("Test");
+                    zip = ms.ToArray();
+                }
+                SendResult r;
+                using (var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(30) })
+                    r = await Webhook.SendAsync(http, new Uri(t), "**Test:** Der Feedback-Kanal ist eingerichtet.", "test.zip", zip, CancellationToken.None);
+                if (r != SendResult.Ok) { Log.Warn("Feedback-Kanal nicht gespeichert, Discord hat die Testnachricht abgelehnt (" + r + ")."); return; }
+                GitHub.SaveHook(t);
+                Log.Info("Feedback-Kanal gespeichert, Testnachricht mit Anhang ist im Kanal. Gilt für alle ab dem nächsten Veröffentlichen.");
+            }
+            catch (Exception ex) { Log.Warn("Feedback-Kanal nicht gespeichert: " + ex.GetBaseException().Message); }
+            finally { btnHook.Enabled = true; }
+        }
+
         /// <summary>Hinweis, wenn Ersteller neue Versionen der mitgelieferten Bibliotheken veröffentlicht haben.</summary>
         private async Task CheckLibrariesAsync()
         {
@@ -177,6 +208,8 @@ namespace LethalFlowLauncher
                 string notes = txtNotes.Text;
                 string imageText = txtImageText.Text;
                 var configValues = ConfigValueFile.Load(Path.Combine(Home, "einstellungen.txt"));
+                string hook = GitHub.LoadHook();
+                string reportKey = hook == null ? previous?.reportKey : Webhook.Pack(hook);   // hier nie eingetragen = wie im letzten Release
                 string zip = txtZip.Text;
                 string launcherExe = Path.Combine(Home, "LethalFlowLauncher.exe");
                 version = PackageBuilder.ReadVersion(zip);
@@ -185,7 +218,7 @@ namespace LethalFlowLauncher
                 for (int n = 2; await gh.TagExistsAsync(tag, CancellationToken.None); n++) tag = $"v{version}-{n}";
                 Log.Info($"Baue Pakete für {tag} ...");
                 await Task.Run(() => result = PackageBuilder.Build(zip, LibsDir, previous, outDir, GitHub.ReleaseDownloadBase(tag), notes,
-                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir, imageText, configValues));
+                                                                   File.Exists(launcherExe) ? launcherExe : null, null, ImagesDir, imageText, configValues, reportKey));
                 foreach (var s in result.Summary) Log.Info("  " + s);
                 foreach (var w in result.Warnings) Log.Warn("  " + w);
                 if (!File.Exists(launcherExe)) Log.Warn("LethalFlowLauncher.exe liegt nicht neben dem Upload-Werkzeug, Launcher-Datei wird nicht mitveröffentlicht.");
@@ -310,9 +343,9 @@ namespace LethalFlowLauncher
 
     internal static class Prompt
     {
-        public static string Show(IWin32Window owner, string text)
+        public static string Show(IWin32Window owner, string text, string title = "GitHub-Schlüssel")
         {
-            using (var f = new Form { Text = "GitHub-Schlüssel", ClientSize = new Size(480, 150), FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
+            using (var f = new Form { Text = title, ClientSize = new Size(480, 150), FormBorderStyle = FormBorderStyle.FixedDialog, StartPosition = FormStartPosition.CenterParent, MaximizeBox = false, MinimizeBox = false })
             {
                 var lbl = new Label { Text = text, Left = 12, Top = 10, Width = 456, Height = 56 };
                 var box = new TextBox { Left = 12, Top = 72, Width = 456, UseSystemPasswordChar = true };

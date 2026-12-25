@@ -46,7 +46,7 @@ namespace LethalFlowLauncher
         }
 
         public static BuildResult Build(string lethalFlowZip, string libsDir, ReleaseManifest previous, string outDir,
-                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null, string imageText = null, List<ConfigValue> configValues = null)
+                                        string releaseBaseUrl, string notes, string launcherExe, string launcherUrl, string imagesDir = null, string imageText = null, List<ConfigValue> configValues = null, string reportKey = null)
         {
             var r = new BuildResult();
             Directory.CreateDirectory(outDir);
@@ -150,6 +150,10 @@ namespace LethalFlowLauncher
             // 6. Text oben links auf den Bildern (leer = kein Text)
             manifest.imageText = string.IsNullOrWhiteSpace(imageText) ? null : imageText.Trim();
             r.Summary.Add(manifest.imageText == null ? "Bildtext: keiner" : "Bildtext: " + manifest.imageText.Replace("\r", "").Replace("\n", " / "));
+
+            // 8. Discord-Kanal für „Feedback/Report“
+            manifest.reportKey = reportKey;
+            r.Summary.Add("Feedback-Kanal: " + (Webhook.Unpack(reportKey) != null ? "eingerichtet" : "keiner (Knopf „Feedback-Kanal ...“)"));
 
             manifest.Validate();
             string json = System.IO.Path.Combine(outDir, "version.json");

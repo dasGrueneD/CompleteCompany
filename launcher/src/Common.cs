@@ -102,6 +102,8 @@ namespace LethalFlowLauncher
         public string manifestUrl { get; set; }        // nur für Tests: andere version.json (z. B. Test-Release)
         public string lang { get; set; }               // null = Windows-Sprache, "de" oder "en"
         public string pinnedTag { get; set; }          // null = immer neueste Version, sonst festgehaltene ältere Version (Release-Tag)
+        public string reportKey { get; set; }          // zuletzt bekannter Feedback-Kanal aus version.json (Webhook.cs)
+        public string reportName { get; set; }         // Name, den der Spieler bei Feedback/Report eingetragen hat
 
         public static LauncherSettings Load()
         {

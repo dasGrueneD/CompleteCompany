@@ -34,12 +34,14 @@ namespace LethalFlowLauncher
         private readonly IconButton btnGear = new IconButton(IconButton.Kind.Gear) { Size = new Size(36, 32) };
         private readonly IconButton btnLang = new IconButton(IconButton.Kind.Text) { Size = new Size(50, 32) };
         private readonly IconButton btnDiscord = new IconButton(IconButton.Kind.Discord) { Size = new Size(36, 32), AccessibleName = "Discord" };
+        private readonly IconButton btnReport = new IconButton(IconButton.Kind.Label) { Size = new Size(144, 32), Text = "Feedback/Report" };
 
         // Seiten
         private readonly Stage stage = new Stage();
         private readonly Panel pageSettings = new Panel { BackColor = Theme.Panel, Visible = false };
         private readonly Panel pageReadme = new Panel { BackColor = Theme.Panel, Visible = false };
         private readonly Panel pageAdvanced = new Panel { BackColor = Theme.Panel, Visible = false };
+        private readonly Panel pageReport = new Panel { BackColor = Theme.Panel, Visible = false };
 
         // Unten
         private readonly Label lblStatus = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Ui(10f), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true };
@@ -59,6 +61,17 @@ namespace LethalFlowLauncher
         private readonly Button btnAdvSave = Theme.Btn("", 160), btnAdvDefault = Theme.Btn("", 220);
         private readonly List<HostEntry> advRows = new List<HostEntry>();
         private HostExport advExport;
+
+        // Feedback/Report
+        private readonly Button btnRepBug = Theme.Btn("", 200), btnRepIdea = Theme.Btn("", 200), btnRepShow = Theme.Btn("", 240), btnRepSend = Theme.Btn("", 200);
+        private readonly Label lblRepName = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Ui(10f), TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Label lblRepText = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Ui(10f), TextAlign = ContentAlignment.MiddleLeft };
+        private readonly Label lblRepHint = new Label { AutoSize = false, ForeColor = Theme.Dim, Font = Theme.Ui(9f) };
+        private readonly TextBox txtRepName = new TextBox { BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(10f), MaxLength = Feedback.MaxName };
+        private readonly TextBox txtRepText = new TextBox { BorderStyle = BorderStyle.FixedSingle, BackColor = Theme.Back, ForeColor = Theme.Text, Font = Theme.Ui(10f), Multiline = true, AcceptsReturn = true, MaxLength = Feedback.MaxText };
+        private readonly DarkCheck chkRepLog = new DarkCheck { Checked = true };
+        private bool repBug = true, repSending;
+        private DateTime repSentAt;
 
         // Unten auf den Seiten: Abstand nach unten = Abstand zur Seite. Der Ladebalken deckt die unteren 6 Pixel der Seite ab.
         private const int Side = 18, BarOverlap = 6, Bottom = Side + BarOverlap;
@@ -97,21 +110,23 @@ namespace LethalFlowLauncher
             btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
             btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
             btnDiscord.Location = new Point(btnLang.Left - 8 - btnDiscord.Width, 54);
+            btnReport.Location = new Point(btnDiscord.Left - 8 - btnReport.Width, 54);
             lblSub.Visible = false;   // „LAUNCHER“ unter dem Titel entfällt
             // Überschrift und Zurück-Pfeil senkrecht mittig auf Höhe von Sprache und Zahnrad
             int headMid = btnGear.Top + btnGear.Height / 2;
             lblTitle.Top = headMid - lblTitle.PreferredHeight / 2;
             lblBack.Top = headMid - lblBack.PreferredHeight / 2;
-            stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = pageAdvanced.Bounds = stageRect;
+            stage.Bounds = pageSettings.Bounds = pageReadme.Bounds = pageAdvanced.Bounds = pageReport.Bounds = stageRect;
             bar.Height = 12;
             bar.Bounds = new Rectangle(21, stageRect.Bottom - 6, 920, 12);   // mittig auf der Unterkante des Bildes
             lblStatus.Bounds = new Rectangle(21, stageRect.Bottom + 12, 920, 26);
-            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnDiscord, btnLang, btnGear, stage, pageSettings, pageReadme, pageAdvanced, lblStatus, bar });
+            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnReport, btnDiscord, btnLang, btnGear, stage, pageSettings, pageReadme, pageAdvanced, pageReport, lblStatus, bar });
 
             bar.BringToFront();
             BuildSettingsPage();
             BuildReadmePage();
             BuildAdvancedPage();
+            BuildReportPage();
 
             chkJarvis.Checked = settings.jarvis;
             chkLogFile.Checked = settings.logFile;
@@ -125,9 +140,14 @@ namespace LethalFlowLauncher
             stage.PlayClicked += (s, e) => OnPlayButton();
             stage.RefreshClicked += async (s, e) => await CheckAsync();
             stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();
-            btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible ? null : pageSettings);
+            btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible || pageReport.Visible ? null : pageSettings);
             btnLang.Click += (s, e) => ShowLangMenu();
             btnDiscord.Click += (s, e) => OpenDiscord();
+            btnReport.Click += (s, e) => ShowPage(pageReport.Visible ? null : pageReport);
+            btnRepBug.Click += (s, e) => { repBug = true; UpdateReport(); };
+            btnRepIdea.Click += (s, e) => { repBug = false; UpdateReport(); };
+            btnRepShow.Click += async (s, e) => await PreviewReportAsync();
+            btnRepSend.Click += async (s, e) => await SendReportAsync();
             // Auf Unterseiten: Überschrift + Pfeil = zurück (Pfeil leuchtet beim Drüberfahren)
             foreach (var c in new Control[] { lblTitle, lblBack })
             {
@@ -196,6 +216,23 @@ namespace LethalFlowLauncher
             btnAdvSave.Location = new Point(Side, h - Bottom - btnAdvSave.Height);
             btnAdvDefault.Location = new Point(w - Side - btnAdvDefault.Width, btnAdvSave.Top);
             pageAdvanced.Controls.AddRange(new Control[] { lblAdvHint, advList, btnAdvSave, btnAdvDefault });
+        }
+
+        private void BuildReportPage()
+        {
+            int w = pageReport.Width, h = pageReport.Height, inner = w - Side * 2, foot = h - Bottom - 34;
+            btnRepBug.Location = new Point(Side, 18);
+            btnRepIdea.Location = new Point(btnRepBug.Right + 12, 18);
+            lblRepName.Bounds = new Rectangle(Side, 68, 190, 26);
+            txtRepName.Bounds = new Rectangle(Side + 194, 68, 260, 26);
+            lblRepText.Bounds = new Rectangle(Side, 102, inner, 24);
+            chkRepLog.Bounds = new Rectangle(Side, foot - 12 - 38 - 30, inner, 30);
+            lblRepHint.Bounds = new Rectangle(Side, chkRepLog.Bottom + 2, inner, 38);
+            txtRepText.Bounds = new Rectangle(Side, 130, inner, chkRepLog.Top - 10 - 130);
+            btnRepShow.Location = new Point(Side, foot);
+            btnRepSend.Location = new Point(w - Side - btnRepSend.Width, foot);
+            txtRepName.Text = settings.reportName ?? "";
+            pageReport.Controls.AddRange(new Control[] { btnRepBug, btnRepIdea, lblRepName, txtRepName, lblRepText, txtRepText, chkRepLog, lblRepHint, btnRepShow, btnRepSend });
         }
 
         /// <summary>Meldungen der Advanced-Seite stehen unten in der Statuszeile (leerer Text lässt die Zeile, wie sie ist).</summary>
@@ -281,26 +318,30 @@ namespace LethalFlowLauncher
             pageSettings.Visible = p == pageSettings;
             pageReadme.Visible = p == pageReadme;
             pageAdvanced.Visible = p == pageAdvanced;
+            pageReport.Visible = p == pageReport;
+            btnReport.Active = p == pageReport;
+            btnReport.Invalidate();
             if (p != pageAdvanced) ClearAdvanced();
-            Log.Info("Seite: " + (p == pageSettings ? "Einstellungen" : p == pageReadme ? "Was ist neu" : p == pageAdvanced ? "Advanced" : "Spielen") + " | " + Resources());
+            Log.Info("Seite: " + (p == pageSettings ? "Einstellungen" : p == pageReadme ? "Was ist neu" : p == pageAdvanced ? "Advanced" : p == pageReport ? "Feedback" : "Spielen") + " | " + Resources());
             stage.Visible = p == null;
-            btnGear.Active = p != null;
+            btnGear.Active = p != null && p != pageReport;
             btnGear.Invalidate();
             if (p == pageSettings) UpdateSettingsTexts();
+            if (p == pageReport) { UpdateReport(); txtRepText.Focus(); }
             UpdateHeader();
         }
 
         private void GoBack()
         {
             if (pageReadme.Visible || pageAdvanced.Visible) ShowPage(pageSettings);
-            else if (pageSettings.Visible) ShowPage(null);
+            else if (pageSettings.Visible || pageReport.Visible) ShowPage(null);
         }
 
         /// <summary>Oben links: „LETHALFLOW“ auf der Startseite, sonst der Seitenname mit Zurück-Pfeil daneben.</summary>
         private void UpdateHeader()
         {
-            bool sub = pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible;
-            lblTitle.Text = pageAdvanced.Visible ? "ADVANCED SETTINGS" : pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
+            bool sub = pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible || pageReport.Visible;
+            lblTitle.Text = pageReport.Visible ? "FEEDBACK/REPORT" : pageAdvanced.Visible ? "ADVANCED SETTINGS" : pageReadme.Visible ? L.S("WAS IST NEU", "WHAT'S NEW") : pageSettings.Visible ? L.S("EINSTELLUNGEN", "SETTINGS") : "LETHALFLOW";
             lblTitle.Cursor = sub ? Cursors.Hand : Cursors.Default;
             lblBack.Visible = sub;
             lblBack.ForeColor = Theme.OrangeDim;
@@ -326,6 +367,7 @@ namespace LethalFlowLauncher
             btnAdvSave.Text = L.S("Speichern", "Save");
             btnAdvDefault.Text = L.S("Alle auf Standard", "Reset all to default");
             if (pageAdvanced.Visible) LoadAdvanced();
+            UpdateReport();
             lblLauncher.Text = "Launcher " + Program.Version;
             UpdateSettingsTexts();
             UpdateHeader();
@@ -443,6 +485,7 @@ namespace LethalFlowLauncher
                 string withdrawn = await CheckPinnedStillActiveAsync();
                 var manifest = await updater.FetchManifestAsync(cts.Token);
                 latestVersion = manifest.version;
+                if (!Pinned) RememberReportKey(manifest.reportKey);   // festgehaltene ältere Versionen kennen nur einen alten oder keinen Kanal
                 bar.Value = 0;
                 UpdateVersionTexts();
 
@@ -808,6 +851,127 @@ namespace LethalFlowLauncher
                 Log.Error("Mods entfernen fehlgeschlagen", ex);
                 MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        // ---------- Feedback/Report ----------
+
+        private void UpdateReport()
+        {
+            foreach (var (b, on) in new[] { (btnRepBug, repBug), (btnRepIdea, !repBug) })
+            {
+                b.BackColor = on ? Theme.Orange : Theme.Panel;
+                b.ForeColor = on ? Theme.Back : Theme.Orange;
+                b.FlatAppearance.MouseOverBackColor = on ? Theme.OrangeHot : Theme.Hover;
+            }
+            btnRepBug.Text = L.S("Fehler melden", "Report a bug");
+            btnRepIdea.Text = L.S("Vorschlag", "Suggestion");
+            lblRepName.Text = L.S("Dein Name (freiwillig):", "Your name (optional):");
+            lblRepText.Text = repBug ? L.S("Was ist passiert, und was hast du kurz davor gemacht?", "What happened, and what did you do right before?")
+                                     : L.S("Was sollen wir besser machen oder einbauen?", "What should we improve or add?");
+            chkRepLog.Visible = repBug;
+            chkRepLog.Text = L.S("Spiel-Log, Launcher-Log und Versionen mitschicken", "Attach game log, launcher log and versions");
+            lblRepHint.Text = repBug
+                ? L.S("Geht direkt in unseren Discord-Kanal. Dein Windows-Name wird aus den Logs entfernt, Spielernamen können darin stehen. Am besten gleich nach dem Fehler senden, der nächste Spielstart überschreibt das Spiel-Log.",
+                      "Goes straight to our Discord channel. Your Windows name is removed from the logs, player names may appear in them. Best sent right after the bug, the next game start overwrites the game log.")
+                : L.S("Geht direkt in unseren Discord-Kanal. Es werden nur dein Text, dein Name und die Versionen gesendet.",
+                      "Goes straight to our Discord channel. Only your text, your name and the versions are sent.");
+            btnRepShow.Text = L.S("Ansehen, was gesendet wird", "See what will be sent");
+            btnRepSend.Text = repSending ? L.S("Wird gesendet ...", "Sending ...") : L.S("Senden", "Send");
+            btnRepSend.Enabled = btnRepShow.Enabled = !repSending;
+        }
+
+        private void RememberReportKey(string key)
+        {
+            if (settings.reportKey == key) return;
+            settings.reportKey = key;
+            settings.Save();
+        }
+
+        /// <summary>Kanal aus dem neuesten Release holen (wenn noch keiner bekannt ist oder der bekannte nicht mehr gilt).</summary>
+        private async Task RefreshReportKeyAsync(CancellationToken ct)
+        {
+            using (var r = await Updater.Http.GetAsync(Program.ManifestOverride ?? Updater.DefaultManifestUrl, ct))
+            {
+                r.EnsureSuccessStatusCode();
+                RememberReportKey(ReleaseManifest.Parse(await r.Content.ReadAsStringAsync()).reportKey);
+            }
+        }
+
+        private async Task PreviewReportAsync()
+        {
+            if (repSending) return;
+            bool logs = repBug && chkRepLog.Checked;
+            string msg = Feedback.Message(repBug, txtRepName.Text, txtRepText.Text, settings);
+            try
+            {
+                OpenFolder(await Task.Run(() => Feedback.WritePreview(logs ? Feedback.Collect(settings) : null, msg)));
+                SetStatus(L.S("Im Ordner liegt genau das, was gesendet wird.", "The folder shows exactly what will be sent."));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Feedback-Vorschau fehlgeschlagen", ex);
+                SetStatus(L.S("Vorschau nicht möglich: ", "Preview not possible: ") + ex.Message, Theme.Red);
+            }
+        }
+
+        private async Task SendReportAsync()
+        {
+            if (repSending) return;
+            if (txtRepText.Text.Trim().Length < 5)
+            {
+                SetStatus(L.S("Bitte zuerst kurz beschreiben, worum es geht.", "Please describe briefly what it is about first."), Theme.Red);
+                txtRepText.Focus();
+                return;
+            }
+            if (DateTime.UtcNow - repSentAt < TimeSpan.FromSeconds(30))
+            {
+                SetStatus(L.S("Gerade erst gesendet. Bitte kurz warten.", "Just sent one. Please wait a moment."), Theme.Orange);
+                return;
+            }
+            repSending = true;
+            UpdateReport();
+            SetStatus(L.S("Wird gesendet ...", "Sending ..."));
+            bool bug = repBug, logs = repBug && chkRepLog.Checked;
+            try
+            {
+                string name = txtRepName.Text.Trim();
+                if (name != (settings.reportName ?? "")) { settings.reportName = name; settings.Save(); }
+                string msg = Feedback.Message(bug, name, txtRepText.Text, settings);
+                byte[] zip = logs ? await Task.Run(() => Feedback.Zip(Feedback.Collect(settings))) : null;
+                string file = "report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip";
+                var result = SendResult.KeyInvalid;
+                using (var c = new CancellationTokenSource(TimeSpan.FromSeconds(90)))
+                {
+                    var hook = Webhook.Unpack(settings.reportKey);
+                    if (hook != null) result = await Webhook.SendAsync(Updater.Http, hook, msg, file, zip, c.Token);
+                    if (result == SendResult.KeyInvalid)
+                    {
+                        await RefreshReportKeyAsync(c.Token);
+                        var fresh = Webhook.Unpack(settings.reportKey);
+                        if (fresh != null && fresh != hook) result = await Webhook.SendAsync(Updater.Http, fresh, msg, file, zip, c.Token);
+                    }
+                }
+                Log.Info($"Feedback ({(bug ? "Fehler" : "Vorschlag")}, Anhang {(zip?.Length ?? 0) / 1024} KB): {result}");
+                switch (result)
+                {
+                    case SendResult.Ok:
+                        repSentAt = DateTime.UtcNow;
+                        txtRepText.Clear();
+                        Feedback.DeletePreview();
+                        SetStatus(L.S("Danke! Deine Nachricht ist angekommen.", "Thank you! Your message has arrived."), Theme.Green);
+                        break;
+                    case SendResult.TooMany: SetStatus(L.S("Gerade kommen zu viele Meldungen an. Bitte in einer Minute noch einmal senden.", "Too many reports right now. Please try again in a minute."), Theme.Red); break;
+                    case SendResult.TooLarge: SetStatus(L.S("Das Log ist zu groß. Bitte ohne Log senden und den Log-Ordner von Hand schicken.", "The log is too large. Please send without it and share the log folder manually."), Theme.Red); break;
+                    case SendResult.KeyInvalid: SetStatus(L.S("Der Feedback-Kanal ist gerade nicht eingerichtet. Bitte melde dich direkt auf Discord.", "The feedback channel is not set up right now. Please tell us directly on Discord."), Theme.Red); break;
+                    default: SetStatus(L.S("Discord hat die Nachricht nicht angenommen. Bitte später noch einmal senden.", "Discord did not accept the message. Please try again later."), Theme.Red); break;
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("Feedback nicht gesendet: " + ex.GetBaseException().Message);
+                SetStatus(L.S("Nicht gesendet, dein Text bleibt stehen. Bitte Internet prüfen und noch einmal versuchen.", "Not sent, your text is kept. Please check your internet connection and try again."), Theme.Red);
+            }
+            finally { repSending = false; UpdateReport(); }
         }
 
         private void OpenDiscord()

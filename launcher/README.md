@@ -8,6 +8,7 @@ Small Windows program (.NET Framework 4.8, no install) that keeps everyone's mod
 - BepInEx and all mods live in `%AppData%\LethalFlow`. The game folder only gets the BepInEx start files (`winhttp.dll`, `doorstop_config.ini` with `enabled = false`), so starting the game from Steam stays vanilla.
 - "Play" starts the game through Steam with `--doorstop-enabled true --doorstop-target-assembly <AppData>\LethalFlow\BepInEx\core\BepInEx.Preloader.dll`.
 - Discord button (next to the language) opens the invite in the browser. "Open poster folder" in the settings opens `%AppData%\LethalFlow\poster`, the images LethalFlow hangs up in the ship.
+- "Feedback/Report" sends a bug report or suggestion straight to a Discord channel. Bug reports can attach the game log, the launcher log and version numbers (Windows user name, PC name, mail addresses and anything that looks like a key are removed, a preview shows exactly what is sent). The channel address is set in the upload tool and shipped in `version.json`, it is not in the source.
 - Settings: BepInEx log file on/off, console window on/off, optional Jarvis speech files. Own log: `%AppData%\LethalFlow\launcher.log`.
 
 ## Build
