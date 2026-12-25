@@ -233,10 +233,12 @@ namespace LethalFlow.Modules.Jarvis
     /// <summary>Die Karte in einem Modell. Koordinaten in Einheiten des Panels, y nach unten.</summary>
     internal sealed class SonarView
     {
-        private const float Step = 1f / 15f;
+        // Damit die Karte flüssig läuft und trotzdem wenig kostet, liegt sie auf zwei Ebenen: Der Grundriss wird nur 15-mal je Sekunde neu
+        // berechnet und dazwischen in jedem Bild mit der Bewegung verschoben. Pulsring, Pfeil und alles, was läuft, sind schnell gezeichnet.
+        private const float Step = 1f / 15f, FastStep = 1f / 60f;
         private static readonly Color Mate = new Color(1f, 0.706f, 0.541f), Item = new Color(1f, 0.471f, 0.235f), Enemy = new Color(1f, 0.165f, 0.102f);
 
-        private readonly HudPaint paint;
+        private readonly HudPaint paint, top;   // Grundriss und bewegliche Zeichen
         private readonly HudFilm film;
         private readonly Rect area; private readonly Vector2 mid;
         private readonly bool round, fade; private readonly float edge;   // Kartenrand = Reichweite des Skills
@@ -247,10 +249,11 @@ namespace LethalFlow.Modules.Jarvis
         private readonly NavMeshPath path = new NavMeshPath();
         private EnemyAI[] enemies = new EnemyAI[0];
         private bool pathOk, drone;
-        private float next, nextEnemies;
+        private float next, nextTop, nextEnemies;
+        private Vector3 drawnAt;   // Mitte, für die der Grundriss berechnet ist
 
         // je Bild
-        private HudPen pen; private Vector3 centre; private Vector2 right, up; private float ppm, now, grow, life;
+        private HudPen pen; private Vector3 centre; private Vector2 right, up; private float ppm, now, grow, life, height;
 
         internal SonarView(Transform panel, Rect area, bool round, bool fade, float unit, Rect box = default)
         {
@@ -258,10 +261,17 @@ namespace LethalFlow.Modules.Jarvis
             mid = area.center;
             edge = round ? area.width / 2f : Mathf.Sqrt(area.width * area.width + area.height * area.height) / 2f;
             film = Layer<HudFilm>("Film", panel); film.Area = area; film.Round = round; film.Fade = fade; film.color = new Color(1f, 0.82f, 0.7f, 0.5f); film.enabled = false;
-            paint = Layer<HudPaint>("Sonar", panel);
-            paint.Pen.Shade = 0.9f;             // feine Linien brauchen vor Schnee einen kräftigeren Schatten
-            if (fade) paint.Power = 1f;         // die blasse Karte vom Visierrand wäre sonst vor hellem Grund weg
-            paint.transform.SetAsFirstSibling(); film.transform.SetAsFirstSibling();   // hinter Ringen, Gesicht und Schrift
+            paint = Paint("Sonar", panel); top = Paint("SonarOben", panel);
+            top.transform.SetAsFirstSibling(); paint.transform.SetAsFirstSibling(); film.transform.SetAsFirstSibling();   // hinter Ringen, Gesicht und Schrift
+            if (box.width > 0f) { var f = Paint("SonarRahmen", panel); f.transform.SetAsFirstSibling(); pen = f.Pen; Frame(); }   // ändert sich nie, darum nur einmal gezeichnet
+        }
+
+        private HudPaint Paint(string name, Transform panel)
+        {
+            var p = Layer<HudPaint>(name, panel);
+            p.Pen.Shade = 0.9f;             // feine Linien brauchen vor Schnee einen kräftigeren Schatten
+            if (fade) p.Power = 1f;         // die blasse Karte vom Visierrand wäre sonst vor hellem Grund weg
+            return p;
         }
 
         private static T Layer<T>(string name, Transform panel) where T : Graphic
@@ -277,21 +287,32 @@ namespace LethalFlow.Modules.Jarvis
         internal void Tick(PlayerControllerB me)
         {
             now = Time.unscaledTime;
+            if (Sonar.Now == Sonar.Kind.Film) { Film(); return; }
+            film.enabled = false;
+            bool dr = Sonar.DroneOn;
+            if (dr != drone) { drone = dr; pulses.Clear(); nextEnemies = next = nextTop = 0f; }   // Wechsel der Ansicht beginnt mit einem frischen Puls
+            if (now >= next) { next = now + Step; pen = paint.Pen; pen.Clear(); Map(me); paint.SetVerticesDirty(); }
+            else
+            {
+                centre = dr ? DroneBody.Pos : me.transform.position;
+                if (dr) centre.y = drawnAt.y;   // Boden unter der Drohne, wird nur mit dem Grundriss gesucht
+            }
+            float dx = (drawnAt.x - centre.x) * ppm, dz = (drawnAt.z - centre.z) * ppm;
+            paint.rectTransform.anchoredPosition = new Vector2(dx * right.x + dz * right.y, dx * up.x + dz * up.y);
+            if (now >= nextTop) { nextTop = now + FastStep; pen = top.Pen; pen.Clear(); Moving(me); top.SetVerticesDirty(); }
+        }
+
+        /// <summary>Im Orbit: Bild der Drohne statt der Karte.</summary>
+        private void Film()
+        {
             if (now < next) return;
             next = now + Step;
-            pen = paint.Pen; pen.Clear();
-            if (box.width > 0f) Frame();
-            bool orbit = Sonar.Now == Sonar.Kind.Film;
-            if (orbit)
-            {
-                DroneRunner.HudUntil = now + 0.5f;
-                var t = DroneRunner.Picture;
-                if (film.Tex != t) { film.Tex = t; film.SetMaterialDirty(); film.SetVerticesDirty(); }
-                film.enabled = t != null;
-                pulses.Clear();
-            }
-            else { film.enabled = false; Map(me); }
-            paint.SetVerticesDirty();
+            DroneRunner.HudUntil = now + 0.5f;
+            var t = DroneRunner.Picture;
+            if (film.Tex != t) { film.Tex = t; film.SetMaterialDirty(); film.SetVerticesDirty(); }
+            film.enabled = t != null;
+            pulses.Clear();
+            foreach (var p in new[] { paint, top }) if (p.Pen.V.Count > 0) { p.Pen.Clear(); p.SetVerticesDirty(); }
         }
 
         private void Frame()
@@ -307,13 +328,11 @@ namespace LethalFlow.Modules.Jarvis
         private void Map(PlayerControllerB me)
         {
             SonarLevel.Tick(me.isInsideFactory);
-            bool dr = Sonar.DroneOn;
-            if (dr != drone) { drone = dr; pulses.Clear(); nextEnemies = 0f; }   // Wechsel der Ansicht beginnt mit einem frischen Puls
+            bool dr = drone;
             float range = Sonar.Range, period = Sonar.CfgPulse.Value;
             grow = fade ? 2.6f : 1.8f; life = fade ? 3.2f : period * 1.6f; ppm = edge / range;
 
-            centre = dr ? Ground(DroneBody.Pos) : me.transform.position;
-            bool inside = !dr && me.isInsideFactory;
+            centre = drawnAt = dr ? Ground(DroneBody.Pos) : me.transform.position;
             var cam = StartOfRound.Instance.mapScreen != null ? StartOfRound.Instance.mapScreen.mapCamera : null;
             float yaw = (cam != null ? cam.transform.eulerAngles.y : 0f) * Mathf.Deg2Rad;   // Norden wie auf dem Schiffsmonitor
             up = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw)); right = new Vector2(up.y, -up.x);
@@ -321,7 +340,7 @@ namespace LethalFlow.Modules.Jarvis
             if (pulses.Count == 0 || now - pulses[pulses.Count - 1] >= period) { pulses.Add(now); if (!dr) FindWay(me); }
             pulses.RemoveAll(p => now - p > life);
 
-            float height = inside ? 2.5f : 6f;
+            height = !dr && me.isInsideFactory ? 2.5f : 6f;
             SonarLevel.Walls(centre, range, height, walls);
             var wall = HudColors.O(0.95f); float thick = Mathf.Max(1.2f * unit, 0.3f * ppm);
             foreach (var (a, b) in walls) Seg(At(a), At(b), thick, wall);
@@ -333,7 +352,12 @@ namespace LethalFlow.Modules.Jarvis
             if (targets != null) foreach (var t in targets) if (t != null && t.isNonPlayer && t.transform != null && t.transform.GetComponent<RadarBoosterItem>() != null && Near(t.transform.position, height, out var q)) Circle(q, 1.1f * ppm, 0.35f * ppm, new Color(1f, 0.706f, 0.471f, 0.9f));
             if (lv >= 2) foreach (var m in SonarLevel.Mines) if (m != null && !m.hasExploded && Near(m.transform.position, height, out var q)) Dot(q, 0.75f * ppm, Item);
             if (lv >= 3) foreach (var t in SonarLevel.Turrets) if (t != null && Near(t.transform.position, height, out var q)) Triangle(q, 1.4f * ppm, Item);
+        }
 
+        /// <summary>Alles, was sich gegenüber dem Grundriss bewegt.</summary>
+        private void Moving(PlayerControllerB me)
+        {
+            bool dr = drone;
             bool shadow = ShadowWorld.InShadow(me);
             foreach (var p in StartOfRound.Instance.allPlayerScripts)
                 if (p != null && (p != me || dr) && p.isPlayerControlled && !p.isPlayerDead && ShadowWorld.InShadow(p) == shadow && Near(p.transform.position, height, out var q)) Dot(q, 0.9f * ppm, Mate);
@@ -372,6 +396,8 @@ namespace LethalFlow.Modules.Jarvis
                 s += Mathf.Clamp01(a) * Mathf.Clamp01((r - d) / (0.2f * r));
             }
             s = Mathf.Min(1f, s);
+            // weicher Rand: der Grundriss verschiebt sich zwischen zwei Berechnungen ein Stück, eine harte Kante würde dabei zittern
+            if (!fade) s *= Mathf.Clamp01((round ? edge - d : Mathf.Min(Mathf.Min(p.x - area.xMin, area.xMax - p.x), Mathf.Min(p.y - area.yMin, area.yMax - p.y))) / (7f * unit));
             if (fade) s *= 0.9f * Mathf.Clamp01(1f - (d / edge - 0.65f) / 0.35f);
             return s;
         }
@@ -383,14 +409,18 @@ namespace LethalFlow.Modules.Jarvis
         {
             if (!Clip(ref a, ref b)) return;
             int n = Mathf.Max(1, Mathf.CeilToInt((b - a).magnitude / (10f * unit)));
-            Vector2 p = a; float va = Vis(a);
+            Vector2 p = a, q = a; float va = Vis(a), vb = va;
+            // Nachbarstücke mit gleicher Sichtbarkeit werden ein Strich
             for (int i = 1; i <= n; i++)
             {
-                var q = Vector2.Lerp(a, b, i / (float)n); float vb = Vis(q);
-                if (va > 0.01f || vb > 0.01f) pen.Line(p, q, w, A(c, va), A(c, vb));
-                p = q; va = vb;
+                var e = Vector2.Lerp(a, b, i / (float)n); float ve = Vis(e);
+                if (i > 1 && (Mathf.Abs(vb - va) > 0.015f || Mathf.Abs(ve - va) > 0.015f)) { Piece(p, q, va, vb, w, c); p = q; va = vb; }
+                q = e; vb = ve;
             }
+            Piece(p, q, va, vb, w, c);
         }
+
+        private void Piece(Vector2 p, Vector2 q, float va, float vb, float w, Color c) { if (va > 0.01f || vb > 0.01f) pen.Line(p, q, w, A(c, va), A(c, vb)); }
 
         /// <summary>Auf das Rechteck der Karte kürzen (Liang-Barsky). Beim Kreis erledigt das die Sichtbarkeit.</summary>
         private bool Clip(ref Vector2 a, ref Vector2 b)
@@ -412,7 +442,7 @@ namespace LethalFlow.Modules.Jarvis
         {
             float r = Mathf.Min(1f, age / grow) * edge * (fade ? 1f : 1.04f), k = age / (grow * 0.95f), a = fade ? 0.85f * Mathf.Max(0f, 1f - k * k) : age < grow ? 0.85f : 0f;
             if (a < 0.01f || r < 1f || round && r > edge) return;
-            var c = HudColors.O(a); const int N = 56;
+            var c = HudColors.O(a); const int N = 48;
             Vector2 p = mid + new Vector2(r, 0f);
             for (int i = 1; i <= N; i++)
             {
