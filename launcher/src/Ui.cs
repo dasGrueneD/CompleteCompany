@@ -338,7 +338,7 @@ namespace LethalFlowLauncher
             {
                 using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f), 7))
                 using (var b = new SolidBrush(hot ? Theme.DiscordHot : Theme.Discord)) g.FillPath(b, path);
-                DrawChat(g, Color.White, Width / 2f - 0.5f, Height / 2f - 0.5f);
+                DrawDiscordLogo(g, new RectangleF(10, 6, Width - 21, Height - 13));
             }
             else if (Glyph == Kind.Gear) DrawGear(g, c, Width / 2f, Height / 2f, 9f);
             else if (Glyph == Kind.Label) TextRenderer.DrawText(g, Text, Font, new Rectangle(0, 0, Width - 1, Height), c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
@@ -350,20 +350,16 @@ namespace LethalFlowLauncher
             }
         }
 
-        /// <summary>Eigenes Zeichen für den Discord-Knopf (nicht das geschützte Logo): Sprechblase mit zwei Augen.</summary>
-        private static void DrawChat(Graphics g, Color c, float cx, float cy)
+        /// <summary>Offizielles Discord-Logo (Zeichen + Schriftzug, weiß) von discord.com/branding. Unverändert lassen: nicht umfärben, nicht verzerren.</summary>
+        private static readonly Lazy<Image> DiscordLogo = new Lazy<Image>(() => Image.FromStream(typeof(IconButton).Assembly.GetManifestResourceStream("discord-logo.png")));
+
+        private static void DrawDiscordLogo(Graphics g, RectangleF box)
         {
-            using (var path = Theme.Round(new RectangleF(cx - 9.5f, cy - 7.5f, 19f, 13f), 5f))
-            using (var b = new SolidBrush(c))
-            {
-                g.FillPath(b, path);
-                g.FillPolygon(b, new[] { new PointF(cx - 5.5f, cy + 4.5f), new PointF(cx + 1f, cy + 4.5f), new PointF(cx - 5.5f, cy + 9.5f) });
-            }
-            using (var b = new SolidBrush(Theme.Discord))
-            {
-                g.FillEllipse(b, cx - 5.6f, cy - 3.2f, 3.6f, 4.4f);
-                g.FillEllipse(b, cx + 2f, cy - 3.2f, 3.6f, 4.4f);
-            }
+            var img = DiscordLogo.Value;
+            float k = Math.Min(box.Width / img.Width, box.Height / img.Height), w = img.Width * k, h = img.Height * k;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(img, box.X + (box.Width - w) / 2, box.Y + (box.Height - h) / 2, w, h);
         }
 
         public static void DrawGear(Graphics g, Color c, float cx, float cy, float r)

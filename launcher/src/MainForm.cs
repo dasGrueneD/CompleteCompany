@@ -33,7 +33,7 @@ namespace LethalFlowLauncher
         private readonly Label lblSub = new Label { Text = "LAUNCHER", AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Mono(10f) };
         private readonly IconButton btnGear = new IconButton(IconButton.Kind.Gear) { Size = new Size(36, 32) };
         private readonly IconButton btnLang = new IconButton(IconButton.Kind.Text) { Size = new Size(50, 32) };
-        private readonly IconButton btnDiscord = new IconButton(IconButton.Kind.Discord) { Size = new Size(36, 32), AccessibleName = "Discord" };
+        private readonly IconButton btnDiscord = new IconButton(IconButton.Kind.Discord) { Size = new Size(112, 32), AccessibleName = "Discord" };
         private readonly IconButton btnReport = new IconButton(IconButton.Kind.Label) { Size = new Size(144, 32), Text = "Feedback/Report" };
 
         // Seiten
@@ -322,6 +322,7 @@ namespace LethalFlowLauncher
             btnReport.Active = p == pageReport;
             btnReport.Invalidate();
             if (p != pageAdvanced) ClearAdvanced();
+            if (p != pageReport) RestoreStatus();
             Log.Info("Seite: " + (p == pageSettings ? "Einstellungen" : p == pageReadme ? "Was ist neu" : p == pageAdvanced ? "Advanced" : p == pageReport ? "Feedback" : "Spielen") + " | " + Resources());
             stage.Visible = p == null;
             btnGear.Active = p != null && p != pageReport;
@@ -905,12 +906,12 @@ namespace LethalFlowLauncher
             try
             {
                 OpenFolder(await Task.Run(() => Feedback.WritePreview(logs ? Feedback.Collect(settings) : null, msg)));
-                SetStatus(L.S("Im Ordner liegt genau das, was gesendet wird.", "The folder shows exactly what will be sent."));
+                RepStatus(L.S("Im Ordner liegt genau das, was gesendet wird.", "The folder shows exactly what will be sent."));
             }
             catch (Exception ex)
             {
                 Log.Error("Feedback-Vorschau fehlgeschlagen", ex);
-                SetStatus(L.S("Vorschau nicht möglich: ", "Preview not possible: ") + ex.Message, Theme.Red);
+                RepStatus(L.S("Vorschau nicht möglich: ", "Preview not possible: ") + ex.Message, Theme.Red);
             }
         }
 
@@ -919,18 +920,18 @@ namespace LethalFlowLauncher
             if (repSending) return;
             if (txtRepText.Text.Trim().Length < 5)
             {
-                SetStatus(L.S("Bitte zuerst kurz beschreiben, worum es geht.", "Please describe briefly what it is about first."), Theme.Red);
+                RepStatus(L.S("Bitte zuerst kurz beschreiben, worum es geht.", "Please describe briefly what it is about first."), Theme.Red);
                 txtRepText.Focus();
                 return;
             }
             if (DateTime.UtcNow - repSentAt < TimeSpan.FromSeconds(30))
             {
-                SetStatus(L.S("Gerade erst gesendet. Bitte kurz warten.", "Just sent one. Please wait a moment."), Theme.Orange);
+                RepStatus(L.S("Gerade erst gesendet. Bitte kurz warten.", "Just sent one. Please wait a moment."), Theme.Orange);
                 return;
             }
             repSending = true;
             UpdateReport();
-            SetStatus(L.S("Wird gesendet ...", "Sending ..."));
+            RepStatus(L.S("Wird gesendet ...", "Sending ..."));
             bool bug = repBug, logs = repBug && chkRepLog.Checked;
             try
             {
@@ -958,18 +959,18 @@ namespace LethalFlowLauncher
                         repSentAt = DateTime.UtcNow;
                         txtRepText.Clear();
                         Feedback.DeletePreview();
-                        SetStatus(L.S("Danke! Deine Nachricht ist angekommen.", "Thank you! Your message has arrived."), Theme.Green);
+                        RepStatus(L.S("Danke! Deine Nachricht ist angekommen.", "Thank you! Your message has arrived."), Theme.Green);
                         break;
-                    case SendResult.TooMany: SetStatus(L.S("Gerade kommen zu viele Meldungen an. Bitte in einer Minute noch einmal senden.", "Too many reports right now. Please try again in a minute."), Theme.Red); break;
-                    case SendResult.TooLarge: SetStatus(L.S("Das Log ist zu groß. Bitte ohne Log senden und den Log-Ordner von Hand schicken.", "The log is too large. Please send without it and share the log folder manually."), Theme.Red); break;
-                    case SendResult.KeyInvalid: SetStatus(L.S("Der Feedback-Kanal ist gerade nicht eingerichtet. Bitte melde dich direkt auf Discord.", "The feedback channel is not set up right now. Please tell us directly on Discord."), Theme.Red); break;
-                    default: SetStatus(L.S("Discord hat die Nachricht nicht angenommen. Bitte später noch einmal senden.", "Discord did not accept the message. Please try again later."), Theme.Red); break;
+                    case SendResult.TooMany: RepStatus(L.S("Gerade kommen zu viele Meldungen an. Bitte in einer Minute noch einmal senden.", "Too many reports right now. Please try again in a minute."), Theme.Red); break;
+                    case SendResult.TooLarge: RepStatus(L.S("Das Log ist zu groß. Bitte ohne Log senden und den Log-Ordner von Hand schicken.", "The log is too large. Please send without it and share the log folder manually."), Theme.Red); break;
+                    case SendResult.KeyInvalid: RepStatus(L.S("Der Feedback-Kanal ist gerade nicht eingerichtet. Bitte melde dich direkt auf Discord.", "The feedback channel is not set up right now. Please tell us directly on Discord."), Theme.Red); break;
+                    default: RepStatus(L.S("Discord hat die Nachricht nicht angenommen. Bitte später noch einmal senden.", "Discord did not accept the message. Please try again later."), Theme.Red); break;
                 }
             }
             catch (Exception ex)
             {
                 Log.Warn("Feedback nicht gesendet: " + ex.GetBaseException().Message);
-                SetStatus(L.S("Nicht gesendet, dein Text bleibt stehen. Bitte Internet prüfen und noch einmal versuchen.", "Not sent, your text is kept. Please check your internet connection and try again."), Theme.Red);
+                RepStatus(L.S("Nicht gesendet, dein Text bleibt stehen. Bitte Internet prüfen und noch einmal versuchen.", "Not sent, your text is kept. Please check your internet connection and try again."), Theme.Red);
             }
             finally { repSending = false; UpdateReport(); }
         }
@@ -1022,9 +1023,28 @@ namespace LethalFlowLauncher
         // ---------- Anzeige ----------
 
         private (string de, string en) statusTexts = ("", "");
+        private (string de, string en, Color color)? beforeReport;   // was vor einer Meldung der Feedback-Seite dort stand
+
+        /// <summary>Meldung der Feedback-Seite: verschwindet beim Verlassen der Seite wieder.</summary>
+        private void RepStatus(string text, Color? color = null)
+        {
+            var before = beforeReport ?? (statusTexts.de, statusTexts.en, lblStatus.ForeColor);
+            SetStatus(text, color);
+            if (pageReport.Visible) beforeReport = before;
+        }
+
+        private void RestoreStatus()
+        {
+            if (!(beforeReport is var (de, en, color))) return;
+            beforeReport = null;
+            statusTexts = (de, en);
+            lblStatus.Text = L.En ? en : de;
+            lblStatus.ForeColor = color;
+        }
 
         private void SetStatus(string text, Color? color = null)
         {
+            beforeReport = null;
             // Beide Sprachen merken, damit ein Sprachwechsel auch die stehende Meldung umstellt
             statusTexts = text != null && text == (L.En ? L.Last.en : L.Last.de) ? L.Last : (text, text);
             lblStatus.Text = text;
