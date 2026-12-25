@@ -136,7 +136,7 @@ namespace LethalFlow.Modules.Gameplay
         /// Vier dunkle, leicht versetzte Kopien hinter der Schrift: das klappt mit jeder Schriftart und jedem Shader, auch bei Umlauten.</summary>
         internal sealed class TextEdge : MonoBehaviour
         {
-            internal const float Strong = 1f;   // für die blassere Schrift beim Oszilloskop, vor Schnee und Nebel im Spiel verglichen
+            internal const float Strong = 5f;   // Schrift beim Oszilloskop: sie ist selbst halb durchsichtig, der Rand soll trotzdem voll decken
             private static readonly Vector2[] Dirs = { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) };
             private TMP_Text text; private CanvasGroup group; private float width, alpha;
             private readonly TextMeshProUGUI[] copies = new TextMeshProUGUI[4];
@@ -162,7 +162,7 @@ namespace LethalFlow.Modules.Gameplay
             private void LateUpdate()
             {
                 var r = text.rectTransform; bool on = text.isActiveAndEnabled;
-                var c = new Color(0f, 0f, 0f, alpha * text.color.a * (group != null ? group.alpha : 1f));
+                var c = new Color(0f, 0f, 0f, Mathf.Min(1f, alpha * text.color.a) * (group != null ? group.alpha : 1f));
                 for (int i = 0; i < copies.Length; i++)
                 {
                     var t = copies[i];
