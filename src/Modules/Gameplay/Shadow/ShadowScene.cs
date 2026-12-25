@@ -248,7 +248,7 @@ namespace LethalFlow.Modules.Gameplay.Shadow
             return clip;
         }
 
-        private const float FlashMax = 0.75f;   // bei 1 ist das HUD kaum noch lesbar
+        private const float FlashMax = 0.375f;   // 0,75 war zu grell, bei 1 ist das HUD kaum noch lesbar
         private static void Lightning()
         {
             if (flash == null) return;
