@@ -19,6 +19,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
     {
         private const int MaxLights = 4;
         private const int RadarLayer = 14;
+        private const float ShadowDim = 0.5f;   // Schattenwelt: Licht und Schein nur halb so hell
         private static readonly Color Red = new Color(1f, 0.16f, 0.07f);
         private static FlareShow inst;
         private readonly List<Burning> flares = new List<Burning>();
@@ -82,8 +83,8 @@ namespace LethalFlow.Modules.Gameplay.Feel
 
             if (Mats())
             {
-                f.Halo = Particles(f.Root, "Schein", halo, 1);
-                f.Core = Particles(f.Root, "Kern", core, 1);
+                f.Halo = Particles(f.Root, "Schein", s.World == 0 ? halo : haloDim, 1);
+                f.Core = Particles(f.Root, "Kern", s.World == 0 ? core : coreDim, 1);
                 f.Smoke = Particles(f.Root, "Rauch", smoke, 260);
                 Size(f.Smoke, new Keyframe(0f, 0.35f), new Keyframe(0.5f, 1f), new Keyframe(1f, 0f));
                 f.Sparks = Particles(f.Root, "Funken", spark, 60);
@@ -213,7 +214,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
             }
             f.Height = Mathf.Lerp(f.Height, Mathf.Clamp(f.Ground, 3f, 60f), Time.deltaTime * 4f);
             // Am Boden kommen immer rund 20 Lux an, egal wie hoch die Fackel steht
-            f.Power = 4f * Mathf.PI * 20f * f.Height * f.Height * power * Flare.Bright;
+            f.Power = 4f * Mathf.PI * 20f * f.Height * f.Height * power * Flare.Bright * (f.S.World == 0 ? 1f : ShadowDim);
 
             if (f.Core == null) return;
             float size = Mathf.Max(0.55f, Vector3.Distance(cam, pos) * 0.03f) * power;   // aus der Ferne nicht kleiner als ein heller Stern
@@ -338,7 +339,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
         }
 
         // ================= Material =================
-        private static Material core, halo, smoke, spark, stickMat, dot;
+        private static Material core, halo, coreDim, haloDim, smoke, spark, stickMat, dot;
         private static bool matsTried;
 
         private static bool Mats()
@@ -346,16 +347,22 @@ namespace LethalFlow.Modules.Gameplay.Feel
             if (matsTried) return core != null;
             matsTried = true;
             var soft = Soft(1f);
-            core = ScrapModel.SmokeMaterial(Soft(0.5f), new Color(9f, 5f, 4f, 1f));
+            var hard = Soft(0.5f);
+            Color coreCol = new Color(9f, 5f, 4f, 1f), haloCol = new Color(4f, 0.45f, 0.2f, 0.6f);
+            core = ScrapModel.SmokeMaterial(hard, coreCol);
             if (core == null) { LethalFlowPlugin.Log.LogWarning("Leuchtfackel: keine Material-Vorlage gefunden, nur Licht und Ton."); return false; }
-            halo = ScrapModel.SmokeMaterial(soft, new Color(4f, 0.45f, 0.2f, 0.6f));
+            halo = ScrapModel.SmokeMaterial(soft, haloCol);
+            coreDim = ScrapModel.SmokeMaterial(hard, Dim(coreCol));
+            haloDim = ScrapModel.SmokeMaterial(soft, Dim(haloCol));
             smoke = ScrapModel.SmokeMaterial(soft, new Color(0.45f, 0.1f, 0.07f, 0.12f));
             spark = ScrapModel.SmokeMaterial(soft, new Color(8f, 3f, 1f, 1f));
             stickMat = ScrapModel.SmokeMaterial(Texture2D.whiteTexture, new Color(0.35f, 0.02f, 0.02f, 1f));
-            dot = ScrapModel.SmokeMaterial(Soft(0.5f), new Color(1f, 0.1f, 0.05f, 1f));
-            foreach (var m in new[] { core, halo, smoke, spark, stickMat, dot }) DontDestroyOnLoad(m);
+            dot = ScrapModel.SmokeMaterial(hard, new Color(1f, 0.1f, 0.05f, 1f));
+            foreach (var m in new[] { core, halo, coreDim, haloDim, smoke, spark, stickMat, dot }) DontDestroyOnLoad(m);
             return true;
         }
+
+        private static Color Dim(Color c) => new Color(c.r * ShadowDim, c.g * ShadowDim, c.b * ShadowDim, c.a);
 
         /// <summary>Weicher runder Fleck. hard: ab welchem Anteil des Radius er ausläuft (1 = ganz weich).</summary>
         private static Texture2D Soft(float fade)
