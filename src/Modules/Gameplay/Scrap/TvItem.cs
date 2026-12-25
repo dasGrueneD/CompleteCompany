@@ -48,11 +48,12 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var own = GetComponent<AudioSource>();
             if (own != null) hiss.outputAudioMixerGroup = own.outputAudioMixerGroup;
 
-            // schwacher Schein vor dem Bildschirm
+            // schwacher Schein vor dem Bildschirm; ohne Glanzlicht, sonst spiegelt er sich in der Scheibe und überstrahlt die Schrift
             lamp = new GameObject("Schein");
             lamp.transform.SetParent(part, false);
             lamp.transform.localPosition = new Vector3(0f, 0f, 0.25f);
-            ScrapEffects.AddLight(lamp, new Color(0.65f, 0.9f, 1f), 25f, 2f);
+            ScrapEffects.AddLight(lamp, new Color(0.65f, 0.9f, 1f), 12f, 2f);
+            lamp.GetComponent<UnityEngine.Rendering.HighDefinition.HDAdditionalLightData>().affectSpecular = false;
             Switch(false);
         }
 
