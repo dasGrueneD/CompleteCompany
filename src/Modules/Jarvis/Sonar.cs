@@ -259,6 +259,8 @@ namespace LethalFlow.Modules.Jarvis
             edge = round ? area.width / 2f : Mathf.Sqrt(area.width * area.width + area.height * area.height) / 2f;
             film = Layer<HudFilm>("Film", panel); film.Area = area; film.Round = round; film.Fade = fade; film.color = new Color(1f, 0.82f, 0.7f, 0.5f); film.enabled = false;
             paint = Layer<HudPaint>("Sonar", panel);
+            paint.Pen.Shade = 0.9f;             // feine Linien brauchen vor Schnee einen kräftigeren Schatten
+            if (fade) paint.Power = 1f;         // die blasse Karte vom Visierrand wäre sonst vor hellem Grund weg
             paint.transform.SetAsFirstSibling(); film.transform.SetAsFirstSibling();   // hinter Ringen, Gesicht und Schrift
         }
 
@@ -421,12 +423,20 @@ namespace LethalFlow.Modules.Jarvis
         }
 
         // ---------- Zeichen ----------
-        private void Dot(Vector2 p, float r, Color c) { float v = Vis(p); if (v > 0.01f) pen.Radial(p.x, p.y, Mathf.Max(r, 2f * unit), 14, (0f, A(c, v)), (0.8f, A(c, v)), (1.1f, A(c, 0f))); }
+        private void Dot(Vector2 p, float r, Color c) 
+        {
+            float v = Vis(p); if (v <= 0.01f) return;
+            r = Mathf.Max(r, 2f * unit); var d = new Color(0f, 0f, 0f, 0.9f * v);
+            pen.Under.Radial(p.x, p.y, r + 2.5f * unit, 14, (0f, d), (0.75f, d), (1f, Color.clear));   // dunkler Rand, damit Punkte auch vor Schnee auffallen
+            pen.Radial(p.x, p.y, r, 14, (0f, A(c, v)), (0.8f, A(c, v)), (1.1f, A(c, 0f)));
+        }
         private void Circle(Vector2 p, float r, float w, Color c) { float v = Vis(p); if (v > 0.01f) pen.Arc(p.x, p.y, Mathf.Max(r, 3f * unit), Mathf.Max(w, 1.2f * unit), 0f, 2f * Mathf.PI, A(c, v)); }
         private void Triangle(Vector2 p, float r, Color c)
         {
             float v = Vis(p); if (v <= 0.01f) return;
             r = Mathf.Max(r, 3f * unit); c = A(c, v);
+            float g = r + 2.2f * unit; var k = new Color(0f, 0f, 0f, 0.9f * v);
+            pen.Under.Tri(p + new Vector2(0f, -g - unit), p + new Vector2(g + unit, g * 0.8f), p + new Vector2(-g - unit, g * 0.8f), k, k, k);
             pen.Tri(p + new Vector2(0f, -r), p + new Vector2(r, r * 0.7f), p + new Vector2(-r, r * 0.7f), c, c, c);
         }
         private void Square(Vector2 p, float h, float w, Color c)
@@ -443,6 +453,8 @@ namespace LethalFlow.Modules.Jarvis
             Vector2 P(float x, float y) => mid + (s * x - d * y) * unit;
             var o = HudColors.O(1f);
             pen.Radial(mid.x, mid.y, 9f * unit, 20, (0f, HudColors.O(0.35f)), (1f, HudColors.O(0f)));
+            var k = new Color(0f, 0f, 0f, 0.9f);
+            pen.Under.Tri(P(0f, -8.5f), P(6.5f, 6.5f), P(-6.5f, 6.5f), k, k, k);
             pen.Tri(P(0f, -5.5f), P(4f, 4.5f), P(0f, 2.2f), o, o, o); pen.Tri(P(0f, -5.5f), P(0f, 2.2f), P(-4f, 4.5f), o, o, o);
         }
 

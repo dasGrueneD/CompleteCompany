@@ -19,16 +19,18 @@ namespace LethalFlow.Modules.Jarvis
 
         /// <summary>Dunkler Schatten unter Strichen und Schrift, damit sie auch vor Schnee lesbar bleiben. Wird vor allem anderen gezeichnet.</summary>
         internal readonly HudPen Under;
-        private const float Shade = 0.5f;
+        internal float Shade = 0.5f;
+
+        internal const float Back = 0.65f;   // Deckkraft der Flächen hinter Schrift
 
         internal HudPen(bool shadow = true) { if (shadow) Under = new HudPen(false); }
 
         internal void Clear() { V.Clear(); C.Clear(); I.Clear(); Under?.Clear(); }
 
-        private static Color Dark(Color c) => new Color(0f, 0f, 0f, c.a * Shade);
+        private Color Dark(Color c) => new Color(0f, 0f, 0f, c.a * Shade);
 
         /// <summary>Weiche dunkle Fläche hinter einer Beschriftung.</summary>
-        internal void Plate(float x, float y, float w, float h, float alpha) { if (Under != null && w > 0f) Under.Rect(x, y, w, h, new Color(0f, 0f, 0f, 0.45f * alpha), 6f); }
+        internal void Plate(float x, float y, float w, float h, float alpha) { if (Under != null && w > 0f) Under.Rect(x, y, w, h, new Color(0f, 0f, 0f, Back * alpha), 6f); }
 
         private static Color A(Color c, float a) { c.a *= a; return c; }
 

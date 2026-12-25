@@ -26,6 +26,7 @@ namespace LethalFlow.Modules.Jarvis
     internal static class HudColors
     {
         internal static readonly Color Orange = new Color(1f, 0.353f, 0.12f), Red = new Color(0.878f, 0.125f, 0.106f), Yellow = new Color(1f, 0.824f, 0.227f);
+        internal static readonly Color Bright = new Color(1f, 0.55f, 0.34f);   // helleres Orange für kleine Schrift
         internal static Color O(float a) => new Color(Orange.r, Orange.g, Orange.b, a);
         internal static Color R(float a) => new Color(Red.r, Red.g, Red.b, a);
         internal static float Smooth(float x) { x = Mathf.Clamp01(x); return x * x * (3f - 2f * x); }

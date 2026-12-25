@@ -16,6 +16,7 @@ namespace LethalFlow.Modules.Jarvis
     internal sealed class HudPaint : MaskableGraphic
     {
         internal readonly HudPen Pen = new HudPen();
+        internal float Power = 2f;   // siehe Linear
 
         protected override void OnPopulateMesh(VertexHelper vh)
         {
@@ -23,7 +24,7 @@ namespace LethalFlow.Modules.Jarvis
             Add(vh, Pen.Under); Add(vh, Pen);
         }
 
-        private static void Add(VertexHelper vh, HudPen p)
+        private void Add(VertexHelper vh, HudPen p)
         {
             int n = vh.currentVertCount;
             for (int i = 0; i < p.V.Count; i++) vh.AddVert(new Vector3(p.V[i].x, -p.V[i].y), Linear(p.C[i]), Vector2.zero);
@@ -31,9 +32,9 @@ namespace LethalFlow.Modules.Jarvis
         }
 
         /// <summary>Das Spiel mischt Farben linear, die Vorlage nicht. Ohne Umrechnung leuchten halbdurchsichtige Stellen viel zu stark und dunkle Flächen zu schwach.</summary>
-        private static Color Linear(Color c)
+        private Color Linear(Color c)
         {
-            c.a = c.maxColorComponent < 0.1f ? 1f - (1f - c.a) * (1f - c.a) : c.a * c.a;
+            c.a = c.maxColorComponent < 0.1f ? 1f - (1f - c.a) * (1f - c.a) : Mathf.Pow(c.a, Power);
             return c;
         }
     }
@@ -73,9 +74,9 @@ namespace LethalFlow.Modules.Jarvis
             if (model == HudModel.Linse)
             {
                 lens = new LensFace();
-                state = Label(font, LensFace.Cx, LensFace.Cy + LensFace.R + 26f, 13f, TextAlignmentOptions.Baseline, HudColors.Orange);
+                state = Label(font, LensFace.Cx, LensFace.Cy + LensFace.R + 26f, 13f, TextAlignmentOptions.Baseline, HudColors.Bright);
                 battery = Label(font, LensFace.Cx - LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 10.5f, TextAlignmentOptions.Midline, HudColors.Yellow);
-                weight = Label(font, LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 10.5f, TextAlignmentOptions.Midline, HudColors.Orange);
+                weight = Label(font, LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 10.5f, TextAlignmentOptions.Midline, HudColors.Bright);
             }
             else
             {
@@ -83,7 +84,7 @@ namespace LethalFlow.Modules.Jarvis
                 name = Label(font, 31f, 36f, 10f, TextAlignmentOptions.BaselineLeft, HudColors.Orange);
                 state = Label(font, 31f, 50f, 14f, TextAlignmentOptions.BaselineLeft, HudColors.Orange);
                 battery = Label(font, 31f, 36f, 12f, TextAlignmentOptions.BaselineLeft, HudColors.Yellow);
-                weight = Label(font, 31f, 36f, 12f, TextAlignmentOptions.BaselineLeft, HudColors.Orange);
+                weight = Label(font, 31f, 36f, 12f, TextAlignmentOptions.BaselineLeft, HudColors.Bright);
             }
             foreach (var t in Root.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = parent.gameObject.layer;
 
@@ -129,11 +130,11 @@ namespace LethalFlow.Modules.Jarvis
                 LensFace.Corners(paint.Pen, i);
                 weight.fontSize = weight.text.Length > 4 ? 9f : 10.5f;
                 Put(state, i.State == HudState.Still ? jarvis : JarvisHud.StateText(i.State) + num);
-                labelA = Mathf.MoveTowards(labelA, !i.Jarvis ? 0f : i.State == HudState.Still ? 0.55f : 1f, i.Dt * 5f);
+                labelA = Mathf.MoveTowards(labelA, !i.Jarvis ? 0f : i.State == HudState.Still ? 0.75f : 1f, i.Dt * 5f);
                 Fade(state, labelA);
-                Plate(state, LensFace.Cx - state.preferredWidth / 2f, LensFace.Cy + LensFace.R + 26f, labelA);
-                if (batteryA > 0f) paint.Pen.Under.Disc(LensFace.Cx - LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, 0.45f * batteryA));
-                if (weightA > 0f) paint.Pen.Under.Disc(LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, 0.45f * weightA));
+                Plate(state, LensFace.Cx - state.preferredWidth / 2f, LensFace.Cy + LensFace.R + 26f, Mathf.Min(1f, labelA * 1.35f));
+                if (batteryA > 0f) paint.Pen.Under.Disc(LensFace.Cx - LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, HudPen.Back * batteryA));
+                if (weightA > 0f) paint.Pen.Under.Disc(LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, HudPen.Back * weightA));
             }
             else
             {

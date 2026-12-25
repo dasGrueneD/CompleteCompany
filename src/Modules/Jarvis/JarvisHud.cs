@@ -91,6 +91,7 @@ namespace LethalFlow.Modules.Jarvis
                 return true;
             }
             var panel = Child("LethalFlow.JarvisPanel", blc.parent);
+            panel.gameObject.layer = blc.parent.gameObject.layer;   // die Karte hat eigene Leinwände, und die zeichnet die HUD-Kamera nur auf der UI-Ebene
             panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(0, 1);
             panel.anchoredPosition = new Vector2(31, -118);   // 0.25.5: Mitte der Jarvis-Linie = Oberkante des Kastens;   // 0.25.4: linke Kante bündig mit den Balken; 0.25.3: Lebensleiste steht jetzt über der Ausdauer, Jarvis dicht unter dem Ausdauer-Text
             panel.sizeDelta = new Vector2(PW, 46);
@@ -169,11 +170,15 @@ namespace LethalFlow.Modules.Jarvis
                 f.sizeDelta = new Vector2(PW / 0.8f, 20f / 0.8f);
                 // „Press "/" to talk." weg: auf deutscher Tastatur falsch und kostet eine Zeile (0.25.4)
                 if (hud.chatTextField.placeholder is TMP_Text ph) ph.text = "";
-                // Sichtfenster der Eingabe bis kurz vor den rechten Rand des Kastens kürzen, sonst ragt langer Text hinaus
+                // Sichtfenster der Eingabe auf den Kasten kürzen, sonst ragt langer Text links und rechts hinaus.
+                // Die Maske lässt von Haus aus noch 8 Einheiten Überstand zu, darum auf 0.
                 var view = InputView(hud);
+                if (view.TryGetComponent<RectMask2D>(out var mask)) mask.padding = Vector4.zero;
                 var corners = new Vector3[4]; view.GetWorldCorners(corners);
                 float over = blc.InverseTransformPoint(corners[2]).x - (PW - 4f);   // blc hat den Drehpunkt links oben
                 if (over > 0f) view.offsetMax -= new Vector2(over / 0.8f, 0f);
+                over = 4f - blc.InverseTransformPoint(corners[0]).x;
+                if (over > 0f) view.offsetMin += new Vector2(over / 0.8f, 0f);
             }
             foreach (var g in panel.GetComponentsInChildren<Graphic>(true))
                 if (g.GetComponentInParent<TMP_InputField>() == null) g.raycastTarget = false;
@@ -216,6 +221,7 @@ namespace LethalFlow.Modules.Jarvis
             internal GameObject Added;   // eigener Chat-Hintergrund
             private readonly Place[] places;
             private readonly Image[] images;
+            private readonly RectMask2D mask; private readonly Vector4 padding;
             private readonly TextAlignmentOptions align; private readonly Vector4 margin; private readonly string placeholder;
 
             internal ChatHome(HUDManager hud, RectTransform chat)
@@ -225,6 +231,7 @@ namespace LethalFlow.Modules.Jarvis
                 var on = new System.Collections.Generic.List<Image>();
                 foreach (Transform ch in chat) { var i = ch.GetComponent<Image>(); if (i != null && i.enabled) on.Add(i); }
                 images = on.ToArray();
+                if (field != null && InputView(hud).TryGetComponent(out mask)) padding = mask.padding;
                 align = hud.chatText.alignment; margin = hud.chatText.margin;
                 placeholder = hud.chatTextField != null && hud.chatTextField.placeholder is TMP_Text ph ? ph.text : null;
             }
@@ -234,6 +241,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (Added != null) DestroyImmediate(Added);   // sofort weg, sonst stimmt die Reihenfolge der Geschwister nicht
                 foreach (var p in places) p.Restore();
                 foreach (var i in images) if (i != null) i.enabled = true;
+                if (mask != null) mask.padding = padding;
                 hud.chatText.alignment = align; hud.chatText.margin = margin;
                 if (placeholder != null && hud.chatTextField != null && hud.chatTextField.placeholder is TMP_Text ph) ph.text = placeholder;
             }
