@@ -36,7 +36,7 @@ namespace LethalFlow.Modules.Winter
             fall = c.Bind(Section, "Schneefall (%)", 100, new ConfigDescription("Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", new AcceptableValueRange<int>(0, 200)));
             ground = c.Bind(Section, "Schnee am Boden", true, "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.");
             cover = c.Bind(Section, "Schnee auf Häusern und Felsen", true, "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.");
-            shipSnow = c.Bind(Section, "Schnee auf dem Schiff", true, "Auf Dach und Laufsteg des Schiffs liegt Schnee.");
+            shipSnow = c.Bind(Section, "Schnee auf dem Schiff", true, "Auf dem Dach des Schiffs liegt Schnee.");
             lights = c.Bind(Section, "Lichterkette", true, "Tannengirlande mit bunten Lichtern am Geländer des Schiffs, einige Farben blinken.");
             tree = c.Bind(Section, "Weihnachtsbaum", TreePlaces[1], new ConfigDescription("Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", new AcceptableValueList<string>(TreePlaces)));
             steps = c.Bind(Section, "Weiße Fußstapfen", true, "Wer ein Gebäude betritt, hinterlässt bei den ersten 10 Schritten Schnee, der wieder schmilzt.");

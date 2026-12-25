@@ -176,86 +176,125 @@ namespace LethalFlow.Modules.Winter
         }
 
         // ---------- Schnee auf dem Schiff ----------
-        // Einmal von oben abtasten, was zum Schiff gehört und fast waagerecht ist, und eine dünne Decke darüberlegen.
+        // Einmal von oben abtasten, was zum Schiff gehört und nicht zu steil ist, und eine dünne Decke darüberlegen.
         // Am Rand wird zwischen zwei Rasterpunkten genau gesucht, wo der Schnee aufhört. So folgt er der Dachkante statt in Treppen zu enden.
-        private const float Cell = 0.3f, X0 = -9.6f, Z0 = -21f, Step = 0.28f;
+        private const float Cell = 0.3f, X0 = -9.6f, Z0 = -21f;
         private const int NX = 84, NZ = 48;
+        // Das vordere Dach besteht aus vielen Dreiecken mit Neigungen von 20° bis 60° (n.y 0,93 bis 0,5). Eine Grenze mittendrin ergibt Löcher
+        // und Zacken, deshalb liegt sie darunter. Die Wände der Aufbauten beginnen bei 0,46.
+        private const float RoofSlope = 0.47f, FloorSlope = 0.75f;
 
-        /// <summary>Höhe der Fläche an dieser Stelle, NaN = hier liegt kein Schnee.</summary>
-        private static float SnowAt(StartOfRound sor, float px, float pz)
+        private struct Spot { internal bool Ok; internal float Y, Slope; }   // Slope = Höhenmeter je Meter
+
+        private static Spot SnowAt(StartOfRound sor, float px, float pz)
         {
-            if (!FloorAt(new Vector3(px, 12f, pz), RoomMask, out var hit) || hit.normal.y < 0.75f) return float.NaN;
-            if (sor.shipInnerRoomBounds != null && sor.shipInnerRoomBounds.bounds.Contains(hit.point)) return float.NaN;   // unter einem Dachfenster liegt kein Schnee
+            if (!FloorAt(new Vector3(px, 12f, pz), RoomMask, out var hit)) return default;
+            float y = root.InverseTransformPoint(hit.point).y, up = hit.normal.y;
+            if (up < (y > 2f ? RoofSlope : FloorSlope)) return default;
+            if (sor.shipInnerRoomBounds != null && sor.shipInnerRoomBounds.bounds.Contains(hit.point)) return default;   // unter einem Dachfenster liegt kein Schnee
             string name = hit.collider.name;
-            if (name.IndexOf("window", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("glass", StringComparison.OrdinalIgnoreCase) >= 0) return float.NaN;
-            float y = root.InverseTransformPoint(hit.point).y;
-            if (y <= 2f && Mathf.PerlinNoise(px * 0.55f + 40f, pz * 0.55f + 40f) < 0.45f) return float.NaN;   // auf dem Laufsteg nur Flecken
-            return y;
+            if (name.IndexOf("window", StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("glass", StringComparison.OrdinalIgnoreCase) >= 0) return default;
+            if (y <= 2f && Mathf.PerlinNoise(px * 0.55f + 40f, pz * 0.55f + 40f) < 0.45f) return default;   // unten nur Flecken
+            return new Spot { Ok = true, Y = y, Slope = Mathf.Sqrt(Mathf.Max(0f, 1f / (up * up) - 1f)) };
         }
+
+        /// <summary>Gehören zwei Stellen zur selben Fläche? Der Höhenunterschied muss zur Neigung passen, sonst liegt eine Stufe dazwischen.</summary>
+        private static bool Same(Spot a, Spot b, float dist) => a.Ok && b.Ok && Mathf.Abs(a.Y - b.Y) <= Mathf.Max(a.Slope, b.Slope) * dist + 0.1f;
+
+        private static float Thick(float px, float y, float pz) =>
+            (y > 2f ? 0.03f : 0.012f) + (y > 2f ? 0.05f : 0.015f) * Mathf.Clamp01(Mathf.PerlinNoise(px * 1.3f, pz * 1.3f));
 
         private static readonly int[] CornerX = { 0, 0, 1, 1 }, CornerZ = { 0, 1, 1, 0 };
 
         private static GameObject BuildSnow(StartOfRound sor)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var floor = new float[NX, NZ];
+            var floor = new Spot[NX, NZ];
             for (int x = 0; x < NX; x++)
                 for (int z = 0; z < NZ; z++) floor[x, z] = SnowAt(sor, X0 + x * Cell, Z0 + z * Cell);
 
             var v = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>();
             var index = new Dictionary<(int x, int z, int dx, int dz), int>();
-            int Add((int, int, int, int) key, float px, float py, float pz)
+            int Add(float px, float py, float pz)
             {
-                index[key] = v.Count;
                 v.Add(new Vector3(px, py, pz)); uv.Add(new Vector2(px, pz) * 0.5f);
                 return v.Count - 1;
             }
             int Corner(int x, int z)
             {
                 if (index.TryGetValue((x, z, 0, 0), out int have)) return have;
-                float px = X0 + x * Cell, pz = Z0 + z * Cell, y = floor[x, z];
-                float thick = (y > 2f ? 0.03f : 0.012f) + (y > 2f ? 0.05f : 0.015f) * Mathf.PerlinNoise(px * 1.3f, pz * 1.3f);
-                return Add((x, z, 0, 0), px, y + thick, pz);
+                float px = X0 + x * Cell, pz = Z0 + z * Cell, y = floor[x, z].Y;
+                return index[(x, z, 0, 0)] = Add(px, y + Thick(px, y, pz), pz);
             }
-            // Vom Punkt mit Schnee in Richtung des Nachbarn ohne Schnee: die letzte Stelle, die noch zur selben Fläche gehört
+            // Vom Punkt mit Schnee in Richtung des Nachbarn: die letzte Stelle, die noch zur selben Fläche gehört
             int Border(int x, int z, int dx, int dz)
             {
                 if (index.TryGetValue((x, z, dx, dz), out int have)) return have;
-                float px = X0 + x * Cell, pz = Z0 + z * Cell, y0 = floor[x, z], y = y0, lo = 0f, hi = 1f;
+                var from = floor[x, z];
+                float px = X0 + x * Cell, pz = Z0 + z * Cell, y = from.Y, lo = 0f, hi = 1f;
                 for (int i = 0; i < 6; i++)
                 {
-                    float mid = (lo + hi) / 2f, h = SnowAt(sor, px + dx * mid * Cell, pz + dz * mid * Cell);
-                    if (Mathf.Abs(h - y0) < Step) { lo = mid; y = h; } else hi = mid;   // NaN ist nie kleiner
+                    float mid = (lo + hi) / 2f;
+                    var s = SnowAt(sor, px + dx * mid * Cell, pz + dz * mid * Cell);
+                    if (Same(from, s, mid * Cell)) { lo = mid; y = s.Y; } else hi = mid;
                 }
-                return Add((x, z, dx, dz), px + dx * lo * Cell, y + 0.012f, pz + dz * lo * Cell);
+                return index[(x, z, dx, dz)] = Add(px + dx * lo * Cell, y + 0.015f, pz + dz * lo * Cell);
             }
 
             var poly = new List<int>();
             for (int x = 0; x + 1 < NX; x++)
                 for (int z = 0; z + 1 < NZ; z++)
                 {
-                    int done = 0;
+                    int links = 0, done = 0;   // Bit i: Ecke i und die nächste liegen auf derselben Fläche
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int j = (i + 1) & 3;
+                        if (Same(floor[x + CornerX[i], z + CornerZ[i]], floor[x + CornerX[j], z + CornerZ[j]], Cell)) links |= 1 << i;
+                    }
                     for (int first = 0; first < 4; first++)   // an einer Stufe liegen zwei Flächen in einem Feld
                     {
-                        float y = floor[x + CornerX[first], z + CornerZ[first]];
-                        if (float.IsNaN(y) || (done & 1 << first) != 0) continue;
-                        int inside = 0;
-                        for (int i = 0; i < 4; i++)
-                            if ((done & 1 << i) == 0 && Mathf.Abs(floor[x + CornerX[i], z + CornerZ[i]] - y) < Step) inside |= 1 << i;
+                        if (!floor[x + CornerX[first], z + CornerZ[first]].Ok || (done & 1 << first) != 0) continue;
+                        int inside = 1 << first;
+                        for (int round = 0; round < 3; round++)
+                            for (int i = 0; i < 4; i++)
+                                if ((links & 1 << i) != 0 && (inside & (1 << i | 1 << ((i + 1) & 3))) != 0) inside |= 1 << i | 1 << ((i + 1) & 3);
                         done |= inside;
                         poly.Clear();
                         for (int i = 0; i < 4; i++)
                         {
                             int j = (i + 1) & 3;
                             int ax = x + CornerX[i], az = z + CornerZ[i], bx = x + CornerX[j], bz = z + CornerZ[j];
-                            bool a = (inside & 1 << i) != 0, b = (inside & 1 << j) != 0;
+                            bool a = (inside & 1 << i) != 0, b = (inside & 1 << j) != 0, linked = (links & 1 << i) != 0;
                             if (a) poly.Add(Corner(ax, az));
-                            if (a && !b) poly.Add(Border(ax, az, bx - ax, bz - az));
-                            if (!a && b) poly.Add(Border(bx, bz, ax - bx, az - bz));
+                            if (a && !linked) poly.Add(Border(ax, az, bx - ax, bz - az));
+                            if (b && !linked) poly.Add(Border(bx, bz, ax - bx, az - bz));
                         }
-                        for (int i = 1; i + 1 < poly.Count; i++) { tri.Add(poly[0]); tri.Add(poly[i]); tri.Add(poly[i + 1]); }
+                        // Eigener Punkt in der Mitte: Knicke im Dach laufen oft quer durch das Feld
+                        var c = Vector3.zero;
+                        foreach (int i in poly) c += v[i];
+                        c /= poly.Count;
+                        var mid = SnowAt(sor, c.x, c.z);
+                        if (mid.Ok && Mathf.Abs(mid.Y - c.y) < 0.3f) c.y = Mathf.Max(c.y, mid.Y + (inside == 15 ? Thick(c.x, mid.Y, c.z) : 0.015f));
+                        int center = Add(c.x, c.y, c.z);
+                        for (int i = 0; i < poly.Count; i++) { tri.Add(center); tri.Add(poly[i]); tri.Add(poly[(i + 1) % poly.Count]); }
                     }
                 }
+
+            // Zwischen den Punkten kann eine Dachkante durch den Schnee schauen: in der Mitte jeder Kante nachmessen und anheben
+            var lift = new float[v.Count];
+            var measured = new HashSet<(int, int)>();
+            for (int t = 0; t < tri.Count; t += 3)
+                for (int k = 0; k < 2; k++)
+                {
+                    int i = tri[t + k], j = tri[t + k + 1];
+                    if (!measured.Add(i < j ? (i, j) : (j, i))) continue;
+                    var m = (v[i] + v[j]) / 2f;
+                    var s = SnowAt(sor, m.x, m.z);
+                    float d = s.Y + 0.02f - m.y;
+                    if (!s.Ok || d <= 0f || d > 0.15f) continue;
+                    lift[i] = Mathf.Max(lift[i], d); lift[j] = Mathf.Max(lift[j], d);
+                }
+            for (int i = 0; i < lift.Length; i++) v[i] += Vector3.up * lift[i];
 
             var go = Child("LFSchiffSchnee", root);
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Schnee auf dem Schiff, {tri.Count / 3} Dreiecke in {watch.ElapsedMilliseconds} ms.");

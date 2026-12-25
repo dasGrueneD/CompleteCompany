@@ -520,7 +520,7 @@ namespace LethalFlow.Modules.Menu
             { "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.", "The ground of the moons is white. Moons that already have snow stay as they are." },
             { "Die Lieferrakete spielt „We Wish You a Merry Christmas“ statt ihrer normalen Musik.", "The delivery rocket plays \"We Wish You a Merry Christmas\" instead of its normal music." },
             { "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.", "There is snow on the roofs, rocks and trees of the moons." },
-            { "Auf Dach und Laufsteg des Schiffs liegt Schnee.", "There is snow on the ship's roof and catwalk." },
+            { "Auf dem Dach des Schiffs liegt Schnee.", "There is snow on the ship's roof." },
             { "Tannengirlande mit bunten Lichtern am Geländer des Schiffs, einige Farben blinken.", "Fir garland with colourful fairy lights on the ship's railing, some colours blink." },
             { "Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", "Where the Christmas tree stands on the ship. HOST setting, applies to everyone." },
             { "Wer ein Gebäude betritt, hinterlässt bei den ersten 10 Schritten Schnee, der wieder schmilzt.", "Anyone entering a building leaves snow with their first 10 steps, which then melts." },
