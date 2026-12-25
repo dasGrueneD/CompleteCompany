@@ -132,6 +132,35 @@ namespace LethalFlow.Modules.Gameplay
                 HudView.instance.UpdateFromPlayer(__instance);
         }
 
+        /// <summary>Dunkle Fläche hinter einer kleinen Schrift, damit sie auch vor Schnee lesbar ist. Folgt der Breite des Textes.</summary>
+        internal sealed class TextPlate : MonoBehaviour
+        {
+            private TMP_Text text; private Image plate; private float next;
+
+            internal static void Behind(TMP_Text t)
+            {
+                var go = new GameObject("LethalFlow.TextPlate", typeof(RectTransform)) { layer = t.gameObject.layer };
+                var r = (RectTransform)go.transform; r.SetParent(t.transform.parent, false);
+                r.SetSiblingIndex(t.transform.GetSiblingIndex());   // direkt hinter der Schrift
+                go.AddComponent<LayoutElement>().ignoreLayout = true;
+                var p = t.gameObject.AddComponent<TextPlate>();
+                p.text = t; p.plate = go.AddComponent<Image>(); p.plate.raycastTarget = false; p.plate.color = new Color(0f, 0f, 0f, 0.7f); p.plate.enabled = false;
+            }
+
+            private void LateUpdate()
+            {
+                if (Time.unscaledTime < next || plate == null) return;
+                next = Time.unscaledTime + 0.1f;
+                var b = text.textBounds;   // im Raum der Schrift
+                bool show = !string.IsNullOrEmpty(text.text) && b.size.x > 0.1f && b.size.x < 1000f;
+                if (plate.enabled != show) plate.enabled = show;
+                if (!show) return;
+                var r = plate.rectTransform;
+                r.pivot = new Vector2(0.5f, 0.5f); r.localRotation = transform.localRotation; r.localScale = transform.localScale;
+                r.position = transform.TransformPoint(b.center); r.sizeDelta = new Vector2(b.size.x + 4f, b.size.y + 3f);
+            }
+        }
+
         internal class HudView : MonoBehaviour
         {
             internal static HudView instance;
@@ -167,6 +196,7 @@ namespace LethalFlow.Modules.Gameplay
                 if (ok)
                 {
                     instance = this; staminaColor = staminaBar.color;
+                    TextPlate.Behind(staminaText); TextPlate.Behind(carryText);
                     foreach (var grp in new[] { batteryGroup, flashlightGroup })   // Akku immer in der gleichen gelben Farbe
                         foreach (var gr in grp.GetComponentsInChildren<Graphic>(true)) gr.color = new Color(BatteryYellow.r, BatteryYellow.g, BatteryYellow.b, gr.color.a);
                 }

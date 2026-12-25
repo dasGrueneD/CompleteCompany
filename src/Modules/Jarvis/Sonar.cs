@@ -368,11 +368,11 @@ namespace LethalFlow.Modules.Jarvis
             foreach (float t in pulses)
             {
                 float age = now - t, r = Mathf.Max(1f, Mathf.Min(1f, age / grow) * edge * (fade ? 1f : 1.04f));
-                float a = fade ? 1f - age / life : age < grow ? 1f : 1f - (age - grow) / (life - grow);
+                float a = fade ? 1f - age / life * (age / life) : age < grow ? 1f : 1f - (age - grow) / (life - grow);
                 s += Mathf.Clamp01(a) * Mathf.Clamp01((r - d) / (0.2f * r));
             }
             s = Mathf.Min(1f, s);
-            if (fade) s *= 0.9f * Mathf.Clamp01(1f - (d / edge - 0.22f) / 0.78f);
+            if (fade) s *= 0.9f * Mathf.Clamp01(1f - (d / edge - 0.65f) / 0.35f);
             return s;
         }
 
@@ -410,7 +410,7 @@ namespace LethalFlow.Modules.Jarvis
 
         private void Ring(float age)
         {
-            float r = Mathf.Min(1f, age / grow) * edge * (fade ? 1f : 1.04f), a = fade ? 0.85f * Mathf.Max(0f, 1f - age / (grow * 0.9f)) : age < grow ? 0.85f : 0f;
+            float r = Mathf.Min(1f, age / grow) * edge * (fade ? 1f : 1.04f), k = age / (grow * 0.95f), a = fade ? 0.85f * Mathf.Max(0f, 1f - k * k) : age < grow ? 0.85f : 0f;
             if (a < 0.01f || r < 1f || round && r > edge) return;
             var c = HudColors.O(a); const int N = 56;
             Vector2 p = mid + new Vector2(r, 0f);
