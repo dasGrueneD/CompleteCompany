@@ -150,7 +150,7 @@ namespace LethalFlow.Modules.Winter
         {
             var t = new Texture2D(2, 2, TextureFormat.RGBA32, true);
             if (!ImageConversion.LoadImage(t, System.IO.File.ReadAllBytes(File(name)))) throw new Exception("Bild nicht lesbar: " + name);
-            t.name = "LFWinter_" + name; t.filterMode = filter; t.wrapMode = TextureWrapMode.Repeat;
+            t.name = "LFWinter_" + name; t.filterMode = filter; t.wrapMode = TextureWrapMode.Repeat; t.anisoLevel = 8;
             Object.DontDestroyOnLoad(t);
             return t;
         }
