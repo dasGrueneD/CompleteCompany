@@ -32,7 +32,7 @@ namespace LethalFlow.Modules.Gameplay
         public enum StaminaTextOptions { Disabled, PercentageOnly, Full }
 
         internal static ConfigEntry<float> hudScale, hideDelay;
-        internal static ConfigEntry<bool> timeLeft, hidePlanetInfo;
+        internal static ConfigEntry<bool> timeLeft, hidePlanetInfo, weightKg;
         internal static ConfigEntry<HealthShow> healthShow;
         internal static ConfigEntry<PocketFlashlightOptions> flashlightMode;
         internal static ConfigEntry<StaminaTextOptions> staminaText;
@@ -54,6 +54,8 @@ namespace LethalFlow.Modules.Gameplay
             staminaText = c.Bind("HUD", "Ausdauer-Text", StaminaTextOptions.PercentageOnly, "Disabled = aus, PercentageOnly = nur Prozent (empfohlen), Full = Prozent und Änderung pro Sekunde.");
             timeLeft = c.Bind("HUD", "Restzeit anzeigen", true, "Restzeit bzw. verbleibende Nutzungen bei Akku-Items anzeigen.");
             hidePlanetInfo = c.Bind("HUD", "Planeten-Info ausblenden", false, "Planeten-Info beim Landen ausblenden (wirkt nach erneutem Beitreten).");
+
+            weightKg = c.Bind("HUD", "Gewicht in kg", false, "Gewicht in Kilogramm statt in Pfund (lb) anzeigen. Nur auf deinem PC.");
 
             string path = Path.Combine(Path.GetDirectoryName(LethalFlowPlugin.Instance.Info.Location), "assets", "eladshud");
             var bundle = File.Exists(path) ? AssetBundle.LoadFromFile(path) : null;
@@ -103,10 +105,60 @@ namespace LethalFlow.Modules.Gameplay
             battery.anchoredPosition += new Vector2(0f, 32f);  // Batterie bleibt 6 über der Lebensleiste
         }
 
+        /// <summary>Getragenes Gewicht, wie es angezeigt wird: in lb oder kg (Schalter „Gewicht in kg“ oder Mod „lb to kg“).</summary>
+        internal static int Weight(PlayerControllerB p, out string unit)
+        {
+            float lb = Mathf.RoundToInt(Mathf.Clamp(p.carryWeight - 1f, 0f, 100f) * 105f);
+            bool k = kg || (weightKg != null && weightKg.Value);
+            unit = k ? "kg" : "lb";
+            return Mathf.RoundToInt(k ? lb * 0.4536f : lb);
+        }
+
+        /// <summary>Element, in dem Leben, Ausdauer und Akku hängen (Elads HUD oder die Figur des Spiels).</summary>
+        internal static Transform PlayerInfo(HUDManager hud)
+        {
+            var e = hudElements(hud);
+            return e != null && e.Length > 2 && e[2] != null && e[2].canvasGroup != null ? e[2].canvasGroup.transform : null;
+        }
+
+        /// <summary>Sichtbarkeit des Lebens nach „Leben anzeigen“.</summary>
+        internal static float HealthAlpha => HudView.instance != null ? HudView.instance.HealthAlpha : 1f;
+
+        internal static readonly Color BatteryYellow = new Color(1f, 0.824f, 0.227f);   // #FFD23A
+
         public static void PlayerLateUpdate(PlayerControllerB __instance)
         {
             if (__instance.IsOwner && (!__instance.IsServer || __instance.isHostPlayerObject) && HudView.instance != null)
                 HudView.instance.UpdateFromPlayer(__instance);
+        }
+
+        /// <summary>Dunkle Fläche hinter einer kleinen Schrift, damit sie auch vor Schnee lesbar ist. Folgt der Breite des Textes.</summary>
+        internal sealed class TextPlate : MonoBehaviour
+        {
+            private TMP_Text text; private Image plate; private float next;
+
+            internal static void Behind(TMP_Text t)
+            {
+                var go = new GameObject("LethalFlow.TextPlate", typeof(RectTransform)) { layer = t.gameObject.layer };
+                var r = (RectTransform)go.transform; r.SetParent(t.transform.parent, false);
+                r.SetSiblingIndex(t.transform.GetSiblingIndex());   // direkt hinter der Schrift
+                go.AddComponent<LayoutElement>().ignoreLayout = true;
+                var p = t.gameObject.AddComponent<TextPlate>();
+                p.text = t; p.plate = go.AddComponent<Image>(); p.plate.raycastTarget = false; p.plate.color = new Color(0f, 0f, 0f, 0.7f); p.plate.enabled = false;
+            }
+
+            private void LateUpdate()
+            {
+                if (Time.unscaledTime < next || plate == null) return;
+                next = Time.unscaledTime + 0.1f;
+                var b = text.textBounds;   // im Raum der Schrift
+                bool show = !string.IsNullOrEmpty(text.text) && b.size.x > 0.1f && b.size.x < 1000f;
+                if (plate.enabled != show) plate.enabled = show;
+                if (!show) return;
+                var r = plate.rectTransform;
+                r.pivot = new Vector2(0.5f, 0.5f); r.localRotation = transform.localRotation; r.localScale = transform.localScale;
+                r.position = transform.TransformPoint(b.center); r.sizeDelta = new Vector2(b.size.x + 4f, b.size.y + 3f);
+            }
         }
 
         internal class HudView : MonoBehaviour
@@ -116,6 +168,7 @@ namespace LethalFlow.Modules.Gameplay
             private Image healthBar, staminaBar, staminaBarChangeFG, batteryBar, flashlightBar;
             private TextMeshProUGUI healthText, healthText2, staminaText, carryText, batteryText, flashlightText;
             private Color staminaColor;
+            internal float HealthAlpha => healthGroup.alpha;
             private readonly Color staminaWarnColor = new Color(255f, 0f, 0f);   // wie im Original
             private float colorLerp, lastHealthChange;
             private int lastHealth = 100;
@@ -140,7 +193,13 @@ namespace LethalFlow.Modules.Gameplay
                 flashlightText = F<TextMeshProUGUI>("BatteryLayout/PocketedFlashlight/Battery");
                 bool ok = healthGroup && healthBar && healthText && staminaBar && staminaBarChangeFG && staminaText && carryText
                           && batteryGroup && batteryBar && batteryText && flashlightGroup && flashlightBar && flashlightText;
-                if (ok) { instance = this; staminaColor = staminaBar.color; }
+                if (ok)
+                {
+                    instance = this; staminaColor = staminaBar.color;
+                    TextPlate.Behind(staminaText); TextPlate.Behind(carryText);
+                    foreach (var grp in new[] { batteryGroup, flashlightGroup })   // Akku immer in der gleichen gelben Farbe
+                        foreach (var gr in grp.GetComponentsInChildren<Graphic>(true)) gr.color = new Color(BatteryYellow.r, BatteryYellow.g, BatteryYellow.b, gr.color.a);
+                }
                 return ok;
             }
 
@@ -178,9 +237,7 @@ namespace LethalFlow.Modules.Gameplay
                         staminaText.text += sign == 0f ? " | +0.0<size=75%>/sec</size>" : " | +" + ratePct.ToString("0.0") + "<size=75%>/sec</size>";
                 }
 
-                float weight = Mathf.RoundToInt(Mathf.Clamp(player.carryWeight - 1f, 0f, 100f) * 105f);
-                if (kg) { weight *= 0.453592f; carryText.text = $"{weight}<size=60%>kg</size>"; }
-                else carryText.text = $"{weight}<size=60%>lb</size>";
+                carryText.text = $"{Weight(player, out var unit)}<size=60%>{unit}</size>";
 
                 healthBar.fillAmount = health / (float)Skills.ThickSkin.Max(player);
                 healthText.text = health.ToString();

@@ -17,6 +17,7 @@ namespace LethalFlowLauncher
     internal sealed class MainForm : DarkForm
     {
         private const string ReadmeUrl = "https://raw.githubusercontent.com/dasGrueneD/CompleteCompany/main/README.md";
+        private const string DiscordUrl = "https://discord.gg/KzxpquKMfF";
         private static string ReadmeCache => Path.Combine(Paths.Root, "readme.md");
 
         private readonly LauncherSettings settings = LauncherSettings.Load();
@@ -32,6 +33,7 @@ namespace LethalFlowLauncher
         private readonly Label lblSub = new Label { Text = "LAUNCHER", AutoSize = true, ForeColor = Theme.Dim, Font = Theme.Mono(10f) };
         private readonly IconButton btnGear = new IconButton(IconButton.Kind.Gear) { Size = new Size(36, 32) };
         private readonly IconButton btnLang = new IconButton(IconButton.Kind.Text) { Size = new Size(50, 32) };
+        private readonly IconButton btnDiscord = new IconButton(IconButton.Kind.Discord) { Size = new Size(36, 32), AccessibleName = "Discord" };
 
         // Seiten
         private readonly Stage stage = new Stage();
@@ -47,7 +49,7 @@ namespace LethalFlowLauncher
         private readonly Label lblBack = new Label { Text = "<", AutoSize = true, ForeColor = Theme.OrangeDim, Font = Theme.Mono(24f, FontStyle.Bold), Cursor = Cursors.Hand, Visible = false };
         private readonly Label lblVersions = new Label { AutoSize = false, ForeColor = Theme.Text, Font = Theme.Mono(12f, FontStyle.Bold), Cursor = Cursors.Hand, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(12, 0, 0, 0), BackColor = Theme.Back };
         private readonly DarkCheck chkConsole = new DarkCheck(), chkJarvis = new DarkCheck(), chkLogFile = new DarkCheck();
-        private readonly Button btnLogs = Theme.Btn("", 170), btnGameOpen = Theme.Btn("", 170), btnGameChange = Theme.Btn("", 170);
+        private readonly Button btnLogs = Theme.Btn("", 170), btnPosters = Theme.Btn("", 170), btnGameOpen = Theme.Btn("", 170), btnGameChange = Theme.Btn("", 170);
         private readonly Button btnRemove = Theme.Btn("", 200, danger: true);
         private readonly Button btnAdvanced = Theme.Btn("Advanced Settings", 200);
 
@@ -94,6 +96,7 @@ namespace LethalFlowLauncher
             var stageRect = new Rectangle(21, 100, 920, 518);   // 16:9
             btnGear.Location = new Point(stageRect.Right - btnGear.Width, 54);
             btnLang.Location = new Point(btnGear.Left - 8 - btnLang.Width, 54);
+            btnDiscord.Location = new Point(btnLang.Left - 8 - btnDiscord.Width, 54);
             lblSub.Visible = false;   // „LAUNCHER“ unter dem Titel entfällt
             // Überschrift und Zurück-Pfeil senkrecht mittig auf Höhe von Sprache und Zahnrad
             int headMid = btnGear.Top + btnGear.Height / 2;
@@ -103,7 +106,7 @@ namespace LethalFlowLauncher
             bar.Height = 12;
             bar.Bounds = new Rectangle(21, stageRect.Bottom - 6, 920, 12);   // mittig auf der Unterkante des Bildes
             lblStatus.Bounds = new Rectangle(21, stageRect.Bottom + 12, 920, 26);
-            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnLang, btnGear, stage, pageSettings, pageReadme, pageAdvanced, lblStatus, bar });
+            Controls.AddRange(new Control[] { lblTitle, lblBack, lblSub, btnDiscord, btnLang, btnGear, stage, pageSettings, pageReadme, pageAdvanced, lblStatus, bar });
 
             bar.BringToFront();
             BuildSettingsPage();
@@ -124,6 +127,7 @@ namespace LethalFlowLauncher
             stage.VersionClicked += async (s, e) => await ShowVersionMenuAsync();
             btnGear.Click += (s, e) => ShowPage(pageSettings.Visible || pageReadme.Visible || pageAdvanced.Visible ? null : pageSettings);
             btnLang.Click += (s, e) => ShowLangMenu();
+            btnDiscord.Click += (s, e) => OpenDiscord();
             // Auf Unterseiten: Überschrift + Pfeil = zurück (Pfeil leuchtet beim Drüberfahren)
             foreach (var c in new Control[] { lblTitle, lblBack })
             {
@@ -138,6 +142,7 @@ namespace LethalFlowLauncher
             lblVersions.MouseEnter += (s, e) => { lblVersions.ForeColor = Theme.OrangeHot; lblVersions.BackColor = Theme.Hover; };
             lblVersions.MouseLeave += (s, e) => { lblVersions.ForeColor = Theme.Text; lblVersions.BackColor = Theme.Back; };
             btnLogs.Click += (s, e) => OpenFolder(Paths.Root);
+            btnPosters.Click += (s, e) => OpenPosterFolder();
             btnGameOpen.Click += (s, e) => { if (gamePath != null) OpenFolder(gamePath); };
             btnGameChange.Click += async (s, e) => { if (AskGameFolder()) await CheckAsync(); };
             btnRemove.Click += (s, e) => RemoveMods();
@@ -169,12 +174,12 @@ namespace LethalFlowLauncher
             // Knöpfe untereinander mit demselben Zwischenraum wie die Kästchen (Kästchen 18 hoch, alle 38 Pixel = 20 Pixel Luft)
             const int gap = 20;
             int y = 176 + (32 - 18) / 2 + 18 + gap;
-            foreach (var b in new[] { btnLogs, btnGameOpen, btnGameChange }) { b.Bounds = new Rectangle(18, y, 220, 34); y += 34 + gap; }
+            foreach (var b in new[] { btnLogs, btnPosters, btnGameOpen, btnGameChange }) { b.Bounds = new Rectangle(18, y, 220, 34); y += 34 + gap; }
             lblGamePath.Bounds = new Rectangle(20, y - gap + 6, w - 40, 20);
             btnRemove.Location = new Point(Side, pageSettings.Height - btnRemove.Height - Bottom);
             btnAdvanced.Location = new Point(w - Side - btnAdvanced.Width, btnRemove.Top);
             lblLauncher.Location = new Point(w / 2 - 40, btnRemove.Top + 10);
-            pageSettings.Controls.AddRange(new Control[] { btnAdvanced, lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
+            pageSettings.Controls.AddRange(new Control[] { btnAdvanced, lblVersions, chkConsole, chkJarvis, chkLogFile, btnLogs, btnPosters, btnGameOpen, btnGameChange, lblGamePath, btnRemove, lblLauncher });
         }
 
         private void BuildReadmePage()
@@ -312,6 +317,7 @@ namespace LethalFlowLauncher
             chkJarvis.Text = L.S("Jarvis-Sprachdateien laden", "Download Jarvis voice files");
             chkLogFile.Text = L.S("Log-Datei", "Log file");
             btnLogs.Text = L.S("Log-Ordner öffnen", "Open log folder");
+            btnPosters.Text = L.S("Poster-Ordner öffnen", "Open poster folder");
             btnGameOpen.Text = L.S("Spiel-Ordner öffnen", "Open game folder");
             btnGameChange.Text = L.S("Spiel-Ordner ändern", "Change game folder");
             btnRemove.Text = L.S("Mods entfernen", "Remove mods");
@@ -621,7 +627,7 @@ namespace LethalFlowLauncher
             var menu = DarkMenu.Create();
             menu.ShowImageMargin = false;
             var other = new ToolStripMenuItem(L.En ? "DE   Deutsch" : "EN   English");
-            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); GameLanguage.Sync(L.En, false); ApplyTexts(); };
+            other.Click += (s, e) => { L.En = !L.En; settings.lang = L.En ? "en" : "de"; settings.Save(); GameLanguage.Sync(L.En, false); ApplyTexts(); lblStatus.Text = L.En ? statusTexts.en : statusTexts.de; };
             menu.Items.Add(other);
             menu.Show(btnLang, new Point(0, btnLang.Height + 2));
         }
@@ -804,6 +810,45 @@ namespace LethalFlowLauncher
             }
         }
 
+        private void OpenDiscord()
+        {
+            try { Process.Start(new ProcessStartInfo(DiscordUrl) { UseShellExecute = true }); }
+            catch (Exception ex)
+            {
+                Log.Error("Browser für Discord nicht geöffnet", ex);
+                SetStatus(L.S("Browser ließ sich nicht öffnen. Discord: ", "Could not open the browser. Discord: ") + DiscordUrl, Theme.Red);
+            }
+        }
+
+        /// <summary>Bilder für die Schiffsposter. LethalFlow liest denselben Ordner (src/Modules/Gameplay/Posters.cs).</summary>
+        private void OpenPosterFolder()
+        {
+            string dir = Path.Combine(Paths.Root, "poster");
+            try
+            {
+                Directory.CreateDirectory(dir);
+                File.WriteAllText(Path.Combine(dir, L.S("ANLEITUNG.txt", "HOW-TO.txt")), L.S(
+                    "Poster im Schiff\r\n\r\nLege hier Bilder als PNG oder JPG hinein. Bei jedem Spielstart hängt LethalFlow bis zu fünf davon zufällig im Schiff auf.\r\n\r\n" +
+                    "- Es zählen immer die Bilder des Hosts. Alle in der Lobby sehen sie, auch Fremde. Lege also nur Bilder hinein, die jeder sehen darf.\r\n" +
+                    "- Drei Plätze sind Hochformat, zwei etwas breiter als hoch. LethalFlow sucht passende Plätze und schneidet die Ränder etwas zu.\r\n" +
+                    "- Beim ersten Spielstart legt LethalFlow ein paar Startposter dazu. Du kannst sie löschen.\r\n" +
+                    "- Ist kein Bild im Ordner, bleiben die normalen Poster des Spiels.\r\n",
+                    "Posters in the ship\r\n\r\nPut PNG or JPG images in here. At every game start LethalFlow randomly hangs up to five of them in the ship.\r\n\r\n" +
+                    "- The host's images always count. Everyone in the lobby sees them, strangers too. Only add images that anyone may see.\r\n" +
+                    "- Three places are portrait, two are slightly wider than tall. LethalFlow picks fitting places and trims the edges a little.\r\n" +
+                    "- At the first game start LethalFlow adds a few starter posters. You can delete them.\r\n" +
+                    "- With no image in the folder, the normal posters of the game stay.\r\n"), new UTF8Encoding(true));
+                OpenFolder(dir);
+                SetStatus(L.S("PNG oder JPG in den Ordner legen. Die Bilder des Hosts hängen beim nächsten Spielstart im Schiff.",
+                              "Put PNG or JPG files into the folder. The host's images hang in the ship at the next game start."));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Poster-Ordner nicht geöffnet", ex);
+                SetStatus(L.S("Poster-Ordner ließ sich nicht öffnen: ", "Could not open the poster folder: ") + ex.Message, Theme.Red);
+            }
+        }
+
         private static void OpenFolder(string dir)
         {
             Directory.CreateDirectory(dir);
@@ -812,8 +857,12 @@ namespace LethalFlowLauncher
 
         // ---------- Anzeige ----------
 
+        private (string de, string en) statusTexts = ("", "");
+
         private void SetStatus(string text, Color? color = null)
         {
+            // Beide Sprachen merken, damit ein Sprachwechsel auch die stehende Meldung umstellt
+            statusTexts = text != null && text == (L.En ? L.Last.en : L.Last.de) ? L.Last : (text, text);
             lblStatus.Text = text;
             lblStatus.ForeColor = color ?? Theme.Text;
         }

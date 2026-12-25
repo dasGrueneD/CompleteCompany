@@ -35,6 +35,7 @@ namespace LethalFlow.Modules.Jarvis
             ("who is alive", "wer lebt"), ("who's alive", "wer lebt"), ("is anyone alive", "lebt noch wer"), ("anyone alive", "lebt noch wer"),
             ("shut up", "sei still"), ("be quiet", "sei still"), ("talk again", "rede wieder"), ("speak again", "rede wieder"), ("you can talk", "rede wieder"),
             ("never mind", "vergiss es"), ("forget it", "vergiss es"), ("take off", "abheben"), ("lift off", "abheben"),
+            ("draw attention to me", "leuchtfackel"), ("get their attention", "leuchtfackel"), ("signal flare", "leuchtfackel"), ("fire a flare", "leuchtfackel"), ("launch a flare", "leuchtfackel"),
             ("way back", "rückweg"), ("fire exit", "notausgang"), ("emergency exit", "notausgang"), ("main entrance", "haupteingang"), ("front door", "haupteingang"),
             ("ship status", "schiffsstatus"), ("black box", "blackbox"), ("death message", "todesnachricht"), ("last message", "letzte nachricht"),
             ("play the message", "nachricht abspielen"), ("play message", "nachricht abspielen"), ("play the recording", "aufnahme abspielen"), ("play recording", "aufnahme abspielen"),
@@ -47,7 +48,7 @@ namespace LethalFlow.Modules.Jarvis
             ("bunker spider", "bunkerspinne"), ("hoarding bug", "plünderkäfer"), ("snare flea", "schlingfloh"), ("spore lizard", "sporenechse"), ("coil head", "coil"),
             ("baboon hawk", "pavianfalke"), ("old bird", "roboter"), ("tulip snake", "tulpenschlange"), ("eyeless dog", "hund"), ("forest giant", "riese"), ("earth leviathan", "sandwurm"),
             ("fuse box", "sicherungskasten"), ("breaker box", "sicherungskasten"), ("how many", "wie viele"), ("how much", "wieviel"), ("how much is", "was kostet"), ("how much does", "was kostet"), ("how much are", "was kosten"), ("how much do", "was kosten"),
-            ("a i", "ki"), ("all traps off", "alle fallen aus"), ("drone get the loot", "drohne hol die beute"), ("follow me", "folge mir"),
+            ("a i", "ki"), ("all traps off", "alle fallen aus"), ("drone get the loot", "drohne hol die beute"), ("drone sonar", "drohne sonar"), ("drone camera", "drohne kamera"), ("drone's camera", "drohne kamera"), ("camera of the drone", "drohne kamera"), ("how is the drone doing", "drohne sonar"), ("how does it look at the ship", "drohne sonar"), ("how does the ship look", "drohne sonar"), ("follow me", "folge mir"),
             ("light on", "licht an"), ("lights on", "licht an"), ("light off", "licht aus"), ("lights off", "licht aus"),
             ("turn on", "an"), ("turn off", "aus"), ("switch on", "an"), ("switch off", "aus"), ("shut down", "aus"),
             ("note to myself", "nachricht an mich"), ("note to self", "nachricht an mich"), ("message to myself", "nachricht an mich"), ("message to me", "nachricht an mich"),
@@ -104,7 +105,7 @@ namespace LethalFlow.Modules.Jarvis
             { "hand", "hand" }, { "holding", "hand" }, { "show", "zeig" }, { "terminal", "terminal" }, { "radar", "radar" }, { "map", "karte" }, { "screen", "bildschirm" }, { "monitor", "bildschirm" },
             { "follow", "verfolge" }, { "track", "verfolge" },
             // Rückweg
-            { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
+            { "flare", "leuchtfackel" }, { "flares", "leuchtfackel" }, { "lost", "verloren" }, { "out", "raus" }, { "trail", "spur" }, { "trails", "spuren" }, { "glow", "leuchten" }, { "must", "müssen" },
             // Schiff
             { "ship", "schiff" }, { "light", "licht" }, { "lights", "licht" }, { "on", "an" }, { "off", "aus" }, { "door", "tür" }, { "doors", "türen" }, { "gate", "tor" },
             { "open", "öffne" }, { "close", "schließe" }, { "shut", "schließe" }, { "teleport", "teleport" }, { "teleporter", "teleport" }, { "beam", "beamen" },

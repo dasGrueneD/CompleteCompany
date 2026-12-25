@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 
 namespace LethalFlowLauncher
@@ -7,6 +8,9 @@ namespace LethalFlowLauncher
     {
         public static bool En = !CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("de");
 
-        public static string S(string de, string en) => En ? en : de;
+        /// <summary>Zuletzt geholter Text in beiden Sprachen (für die Statuszeile, siehe MainForm.SetStatus).</summary>
+        [ThreadStatic] public static (string de, string en) Last;
+
+        public static string S(string de, string en) { Last = (de, en); return En ? en : de; }
     }
 }

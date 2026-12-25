@@ -40,7 +40,7 @@ Jarvis is a voice companion that runs on your PC without internet. He listens fo
 - **Communication:** messages to a teammate, to everyone or to yourself. With a switched-on walkie messages go out anywhere, without one they wait until you are back at the ship.
 - **Building:** with a switched-on walkie open and close doors, switch off turrets, mines and all traps, find the exit, show the way back
 - **Drone:** "drone, get the loot"
-- **Emergency:** play the blackbox message of a dead teammate, revive a teammate at the bunk bed
+- **Emergency:** play the blackbox message of a dead teammate, revive a teammate at the bunk bed, fire a flare
 - **Fun:** jokes, stories, music
 - **Controls:** "stop" makes him quiet at once, "be quiet" switches his warnings off, "talk again" switches them on
 
@@ -50,7 +50,7 @@ Jarvis warns about monsters and hints at things, but keeps the game mysterious. 
 
 The most important commands also work in the chat with "!":
 
-`!status` `!health` `!battery` `!inventory` `!time` `!quota` `!money` `!loot` `!weather` `!sale` `!monsters` `!contract` `!ship` `!lights` `!door open` `!door close` `!tp name` `!inverse` `!land` `!takeoff` `!horn` `!wayback` `!drone` `!crew` `!info name` `!joke` `!stop`
+`!status` `!health` `!battery` `!inventory` `!time` `!quota` `!money` `!loot` `!weather` `!sale` `!monsters` `!contract` `!ship` `!lights` `!door open` `!door close` `!tp name` `!inverse` `!land` `!takeoff` `!horn` `!wayback` `!drone` `!flare` `!crew` `!info name` `!joke` `!stop`
 
 - Answer Jarvis' questions with `!yes` or `!no`.
 - `!help` or `!commands` shows the list in the chat.
@@ -96,17 +96,19 @@ Purely visual and only on your own PC. Every part can be switched off, and it ta
 - **Inventory plus:** more slots, number keys, quick drop, battery bar
 - **Utility slot visible:** the TAB slot is shown next to the inventory
 - **Drop everything** with Q
+- **Flare** with L (skill): fires a red signal flare from the tank on your back, up to three per day. Monsters hear the bang
 - **Fist fight** with F
 - **Shop:** shotgun, ammo and knife in the store
 - **Assault rifle** and revolver
 - **Bigger batteries** and **dimming flashlights**
 - **Spray can:** change colour and size, erase, never runs empty
 - **Alone's emotes:** 64 extra emotes with music when Alone's TooManyEmotes is installed
-- **Posters:** poster packs made for LethalPosters show up in the ship
+- **Posters:** the ship shows different posters at every game start. The host puts own images (PNG/JPG) into `%AppData%\LethalFlow\poster` and everyone in the lobby sees them. A few starter posters are included. Poster packs made for LethalPosters still work
 - **Signature colour:** your own colour for glowing trails and spray paint
 
 ### Display
-- **HUD** for health, stamina and battery
+- **HUD** for health, stamina and battery. Weight in lb or kg. Three display styles to choose from (oscilloscope box, lens with pixel face, visor edge), switchable or off in Modify Flow without a restart
+- **Sonar map** (skill): a small floor plan in the Jarvis display. Three levels for 10, 15 and 20 m, showing doors and radar boosters, then mines, then turrets. Never shows monsters. "Jarvis, drone sonar" shows the area around the drone for 5 seconds
 - **Crosshair**, **hit marker** and bigger **name tags**
 - **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**

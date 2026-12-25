@@ -229,7 +229,7 @@ namespace LethalFlow.Modules.Menu
             ("lf-terminal", "Terminal", L.T("Terminal-Befehle, Startbildschirm und Farben.", "Terminal commands, start screen and colours."),
                 new[] { "Terminal", "Terminal-Farben" }),
             ("lf-spiel", L.T("Spieler & Ausrüstung", "Player & gear"), L.T("Ausdauer, Heilung, Akkus, Taschenlampen, Werkzeuge, Anzüge und Shop.", "Stamina, healing, batteries, flashlights, tools, suits and shop."),
-                new[] { "Ausdauer", "Regeneration", "Akkus", "Taschenlampen", "Sprühdose", "Faustkampf", "Alles fallen lassen", "Shop", "Mond-Besuche" }),
+                new[] { "Ausdauer", "Regeneration", "Akkus", "Taschenlampen", "Sprühdose", "Faustkampf", "Alles fallen lassen", "Leuchtfackel", "Shop", "Mond-Besuche" }),
             ("lf-fair", "Late Game & Fairness", L.T("Damit späte Quoten fair bleiben: Beute retten, Wiederbeleben, Käufe behalten, Wetter-Bonus, Fundstücke.", "Keeps late quotas fair: save loot, revive, keep purchases, weather bonus, remnants."),
                 new[] { "Beute retten", "Wiederbeleben am Bett", "Riesen", "Käufe behalten", "Wetter-Bonus", "Fundstücke", "Leichen", "Alles verkaufen" }),
             ("lf-monster", L.T("Monster & Fallen", "Monsters & traps"), L.T("Neue Monster-Ideen, Fallen gegen Monster und was nach dem Tod passiert.", "New monster ideas, traps against monsters and what happens after death."),
@@ -248,7 +248,7 @@ namespace LethalFlow.Modules.Menu
             { "Tab-Platz", "AUS-0" }, { "Scan-Liste", "AUS-8.1" }, { "Trefferanzeige", "CRW-12" }, { "Leuchtspuren", "AUS-9.1,AUS-9.2,AUS-9.3" },
             { "Schiffsfenster", "SCH-1,SCH-2" }, { "Im All nach draußen", "SCH-3" }, { "Touchscreen", "SCH-12" }, { "Zwei Radarkarten", "SCH-11" },
             { "Drohne", "SCH-6,SCH-7" }, { "Drohnen-Ansicht", "SCH-6" }, { "Bodycam", "NEU-8" },
-            { "Sprühdose", "AUS-10.1" }, { "Faustkampf", "KOE-0" }, { "Alles fallen lassen", "AUS-00" },
+            { "Sprühdose", "AUS-10.1" }, { "Faustkampf", "KOE-0" }, { "Alles fallen lassen", "AUS-00" }, { "Leuchtfackel", "AUS-11" },
             { "Wiederbeleben am Bett", "CRW-6" }, { "Riesen", "CRW-9" }, { "Fundstücke", "CRW-2" }, { "Leichen", "CRW-2" },
             { "Fallen treffen Monster", "CRW-10" }, { "Monstern zuschauen", "CRW-13" }, { "Beute retten", "WIR-9" }, { "Käufe behalten", "WIR-10" },
         };
@@ -305,9 +305,11 @@ namespace LethalFlow.Modules.Menu
             E(sVoice, Jarvis.Jarvis.CfgMonsterWarn, L.T("Monster-Warnungen von selbst", "Monster warnings on its own"));
             E(sVoice, Jarvis.Extras.CfgWhisper, L.T("Flüstern (selten, allein im Gebäude)", "Whispers (rare, alone in the building)"));
             E(sVoice, Jarvis.Jarvis.CfgSaleChance, L.T("Sale beim Landen ansagen (%)", "Announce sale at landing (%)"), 0f, 100f);
-            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Anzeige (Oszilloskop-Linie)", "Display (oscilloscope line)"));
-            E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
+            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Jarvis-Anzeige", "Jarvis display"));
             E(sVoice, Gameplay.Hud.healthShow, L.T("Leben anzeigen", "Show health"));
+            E(sVoice, Jarvis.Sonar.CfgPulse, L.T("Sonar-Puls alle (Sekunden)", "Sonar pulse every (seconds)"), 2f, 8f);
+            E(sVoice, Jarvis.Sonar.CfgFilm, L.T("Drohnenbild im Orbit", "Drone picture in orbit"));
+            E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
             rows.Add(new MenuRow { Section = sVoice, Label = L.T("Stimme testen", "Test voice"), Desc = L.T("Jarvis sagt einen kurzen Satz (nur im Spiel, nicht im Hauptmenü).", "Jarvis says a short sentence (only in game, not in the main menu)."), ButtonText = L.T("Testen", "Test"),
                 Button = () => { var b = Jarvis.JarvisBehaviour.Instance; if (b != null) b.TestVoice(); } });
             E(sMates, Jarvis.Jarvis.CfgShare, L.T("Andere hören meinen Jarvis", "Others hear my Jarvis"));

@@ -29,7 +29,7 @@ namespace LethalFlow.Modules.Skills
                 "AUS-6.1", "AUS-6.2", "AUS-7.1", "AUS-7.2", "AUS-8.1", "AUS-8.2", "AUS-9.1", "AUS-9.2", "AUS-9.3", "AUS-10.1" })
                 SkillLogic.MarkDone(id);
             // Jarvis-Module (Sperren in Jarvis/Commands.cs, Ship.cs, Support.cs, World.cs, Extras.cs)
-            foreach (var id in new[] { "JAR-2", "JAR-3", "JAR-4", "JAR-5", "JAR-6", "JAR-7", "JAR-10", "JAR-12", "JAR-13", "JAR-14", "JAR-15" })
+            foreach (var id in new[] { "JAR-2", "JAR-3", "JAR-4", "JAR-5", "JAR-6", "JAR-7", "JAR-10", "JAR-12", "JAR-13", "JAR-14", "JAR-15", "JAR-16" })
                 SkillLogic.MarkDone(id);
         }
 

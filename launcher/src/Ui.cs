@@ -23,6 +23,8 @@ namespace LethalFlowLauncher
         public static readonly Color Dim = Color.FromArgb(140, 133, 120);
         public static readonly Color Red = Color.FromArgb(224, 64, 47);
         public static readonly Color CloseRed = Color.FromArgb(232, 17, 35);
+        public static readonly Color Discord = Color.FromArgb(0x58, 0x65, 0xF2);   // Discord-Blau
+        public static readonly Color DiscordHot = Color.FromArgb(0x71, 0x7C, 0xF5);
         public static readonly Color Green = Color.FromArgb(120, 200, 90);
 
         public static Font Mono(float size, FontStyle st = FontStyle.Regular) => new Font("Consolas", size, st);
@@ -303,7 +305,7 @@ namespace LethalFlowLauncher
     /// <summary>Kleiner gezeichneter Knopf oben rechts (Zahnrad, Sprache).</summary>
     internal sealed class IconButton : Control
     {
-        public enum Kind { Gear, Text }
+        public enum Kind { Gear, Text, Discord }
         public Kind Glyph;
         public bool Active;
         private bool hot;
@@ -332,12 +334,34 @@ namespace LethalFlowLauncher
                 using (var b = new SolidBrush(hot || Active ? Theme.Hover : Theme.Back)) g.FillPath(b, path);
                 using (var p = new Pen(hot || Active ? Theme.Orange : Theme.OrangeDim)) g.DrawPath(p, path);
             }
-            if (Glyph == Kind.Gear) DrawGear(g, c, Width / 2f, Height / 2f, 9f);
+            if (Glyph == Kind.Discord)
+            {
+                using (var path = Theme.Round(new RectangleF(0.5f, 0.5f, Width - 2f, Height - 2f), 7))
+                using (var b = new SolidBrush(hot ? Theme.DiscordHot : Theme.Discord)) g.FillPath(b, path);
+                DrawChat(g, Color.White, Width / 2f - 0.5f, Height / 2f - 0.5f);
+            }
+            else if (Glyph == Kind.Gear) DrawGear(g, c, Width / 2f, Height / 2f, 9f);
             else
             {
                 var r = new Rectangle(0, 0, Width - 14, Height);
                 TextRenderer.DrawText(g, Text, Font, r, c, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 Theme.Caret(g, c, Width - 12, Height / 2f, 3.5f);
+            }
+        }
+
+        /// <summary>Eigenes Zeichen für den Discord-Knopf (nicht das geschützte Logo): Sprechblase mit zwei Augen.</summary>
+        private static void DrawChat(Graphics g, Color c, float cx, float cy)
+        {
+            using (var path = Theme.Round(new RectangleF(cx - 9.5f, cy - 7.5f, 19f, 13f), 5f))
+            using (var b = new SolidBrush(c))
+            {
+                g.FillPath(b, path);
+                g.FillPolygon(b, new[] { new PointF(cx - 5.5f, cy + 4.5f), new PointF(cx + 1f, cy + 4.5f), new PointF(cx - 5.5f, cy + 9.5f) });
+            }
+            using (var b = new SolidBrush(Theme.Discord))
+            {
+                g.FillEllipse(b, cx - 5.6f, cy - 3.2f, 3.6f, 4.4f);
+                g.FillEllipse(b, cx + 2f, cy - 3.2f, 3.6f, 4.4f);
             }
         }
 

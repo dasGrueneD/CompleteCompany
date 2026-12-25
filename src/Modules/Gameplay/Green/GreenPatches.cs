@@ -183,6 +183,7 @@ namespace LethalFlow.Modules.Gameplay.Green
         }
         private static MineshaftElevatorController MapLift() =>
             !GreenBuilding.Active ? Object.FindObjectOfType<MineshaftElevatorController>() : MapInGreen() ? GreenBuilding.Elevator : RoundManager.Instance.currentMineshaftElevator;
+        private static float noExitUntil;   // beim Abflug ist das Gebäude schon weg: nicht in jedem Bild neu suchen und warnen
         private static Vector3 MapExit(bool getTeleportPosition, bool getOutsideEntrance)
         {
             if (!getOutsideEntrance && MapInGreen())
@@ -190,7 +191,10 @@ namespace LethalFlow.Modules.Gameplay.Green
                 var e = GreenBuilding.MainInside();
                 if (e != null) return getTeleportPosition && e.entrancePoint != null ? e.entrancePoint.position : e.transform.position;
             }
-            return RoundManager.FindMainEntrancePosition(getTeleportPosition, getOutsideEntrance);
+            if (Time.realtimeSinceStartup < noExitUntil) return Vector3.zero;   // Null heißt für das Spiel: keine Linie
+            var exit = RoundManager.FindMainEntrancePosition(getTeleportPosition, getOutsideEntrance);
+            if (exit == Vector3.zero) noExitUntil = Time.realtimeSinceStartup + 5f;
+            return exit;
         }
     }
 }

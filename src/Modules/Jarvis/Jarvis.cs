@@ -30,7 +30,8 @@ namespace LethalFlow.Modules.Jarvis
         internal static ConfigEntry<string> CfgHotword, CfgKey, CfgNick, CfgAliases;
         internal static Menu.FlowKey KeyTalk;
         internal static ConfigEntry<float> CfgVolume, CfgSpeed, CfgHotwordConf, CfgListenSeconds;
-        internal static ConfigEntry<bool> CfgMonsterWarn, CfgIndicator;
+        internal static ConfigEntry<bool> CfgMonsterWarn;
+        internal static ConfigEntry<HudModel> CfgIndicator;
         internal static ConfigEntry<float> CfgChatHide, CfgSaleChance;
         internal static ConfigEntry<bool> CfgRadio, CfgWarnings, CfgLogHeard, CfgWalkieOnly, CfgBuyConfirm, CfgShipCmds, CfgLeverCmd;
         internal static ConfigEntry<JarvisOutput> CfgOutput;
@@ -74,6 +75,18 @@ namespace LethalFlow.Modules.Jarvis
             }
         }
 
+        /// <summary>„Anzeige“ war bis 1.10 ein Schalter (true/false) und ist jetzt eine Auswahl. Der alte Wert wird übernommen: true = Oszilloskop, false = Aus.</summary>
+        private static ConfigEntry<HudModel> BindModel(ConfigFile c)
+        {
+            var raw = c.Bind(Section, "Anzeige", "", "");   // Rohtext aus der Datei, leer = noch kein Eintrag
+            string old = raw.Value.Trim();
+            c.Remove(raw.Definition);
+            var e = c.Bind(Section, "Anzeige", HudModel.Oszilloskop, "Jarvis-Anzeige oben links: zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet. Aus = keine Anzeige, der Chat sitzt dann unten links wie im Spiel. Oszilloskop = Linie unter der Ausdauer mit dem Chat darunter. Linse = Kameraauge mit Leben und Ausdauer als Ring, beim Sprechen erscheint ein Pixel-Gesicht. Visierrand = Leben und Ausdauer als Linien in der Bildschirmecke.");
+            if (old.Equals("false", StringComparison.OrdinalIgnoreCase)) e.Value = HudModel.Aus;
+            else if (Enum.TryParse(old, true, out HudModel m) && Enum.IsDefined(typeof(HudModel), m)) e.Value = m;
+            return e;
+        }
+
         public static void Install()
         {
             var c = LethalFlowPlugin.Cfg;
@@ -93,7 +106,8 @@ namespace LethalFlow.Modules.Jarvis
             CfgRadio = c.Bind(Section, "Funk-Klang", true, "Stimme klingt wie über Funk (etwas blechern).");
             CfgOutput = c.Bind(Section, "Ausgabe", JarvisOutput.NurStimme, "Nur Stimme: wie bisher. StimmeUndChat: jeder Satz steht auch in deinem Chat. NurChat: nur Chat, keine Sprachausgabe auf diesem PC. Nur du siehst die Zeilen.");
             CfgWarnings = c.Bind(Section, "Warnungen", true, "Jarvis meldet sich von selbst (wenig Leben, schwache Batterie, spät, zu schwer, Quote voll).");
-            CfgIndicator = c.Bind(Section, "Anzeige", true, "Jarvis-Anzeige (Oszilloskop-Linie): zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet.");
+            CfgIndicator = BindModel(c);
+            Sonar.Install(c, Section);
             CfgChatHide = c.Bind(Section, "Chat ausblenden nach (Sekunden)", 10f, new ConfigDescription("So lange bleibt der Chat nach einer neuen Nachricht sichtbar, dann blendet er ganz aus (nur mit Anzeige an).", new AcceptableValueRange<float>(2f, 60f)));
             CfgSaleChance = c.Bind(Section, "Sale von allein ansagen (%)", 33f, new ConfigDescription("Beim Landen sagt Jarvis mit dieser Wahrscheinlichkeit von selbst die Shop-Angebote an (nur wenn es welche gibt; 0 = nie, 100 = immer).", new AcceptableValueRange<float>(0f, 100f)));
             CfgMonsterWarn = c.Bind(Section, "Monster-Warnungen", true, "Jarvis warnt von selbst, wenn ein Monster nah ist (gescannte beim Namen).");
@@ -144,7 +158,7 @@ namespace LethalFlow.Modules.Jarvis
             var go = new GameObject("LethalFlow.Jarvis") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
             go.AddComponent<JarvisBehaviour>().Init(modelDir, piperDir, voicePath);
-            JarvisHud.Create(); // 0.25: Oszilloskop-Linie
+            JarvisHud.Create();
         }
 
         // ---------- Grammatik ----------
