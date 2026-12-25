@@ -8,6 +8,7 @@ namespace LethalFlow.Modules.Menu
     {
         private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
+            { "Beidseitig sichtbar", "Visible from both sides" },
             // Winterlook
             { "Schneefall (%)", "Snowfall (%)" },
             { "Schnee am Boden", "Snow on the ground" },
@@ -513,6 +514,7 @@ namespace LethalFlow.Modules.Menu
         private static readonly Dictionary<string, string> Descs = new Dictionary<string, string>
         {
             // Winterlook
+            { "Gräser, Blätter und Büsche verschwinden nicht mehr, wenn man sie von der anderen Seite ansieht. Büsche verdecken dadurch etwas mehr Sicht.", "Grass, leaves and bushes no longer vanish when seen from the other side. Bushes block a little more view because of this." },
             { "Schaltet den ganzen Winterlook an oder aus.", "Turns the whole winter look on or off." },
             { "Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", "How heavily it snows outside. 0 = no snowfall. It does not snow in rain, storms or floods." },
             { "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.", "The ground of the moons is white. Moons that already have snow stay as they are." },

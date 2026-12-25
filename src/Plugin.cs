@@ -187,6 +187,7 @@ namespace LethalFlow
                 Modules.Gameplay.Feel.Ping.Install);   // 0.80   // 0.71 Skill KOS-9
             if (Enabled("Winterlook", "Winterlicher Look: Schneefall, weißer Boden, Lichterkette, Weihnachtsbaum, Fußstapfen, Glöckchen und Jarvis-Sprüche."))
                 Run("Winterlook", Modules.Winter.WinterLook.Install);
+            Run("Pflanzen", Modules.Gameplay.Plants.Install);
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");

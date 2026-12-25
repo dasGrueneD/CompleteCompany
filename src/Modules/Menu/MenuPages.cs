@@ -219,7 +219,7 @@ namespace LethalFlow.Modules.Menu
             ("lf-hud", L.T("Anzeige & HUD", "Display & HUD"), L.T("Fadenkreuz, HUD, Tab-Platz, Scan-Liste und alles, was auf deinem Bildschirm liegt. Nur auf deinem PC.", "Crosshair, HUD, utility slot, scan list and everything on your screen. Only on your PC."),
                 new[] { "Fadenkreuz", "HUD", "Tab-Platz", "Scan-Liste", "Angebote beim Landen", "Namensschilder", "Trefferanzeige", "Leuchtspuren", "Signaturfarbe", "Inventar-Plus", "Chat im Rahmen" }),
             ("lf-grafik", L.T("Grafik & Himmel", "Graphics & sky"), L.T("Bildqualität, Planeten im All und Himmel.", "Image quality, planets in space and sky."),
-                new[] { "HD-Grafik", "Planeten-Look", "Weltraum-Himmel", "Licht vom Himmel", "NavMesh" }),
+                new[] { "HD-Grafik", "Planeten-Look", "Weltraum-Himmel", "Licht vom Himmel", "Pflanzen", "NavMesh" }),
             ("lf-winter", L.T("Winterlook", "Winter look"), L.T("Schnee, Lichterkette, Weihnachtsbaum und Glöckchen. Nur auf deinem PC, den Platz des Baums bestimmt der Host.", "Snow, fairy lights, Christmas tree and bells. Only on your PC, the host picks the tree's spot."),
                 new[] { "Winterlook" }),
             ("lf-schiff", L.T("Schiff", "Ship"), L.T("Fenster, Monitore, Radar und das Schiff im All.", "Windows, monitors, radar and the ship in space."),
