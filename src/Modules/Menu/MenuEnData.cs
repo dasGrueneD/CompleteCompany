@@ -8,6 +8,7 @@ namespace LethalFlow.Modules.Menu
     {
         private static readonly Dictionary<string, string> Keys = new Dictionary<string, string>
         {
+            { "Beidseitig sichtbar", "Visible from both sides" },
             // Winterlook
             { "Schneefall (%)", "Snowfall (%)" },
             { "Schnee am Boden", "Snow on the ground" },
@@ -513,12 +514,13 @@ namespace LethalFlow.Modules.Menu
         private static readonly Dictionary<string, string> Descs = new Dictionary<string, string>
         {
             // Winterlook
+            { "Gräser, Blätter und Büsche verschwinden nicht mehr, wenn man sie von der anderen Seite ansieht. Büsche verdecken dadurch etwas mehr Sicht.", "Grass, leaves and bushes no longer vanish when seen from the other side. Bushes block a little more view because of this." },
             { "Schaltet den ganzen Winterlook an oder aus.", "Turns the whole winter look on or off." },
             { "Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", "How heavily it snows outside. 0 = no snowfall. It does not snow in rain, storms or floods." },
             { "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.", "The ground of the moons is white. Moons that already have snow stay as they are." },
             { "Die Lieferrakete spielt „We Wish You a Merry Christmas“ statt ihrer normalen Musik.", "The delivery rocket plays \"We Wish You a Merry Christmas\" instead of its normal music." },
             { "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.", "There is snow on the roofs, rocks and trees of the moons." },
-            { "Auf Dach und Laufsteg des Schiffs liegt Schnee.", "There is snow on the ship's roof and catwalk." },
+            { "Auf dem Dach des Schiffs liegt Schnee.", "There is snow on the ship's roof." },
             { "Tannengirlande mit bunten Lichtern am Geländer des Schiffs, einige Farben blinken.", "Fir garland with colourful fairy lights on the ship's railing, some colours blink." },
             { "Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", "Where the Christmas tree stands on the ship. HOST setting, applies to everyone." },
             { "Wer ein Gebäude betritt, hinterlässt bei den ersten 10 Schritten Schnee, der wieder schmilzt.", "Anyone entering a building leaves snow with their first 10 steps, which then melts." },

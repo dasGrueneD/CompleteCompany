@@ -73,6 +73,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Light from the sky:** the Milky Way tints the ship in orbit
 - **Drone:** a visible drone behind the ship in space and above the roof on the moon
 - **Drone view:** the outside camera monitor shows a live image from the drone in orbit
+- **Plants:** grass, leaves and bushes stay visible from both sides
 - **Landing approach:** space stays outside the windows until the ship really starts landing
 - **Outside in space:** walk onto the catwalk and up the roof ladder in orbit
 - **Two radar maps:** the terminal has its own radar map
