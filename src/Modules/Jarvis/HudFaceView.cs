@@ -132,9 +132,6 @@ namespace LethalFlow.Modules.Jarvis
                 Put(state, i.State == HudState.Still ? jarvis : JarvisHud.StateText(i.State) + num);
                 labelA = Mathf.MoveTowards(labelA, !i.Jarvis ? 0f : i.State == HudState.Still ? 0.75f : 1f, i.Dt * 5f);
                 Fade(state, labelA);
-                Plate(state, LensFace.Cx - state.preferredWidth / 2f, LensFace.Cy + LensFace.R + 26f, Mathf.Min(1f, labelA * 1.35f));
-                if (batteryA > 0f) paint.Pen.Under.Disc(LensFace.Cx - LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, HudPen.Back * batteryA));
-                if (weightA > 0f) paint.Pen.Under.Disc(LensFace.Cx + LensFace.CornerX, LensFace.Cy - LensFace.CornerY, 14f, new Color(0f, 0f, 0f, HudPen.Back * weightA));
             }
             else
             {
@@ -146,18 +143,8 @@ namespace LethalFlow.Modules.Jarvis
                 battery.rectTransform.anchoredPosition = new Vector2(31f, -visor.RowY);
                 weight.rectTransform.anchoredPosition = new Vector2(31f + (batteryA > 0f ? (battery.preferredWidth + 12f) * batteryA : 0f), -visor.RowY);
             }
-            if (visor != null)
-            {
-                Plate(name, 31f, 36f, visor.LabelAlpha); Plate(state, 31f, 50f, visor.LabelAlpha);
-                Plate(battery, 31f, visor.RowY, batteryA); Plate(weight, weight.rectTransform.anchoredPosition.x, visor.RowY, weightA);
-            }
             Fade(battery, batteryA); Fade(weight, weightA);
             paint.SetVerticesDirty();
-        }
-
-        private void Plate(TMP_Text t, float x, float baseline, float alpha)
-        {
-            if (alpha > 0.01f && t.text.Length > 0) paint.Pen.Plate(x - 1f, baseline - t.fontSize * 0.72f, t.preferredWidth + 2f, t.fontSize * 0.78f, alpha);
         }
 
         private static void Put(TMP_Text t, string s) { if (t.text != s) t.text = s; }
@@ -175,6 +162,7 @@ namespace LethalFlow.Modules.Jarvis
             t.fontStyle = FontStyles.Bold;   // die Spielschrift ist in dieser Größe sonst zu dünn
             t.enableWordWrapping = false; t.raycastTarget = false;
             r.gameObject.AddComponent<CanvasGroup>().alpha = 0f;
+            Hud.TextEdge.Around(t);
             return t;
         }
 

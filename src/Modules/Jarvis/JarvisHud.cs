@@ -108,7 +108,7 @@ namespace LethalFlow.Modules.Jarvis
             headGroup = head.gameObject.AddComponent<CanvasGroup>();
             title = Text(head, "JARVIS", TextAlignmentOptions.MidlineLeft, 0.6f, font);
             tag = Text(head, "", TextAlignmentOptions.MidlineRight, 1f, font);
-            Gameplay.Hud.TextPlate.Behind(title); Gameplay.Hud.TextPlate.Behind(tag);   // vor Schnee lesbar
+            Gameplay.Hud.TextEdge.Around(title); Gameplay.Hud.TextEdge.Around(tag);   // vor Schnee lesbar
 
             var l = Top(Child("Line", panel), 0, -12, 0, 12);        // Linie mittig auf der Oberkante, volle Breite
             line = l.gameObject.AddComponent<RawImage>();

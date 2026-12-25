@@ -132,33 +132,54 @@ namespace LethalFlow.Modules.Gameplay
                 HudView.instance.UpdateFromPlayer(__instance);
         }
 
-        /// <summary>Dunkle Fläche hinter einer kleinen Schrift, damit sie auch vor Schnee lesbar ist. Folgt der Breite des Textes.</summary>
-        internal sealed class TextPlate : MonoBehaviour
+        /// <summary>Feiner dunkler Rand um eine kleine Schrift, damit sie ohne Kasten auch vor Schnee lesbar ist.
+        /// Vier dunkle, leicht versetzte Kopien hinter der Schrift: das klappt mit jeder Schriftart und jedem Shader, auch bei Umlauten.</summary>
+        internal sealed class TextEdge : MonoBehaviour
         {
-            private TMP_Text text; private Image plate; private float next;
+            private const float Alpha = 0.6f;
+            private static readonly Vector2[] Dirs = { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) };
+            private TMP_Text text; private CanvasGroup group; private float width;
+            private readonly TextMeshProUGUI[] copies = new TextMeshProUGUI[4];
 
-            internal static void Behind(TMP_Text t)
+            internal static void Around(TMP_Text t, float width = 0.6f)
             {
-                var go = new GameObject("LethalFlow.TextPlate", typeof(RectTransform)) { layer = t.gameObject.layer };
-                var r = (RectTransform)go.transform; r.SetParent(t.transform.parent, false);
-                r.SetSiblingIndex(t.transform.GetSiblingIndex());   // direkt hinter der Schrift
-                go.AddComponent<LayoutElement>().ignoreLayout = true;
-                var p = t.gameObject.AddComponent<TextPlate>();
-                p.text = t; p.plate = go.AddComponent<Image>(); p.plate.raycastTarget = false; p.plate.color = new Color(0f, 0f, 0f, 0.7f); p.plate.enabled = false;
+                var e = t.gameObject.AddComponent<TextEdge>();
+                e.text = t; e.group = t.GetComponent<CanvasGroup>(); e.width = width;
+                for (int i = 0; i < Dirs.Length; i++)
+                {
+                    var go = new GameObject("LethalFlow.TextEdge", typeof(RectTransform)) { layer = t.gameObject.layer };
+                    go.transform.SetParent(t.transform.parent, false);
+                    go.transform.SetSiblingIndex(t.transform.GetSiblingIndex());   // direkt hinter der Schrift
+                    go.AddComponent<LayoutElement>().ignoreLayout = true;
+                    var c = e.copies[i] = go.AddComponent<TextMeshProUGUI>();
+                    c.font = t.font; c.fontSharedMaterial = t.fontSharedMaterial; c.fontStyle = t.fontStyle; c.fontWeight = t.fontWeight;
+                    c.alignment = t.alignment; c.margin = t.margin; c.richText = t.richText; c.characterSpacing = t.characterSpacing; c.wordSpacing = t.wordSpacing;
+                    c.enableWordWrapping = t.enableWordWrapping; c.overflowMode = t.overflowMode; c.raycastTarget = false; c.text = "";
+                }
             }
 
+            // Setter von TextMeshPro und RectTransform tun nichts, wenn der Wert gleich bleibt
             private void LateUpdate()
             {
-                if (Time.unscaledTime < next || plate == null) return;
-                next = Time.unscaledTime + 0.1f;
-                var b = text.textBounds;   // im Raum der Schrift
-                bool show = !string.IsNullOrEmpty(text.text) && b.size.x > 0.1f && b.size.x < 1000f;
-                if (plate.enabled != show) plate.enabled = show;
-                if (!show) return;
-                var r = plate.rectTransform;
-                r.pivot = new Vector2(0.5f, 0.5f); r.localRotation = transform.localRotation; r.localScale = transform.localScale;
-                r.position = transform.TransformPoint(b.center); r.sizeDelta = new Vector2(b.size.x + 4f, b.size.y + 3f);
+                var r = text.rectTransform; bool on = text.isActiveAndEnabled;
+                var c = new Color(0f, 0f, 0f, Alpha * text.color.a * (group != null ? group.alpha : 1f));
+                for (int i = 0; i < copies.Length; i++)
+                {
+                    var t = copies[i];
+                    if (t == null) return;
+                    if (t.enabled != on) t.enabled = on;
+                    if (!on) continue;
+                    var q = t.rectTransform;
+                    q.anchorMin = r.anchorMin; q.anchorMax = r.anchorMax; q.pivot = r.pivot; q.sizeDelta = r.sizeDelta;
+                    q.anchoredPosition3D = r.anchoredPosition3D + (Vector3)(Dirs[i] * width);
+                    q.localRotation = r.localRotation; q.localScale = r.localScale;
+                    if (t.fontSize != text.fontSize) t.fontSize = text.fontSize;
+                    if (t.text != text.text) t.text = text.text;
+                    if (t.color != c) t.color = c;
+                }
             }
+
+            private void OnDisable() { foreach (var t in copies) if (t != null) t.enabled = false; }
         }
 
         internal class HudView : MonoBehaviour
@@ -196,7 +217,7 @@ namespace LethalFlow.Modules.Gameplay
                 if (ok)
                 {
                     instance = this; staminaColor = staminaBar.color;
-                    TextPlate.Behind(staminaText); TextPlate.Behind(carryText);
+                    TextEdge.Around(staminaText); TextEdge.Around(carryText);
                     foreach (var grp in new[] { batteryGroup, flashlightGroup })   // Akku immer in der gleichen gelben Farbe
                         foreach (var gr in grp.GetComponentsInChildren<Graphic>(true)) gr.color = new Color(BatteryYellow.r, BatteryYellow.g, BatteryYellow.b, gr.color.a);
                 }

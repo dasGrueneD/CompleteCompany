@@ -17,11 +17,9 @@ namespace LethalFlow.Modules.Jarvis
         private const float Soft = 0.45f;   // weiche Kante (halbe Breite) gegen Treppchen
         private const float Halo = 0.38f;   // Stärke des Leuchtens direkt an der Kante
 
-        /// <summary>Dunkler Schatten unter Strichen und Schrift, damit sie auch vor Schnee lesbar bleiben. Wird vor allem anderen gezeichnet.</summary>
+        /// <summary>Dunkler Schatten unter den Strichen, damit sie auch vor Schnee lesbar bleiben. Wird vor allem anderen gezeichnet.</summary>
         internal readonly HudPen Under;
         internal float Shade = 0.5f;
-
-        internal const float Back = 0.65f;   // Deckkraft der Flächen hinter Schrift
 
         internal HudPen(bool shadow = true) { if (shadow) Under = new HudPen(false); }
 
@@ -29,9 +27,6 @@ namespace LethalFlow.Modules.Jarvis
 
         private static float Shadow(float glow) => glow > 0f ? Mathf.Max(2f, glow * 0.7f) : -1.3f;
         private Color Dark(Color c) => new Color(0f, 0f, 0f, c.a * Shade);
-
-        /// <summary>Weiche dunkle Fläche hinter einer Beschriftung.</summary>
-        internal void Plate(float x, float y, float w, float h, float alpha) { if (Under != null && w > 0f) Under.Rect(x, y, w, h, new Color(0f, 0f, 0f, Back * alpha), 6f); }
 
         private static Color A(Color c, float a) { c.a *= a; return c; }
 
