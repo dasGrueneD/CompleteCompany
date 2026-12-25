@@ -142,6 +142,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyPostfix)),
                 transpiler: new HarmonyMethod(typeof(ScrapEffects), nameof(BuyTranspiler)));
             h.Patch(AccessTools.Method(typeof(GrabbableObject), "LateUpdate"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(HoldPose)));
+            h.Patch(AccessTools.Method(typeof(PlayerControllerB), "LateUpdate"), postfix: new HarmonyMethod(typeof(TvHands), nameof(TvHands.AfterPlayer)) { priority = Priority.Last });
             h.Patch(AccessTools.Method(typeof(StartOfRound), "ShipLeave"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(RoundEnd)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "ConnectClientToPlayerObject"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(GlassMotionCamera)));
             h.Patch(AccessTools.Method(typeof(MenuManager), "Start"), postfix: new HarmonyMethod(typeof(ScrapEffects), nameof(GrabMenuShatter)));
@@ -321,7 +322,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         /// <summary>Nach der Vanilla-Haltung: eigene Items stehen aufrecht vor dem Spieler, Vorderseite zu ihm.
         /// Vanilla dreht nach der Handhaltung (schräg); unsere OBJ-Modelle sind aufrecht gebaut.</summary>
-        private static void HoldPose(GrabbableObject __instance)
+        internal static void HoldPose(GrabbableObject __instance)
         {
             var g = __instance;
             if (g.parentObject == null || g.playerHeldBy == null || !g.isHeld) return;
@@ -339,6 +340,11 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 g.transform.position = c.position + c.forward * (0.6f + p.Fwd) + c.right * (0.38f + p.Side) + c.up * (-0.22f - p.Down + bob);
                 g.transform.rotation = Quaternion.Euler(p.Tilt, Time.time * 35f + p.Yaw, p.Roll);
                 si.SetHoldScale(g.isPocketed ? 1f : p.Scale);
+                return;
+            }
+            if (d.Effect == Effect.Television)
+            {
+                TvHands.Place(g, si, p);   // Lage aus Kamera bzw. Schultern, nicht aus der Hand: die Hände greifen danach zu
                 return;
             }
             if (MirrorView.IsLooking(g))

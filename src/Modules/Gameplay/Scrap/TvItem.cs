@@ -27,6 +27,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private bool on;
         private long slot = -1;
         private float noiseUntil, nextFrame;
+        internal readonly TvHands hands = new TvHands();
 
         private void Start()
         {
@@ -59,6 +60,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private void OnDestroy()
         {
+            hands.End();
             if (mat != null) Destroy(mat);
             if (tex != null) Destroy(tex);
         }
@@ -67,6 +69,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         {
             on = to;
             slot = -1;
+            if (to) hands.Begin(); else hands.End();
             lamp.SetActive(to);
             if (mat.HasProperty("_EmissiveColor")) mat.SetColor("_EmissiveColor", to ? Color.white * Glow : Color.black);
             if (to) { hiss.volume = 0f; hiss.time = Random.Range(0f, 1f); hiss.Play(); } else hiss.Stop();

@@ -515,8 +515,8 @@ namespace LethalFlow.Modules.Gameplay.Ideas
     // Faust. Achsen-unabhängig über FromToRotation in Weltkoordinaten, gilt für die Ego-Arme und den ganzen Körper.
     internal static class FistPose
     {
-        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk, noGlove; public Renderer skin; }
-        private sealed class State
+        internal sealed class Arm { public Transform upper, lower, hand, thumb; public bool ego; public Vector3 upperRest; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk, noGlove; public Renderer skin; }
+        internal sealed class State
         {
             public readonly List<Arm[]> sets = new List<Arm[]>();   // je Satz: [0] links, [1] rechts
             public bool guard; public float guardW;
@@ -527,7 +527,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
 
         internal static void Clear() { foreach (var s in states.Values) HideGloves(s); states.Clear(); }
 
-        private static State Get(PlayerControllerB p, bool create)
+        internal static State Get(PlayerControllerB p, bool create)
         {
             if (p == null) return null;
             if (states.TryGetValue(p, out var s) && s.sets.Count > 0) return s;
@@ -568,7 +568,21 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             Vector3 c = Vector3.zero; int n = 0;
             foreach (var t in hand.GetComponentsInChildren<Transform>(true)) { if (t == hand || t.name.StartsWith("LF_") || t.name.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 || t.GetComponentInParent<GrabbableObject>() != null) continue; c += t.position; n++; }
             Vector3 fl = n > 0 ? hand.InverseTransformPoint(c / n) : hand.InverseTransformPoint(hand.position + (hand.position - lower.position));
-            return new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation, fistLocal = fl, handScale = hand.localScale };
+            return new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation, upperRest = upper.localPosition, thumb = Thumb(hand), fistLocal = fl, handScale = hand.localScale };
+        }
+
+        /// <summary>Daumen = der Finger, dessen Ansatz am nächsten am Handgelenk sitzt.</summary>
+        private static Transform Thumb(Transform hand)
+        {
+            Transform best = null; float min = float.MaxValue;
+            for (int i = 0; i < hand.childCount; i++)
+            {
+                var c = hand.GetChild(i);
+                if (!c.name.StartsWith("finger", System.StringComparison.OrdinalIgnoreCase)) continue;
+                float d = (c.position - hand.position).sqrMagnitude;
+                if (d < min) { min = d; best = c; }
+            }
+            return best;
         }
 
         internal static void SetGuard(PlayerControllerB p, bool on) { var s = Get(p, on); if (s != null) s.guard = on; }
@@ -731,7 +745,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             return go;
         }
 
-        private static void Aim(Transform bone, Vector3 childPos, Vector3 target, float w)
+        internal static void Aim(Transform bone, Vector3 childPos, Vector3 target, float w)
         {
             Vector3 cur = childPos - bone.position, want = target - bone.position;
             if (cur.sqrMagnitude < 1e-6f || want.sqrMagnitude < 1e-6f) return;
