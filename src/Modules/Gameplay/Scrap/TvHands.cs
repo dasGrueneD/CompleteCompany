@@ -21,7 +21,6 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private float since;
         private FistPose.State bent;
-        private static bool logged;
 
         internal void Begin() { since = Time.time; }
 
@@ -121,10 +120,6 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             if (f0.sqrMagnitude < 1e-8f || t0.sqrMagnitude < 1e-8f) return;
             var turn = Quaternion.LookRotation(finger, up) * Quaternion.Inverse(Quaternion.LookRotation(f0, t0));
             a.hand.rotation = Quaternion.Slerp(Quaternion.identity, turn, w) * a.hand.rotation;
-
-            if (logged || side == 0 || w < 1f) return;
-            logged = true;
-            LethalFlowPlugin.Log.LogInfo($"Fernseher-Griff: ego={a.ego} Arm {l1 + l2:0.00} m, Abstand Hand-Griff {Vector3.Distance(a.hand.position, wrist):0.000} m, Schulter verschoben {Vector3.Distance(a.upper.localPosition, a.upperRest):0.000}, Daumen {a.thumb.name}");
         }
 
         private static FistPose.Arm[] BodyArms(PlayerControllerB p)
