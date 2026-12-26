@@ -1,4 +1,4 @@
-// Winterlook am Schiff: Lichterkette, Weihnachtsbaum, Schneedecke, Glöckchen.
+// Winterlook am Schiff: Lichterkette, Weihnachtsbäume, Schneedecke, Glöckchen.
 // Alles hängt am Schiff und fliegt mit. Koordinaten = gelandetes Schiff in der Spielwelt (wie in OrbitOutside), Wurzel verschoben um -Elevator.
 using System;
 using System.Collections.Generic;
@@ -18,15 +18,16 @@ namespace LethalFlow.Modules.Winter
         private const int RailLayer = 28;
 
         private static Transform ship, root;
-        private static GameObject chain, tree, snow, treeLight;
-        private static int treePlace, snowWindows;
+        private static GameObject chain, trees, snow;
+        private static readonly List<GameObject> treeLights = new List<GameObject>();
+        private static int snowWindows;
 
         internal static void Refresh(StartOfRound sor, bool run)
         {
             if (!run || sor.elevatorTransform == null || WinterAssets.Template == null)
             {
                 if (root != null) Object.Destroy(root.gameObject);
-                root = null; ship = null; chain = tree = snow = null; treePlace = 0;
+                root = null; ship = null; chain = trees = snow = null; treeLights.Clear();
                 return;
             }
             if (root == null || ship != sor.elevatorTransform)
@@ -36,7 +37,7 @@ namespace LethalFlow.Modules.Winter
                 root = new GameObject("LFWinterSchiff").transform;
                 root.SetParent(ship, false);
                 root.localPosition = -Elevator;
-                chain = tree = snow = null; treePlace = 0;
+                chain = trees = snow = null; treeLights.Clear();
             }
 
             if (WinterLook.lights.Value && chain == null) chain = BuildChain(WinterLook.ChainId);
@@ -48,11 +49,26 @@ namespace LethalFlow.Modules.Winter
             if (WinterLook.shipSnow.Value && snow == null && still) { snowWindows = Ship.ShipWindows.Count; snow = BuildSnow(); }
             if (snow != null && snow.activeSelf != WinterLook.shipSnow.Value) snow.SetActive(WinterLook.shipSnow.Value);
 
-            int place = WinterLook.TreePlace;
-            if (place != treePlace && still) PlaceTree(sor, place);
+            bool wantTrees = WinterLook.TreesOn;
+            if (wantTrees && trees == null && still) BuildTrees(sor);
+            if (trees != null && trees.activeSelf != wantTrees) trees.SetActive(wantTrees);
             // Ein Punktlicht kostet rund 0,4 ms je Bild. Am Tag sieht man es nicht, also nur im All und ab der Dämmerung
             bool dark = sor.inShipPhase || (TimeOfDay.Instance != null && TimeOfDay.Instance.normalizedTimeOfDay > 0.55f);
-            if (treeLight != null && treeLight.activeSelf != dark) treeLight.SetActive(dark);
+            LightNearestTree(dark ? sor.activeCamera : null);
+        }
+
+        /// <summary>Nur der Baum, der der Kamera am nächsten ist, bekommt Licht. So kosten drei Bäume nicht mehr als einer.</summary>
+        private static void LightNearestTree(Camera cam)
+        {
+            GameObject near = null;
+            float best = float.MaxValue;
+            if (cam != null)
+                foreach (var l in treeLights)
+                {
+                    float d = (l.transform.position - cam.transform.position).sqrMagnitude;
+                    if (d < best) { best = d; near = l; }
+                }
+            foreach (var l in treeLights) if (l.activeSelf != (l == near)) l.SetActive(l == near);
         }
 
         private static GameObject Child(string name, Transform parent)
@@ -92,25 +108,39 @@ namespace LethalFlow.Modules.Winter
             return LightChain.Build(root, "LFLichterkette", ChainStyle.Load(style), Rails.Select(r => r.Select(p => new Vector3(p.x, RailTop, p.y)).ToArray()));
         }
 
-        // ---------- Weihnachtsbaum ----------
-        // Reihenfolge wie WinterLook.TreePlaces (ohne "Aus"); y ist nur die Höhe, ab der nach unten gemessen wird
-        private static readonly Vector3[] Spots = { new Vector3(-8.1f, 1.2f, -17.7f), new Vector3(-8.1f, 1.2f, -10.2f), new Vector3(12.4f, 1.2f, -19.1f), new Vector3(9.3f, 12f, -14.1f) };
-
-        private static void PlaceTree(StartOfRound sor, int place)
+        // ---------- Weihnachtsbäume ----------
+        // Platz, Größe (1 = 2 m hoch) und Höhe, falls kein Boden gefunden wird. y im Platz ist nur die Höhe, ab der nach unten gemessen wird
+        private static readonly (string name, Vector3 spot, float size, float floor)[] Trees =
         {
-            treePlace = place;
-            if (tree != null) tree.SetActive(place > 0);
-            if (place <= 0) return;
-            if (tree == null) tree = BuildTree(sor);
-            if (tree == null) return;
-            var spot = Spots[place - 1];
-            if (FloorAt(spot, ~(1 << RailLayer), out var hit)) spot.y = root.InverseTransformPoint(hit.point).y;
-            else
+            ("links vor der Tür", new Vector3(-8.1f, 1.2f, -10.2f), 1f, 0.25f),
+            ("Heck", new Vector3(12.2f, 1.2f, -18.6f), 1.8f, 0.25f),   // Mitte der Ecke, sonst stecken die Zweige im Geländer oder in der Wand
+            ("Dach", new Vector3(9.3f, 12f, -14.1f), 1.5f, 5.6f),
+        };
+
+        private static void BuildTrees(StartOfRound sor)
+        {
+            trees = Child("LFWeihnachtsbaeume", root);
+            var first = BuildTree(sor);
+            if (first == null) return;
+            for (int i = 0; i < Trees.Length; i++)
             {
-                spot.y = place == 4 ? 5.6f : 0.25f;
-                LethalFlowPlugin.Log.LogWarning($"Winterlook: kein Boden unter Baumplatz {place} gefunden, nehme feste Höhe.");
+                var (name, spot, size, floor) = Trees[i];
+                if (FloorAt(spot, ~(1 << RailLayer), out var hit)) spot.y = root.InverseTransformPoint(hit.point).y;
+                else
+                {
+                    spot.y = floor;
+                    LethalFlowPlugin.Log.LogWarning($"Winterlook: kein Boden unter dem Baum ({name}) gefunden, nehme feste Höhe.");
+                }
+                var go = i == Trees.Length - 1 ? first : Object.Instantiate(first, trees.transform);   // Modell und Materialien sind geteilt
+                go.name = "LFWeihnachtsbaum " + name;
+                go.transform.localPosition = spot;
+                go.transform.localScale = Vector3.one * size;
+                // Über der Spitze: Die Zweige zeigen nach oben und außen, ein Licht im Baum ließe alles darüber schwarz.
+                // Der Abstand wächst mit dem Baum, deshalb die Stärke im Quadrat
+                var light = AddLight(go.transform, new Vector3(0f, 3.2f, 0f), new Color(1f, 0.93f, 0.82f), 220f * size * size, 5f * size);
+                light.SetActive(false);
+                treeLights.Add(light);
             }
-            tree.transform.localPosition = spot;
         }
 
         /// <summary>Oberste Schiffsfläche unter einem Punkt (Schiffskoordinaten).</summary>
@@ -139,7 +169,7 @@ namespace LethalFlow.Modules.Winter
                     case "blink_a": mats[i] = LightChain.Glow("warm_a", new Color(1f, 0.68f, 0.3f), 0.5f, 1); break;
                     case "blink_b": mats[i] = LightChain.Glow("warm_b", new Color(1f, 0.68f, 0.3f), 0.5f, 2); break;
                 }
-            var go = Child("LFWeihnachtsbaum", root);
+            var go = Child("LFWeihnachtsbaum", trees.transform);
             Leaves(model);
             go.AddComponent<MeshFilter>().sharedMesh = model.Main;
             var r = go.AddComponent<MeshRenderer>();
@@ -150,8 +180,6 @@ namespace LethalFlow.Modules.Winter
             block.layer = RailLayer;
             var col = block.AddComponent<CapsuleCollider>();
             col.center = new Vector3(0f, 0.95f, 0f); col.radius = 0.45f; col.height = 1.9f;
-            // Über der Spitze: Die Zweige zeigen nach oben und außen, ein Licht im Baum ließe alles darüber schwarz
-            treeLight = AddLight(go.transform, new Vector3(0f, 3.2f, 0f), new Color(1f, 0.93f, 0.82f), 220f, 5f);
             return go;
         }
 

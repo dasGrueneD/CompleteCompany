@@ -87,7 +87,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
 - **Snowfall** and a **white ground** on the moons, snow on roofs, rocks, trees and the ship
 - **Fir garland with fairy lights** on the ship's railing, also in orbit
-- **Christmas tree** in one of four spots on the ship, chosen by the host
+- Three **Christmas trees** on the ship: by the door, at the stern and on the roof (host setting)
 - **White footprints** for the first steps inside a building, **breath clouds** outside
 - **Christmas song** from the delivery rocket
 - **Sleigh bells** when the ship takes off and a few Christmas lines from Jarvis

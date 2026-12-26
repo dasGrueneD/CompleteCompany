@@ -1,6 +1,6 @@
-// Winterlook: Schneefall, Schnee am Boden und auf dem Schiff, Lichterkette, Weihnachtsbaum, weiße Fußstapfen,
+// Winterlook: Schneefall, Schnee am Boden und auf dem Schiff, Lichterkette, Weihnachtsbäume, weiße Fußstapfen,
 // Glöckchen beim Abheben, Atemwolken, Jarvis-Sprüche. Rein optisch und nur auf dem eigenen PC.
-// Einzige Ausnahme: Den Platz des Baums bestimmt der Host (HostSync "winter.baum"), damit ihn alle am selben Platz sehen.
+// Einzige Ausnahme: Ob die Bäume stehen, bestimmt der Host (HostSync "winter.baum"), weil man nicht durch sie hindurchlaufen kann.
 
 using System;
 using BepInEx.Configuration;
@@ -16,10 +16,10 @@ namespace LethalFlow.Modules.Winter
     {
         internal const string Section = "Winterlook";
         private const string TreeKey = "winter.baum";
-        internal static readonly string[] TreePlaces = { "Aus", "Rechts vor der Tür", "Links vor der Tür", "Heck", "Dach" };
-        private static readonly string[] TreePlacesEn = { "Off", "Right of the door", "Left of the door", "Stern", "Roof" };
-        /// <summary>Englische Anzeige der Baumplätze, alles andere bleibt unverändert.</summary>
-        internal static string PlaceEn(string s) { int i = Array.IndexOf(TreePlaces, s); return i < 0 ? s : TreePlacesEn[i]; }
+        // Text statt Schalter: Hier stand bis 1.15.4 ein Platz. Alte Plätze werden beim Laden zum ersten Wert, "Aus" bleibt aus.
+        private const string TreesYes = "An", TreesNo = "Aus";
+        /// <summary>Englische Anzeige der Baum-Einstellung, alles andere bleibt unverändert.</summary>
+        internal static string TreesEn(string s) => s == TreesYes ? "On" : s == TreesNo ? "Off" : s;
         internal static ConfigEntry<bool> on, ground, cover, shipSnow, lights, steps, breath, lines, song;
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
@@ -38,14 +38,14 @@ namespace LethalFlow.Modules.Winter
             cover = c.Bind(Section, "Schnee auf Häusern und Felsen", true, "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.");
             shipSnow = c.Bind(Section, "Schnee auf dem Schiff", true, "Auf dem Dach des Schiffs liegt Schnee.");
             lights = c.Bind(Section, "Lichterkette", true, "Tannengirlande mit bunten Lichtern am Geländer des Schiffs, einige Farben blinken.");
-            tree = c.Bind(Section, "Weihnachtsbaum", TreePlaces[1], new ConfigDescription("Wo der Weihnachtsbaum am Schiff steht. HOST-Einstellung, gilt für alle.", new AcceptableValueList<string>(TreePlaces)));
+            tree = c.Bind(Section, "Weihnachtsbaum", TreesYes, new ConfigDescription("Weihnachtsbäume am Schiff: links vor der Tür, am Heck und auf dem Dach. HOST-Einstellung, gilt für alle.", new AcceptableValueList<string>(TreesYes, TreesNo)));
             steps = c.Bind(Section, "Weiße Fußstapfen", true, "Wer ein Gebäude betritt, hinterlässt bei den ersten 10 Schritten Schnee, der wieder schmilzt.");
             breath = c.Bind(Section, "Atemwolken", true, "Draußen sieht man den Atem der Spieler, beim Sprinten öfter.");
             bell = c.Bind(Section, "Glöckchen (%)", 60, new ConfigDescription("Lautstärke der Glöckchen, wenn das Schiff abhebt. 0 = aus.", new AcceptableValueRange<int>(0, 100)));
             song = c.Bind(Section, "Weihnachtslied der Lieferrakete", true, "Die Lieferrakete spielt „We Wish You a Merry Christmas“ statt ihrer normalen Musik.");
             lines = c.Bind(Section, "Jarvis-Weihnachtssprüche", true, "Jarvis sagt ab und zu etwas Weihnachtliches. Für die gemeinsamen Ansagen zählt die Einstellung des Hosts.");
             Menu.Live.Mark(Menu.LiveKind.Now, Section);
-            HostSync.Register(TreeKey, () => Mathf.Max(0, Array.IndexOf(TreePlaces, tree.Value)), 0f);
+            HostSync.Register(TreeKey, () => tree.Value == TreesNo ? 0f : 1f, 0f);
 
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(StartOfRound), nameof(StartOfRound.ShipLeave)), postfix: new HarmonyMethod(typeof(WinterLook), nameof(OnShipLeave)));
@@ -60,7 +60,7 @@ namespace LethalFlow.Modules.Winter
             LethalFlowPlugin.Log.LogInfo("Winterlook: bereit.");
         }
 
-        internal static int TreePlace => Mathf.Clamp(Mathf.RoundToInt(HostSync.Get(TreeKey)), 0, TreePlaces.Length - 1);
+        internal static bool TreesOn => HostSync.GetBool(TreeKey);
 
         private static void OnShipLeave(StartOfRound __instance)
         {
