@@ -1340,6 +1340,7 @@ namespace LethalFlow.Modules.Menu
                 case string s: return L.T(s, Winter.WinterLook.PlaceEn(s));
                 case Gameplay.HealthShow h: return h == Gameplay.HealthShow.Immer ? L.T("Immer", "Always") : L.T("Nur bei Schaden", "Only on damage");
                 case Jarvis.HudModel m: return m == Jarvis.HudModel.Aus ? L.T("Aus", "Off") : m == Jarvis.HudModel.Linse ? L.T("Linse + Maske", "Lens + mask") : m == Jarvis.HudModel.Visierrand ? L.T("Visierrand", "Visor edge") : L.T("Oszilloskop-Kasten", "Oscilloscope box");
+                case Jarvis.MapLook m: return m == Jarvis.MapLook.Linien ? L.T("Linien", "Lines") : L.T("Schiffskarte", "Ship map");
                 case Jarvis.JarvisOutput o: return o == Jarvis.JarvisOutput.NurStimme ? L.T("Nur Stimme", "Voice only") : o == Jarvis.JarvisOutput.NurChat ? L.T("Nur Chat", "Chat only") : L.T("Stimme + Chat", "Voice + chat");
             }
             try { if (TomlTypeConverter.CanConvert(v.GetType())) return TomlTypeConverter.ConvertToString(v, v.GetType()); } catch { }

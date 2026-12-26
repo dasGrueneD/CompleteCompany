@@ -307,6 +307,7 @@ namespace LethalFlow.Modules.Menu
             E(sVoice, Jarvis.Jarvis.CfgSaleChance, L.T("Sale beim Landen ansagen (%)", "Announce sale at landing (%)"), 0f, 100f);
             E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Jarvis-Anzeige", "Jarvis display"));
             E(sVoice, Gameplay.Hud.healthShow, L.T("Leben anzeigen", "Show health"));
+            E(sVoice, Jarvis.Sonar.CfgLook, L.T("Kartenbild", "Map look"));
             E(sVoice, Jarvis.Sonar.CfgPulse, L.T("Sonar-Puls alle (Sekunden)", "Sonar pulse every (seconds)"), 2f, 8f);
             E(sVoice, Jarvis.Sonar.CfgFilm, L.T("Drohnenbild im Orbit", "Drone picture in orbit"));
             E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);

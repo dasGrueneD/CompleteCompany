@@ -261,7 +261,7 @@ namespace LethalFlow.Modules.Ship
         // 0.13.1: Test 06.11.: mit Drohne Ruckler bis 83 ms (nur bei offenen Rollläden). Vermutung: die Zusatzkamera
         // rendert Schatten der Schiffslampen, Volumen-Nebel, Spiegelungen usw. komplett neu. Für ein kleines Monitorbild
         // braucht es das alles nicht.
-        private static void Lean(HDAdditionalCameraData d)
+        internal static void Lean(HDAdditionalCameraData d)
         {
             d.customRenderingSettings = true;
             void Off(FrameSettingsField f)
