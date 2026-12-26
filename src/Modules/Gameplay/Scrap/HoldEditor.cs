@@ -41,6 +41,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         internal static void Install()
         {
+            if (!TestTools.Unlocked) return;   // nur mit Schlüssel-Datei (Darius 26.12.)
             Load();
             BindKeys();
             if (inst != null) return;
@@ -51,9 +52,6 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         }
 
         private static PlayerControllerB Me => GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
-
-        // F9 (Host im Schiff) legt alle Items hin – bleibt drin zum Testen (Darius 14.12.).
-        internal const bool TestSpawnKey = true;
 
         // ---------- Tasten (Darius 16.12.: frei belegbar in Modify Flow, Reiter „Sonstige (Nur Beta Version)“) ----------
         internal const string KeySection = "Beta-Tasten";
@@ -124,7 +122,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             BindKeys();
             var me = Me;
             if (me == null) { open = false; moveBlocked = false; return; }
-            if (TestSpawnKey && kSpawn.Down && !open) SpawnAll(me);
+            if (kSpawn.Down && !open) SpawnAll(me);
             var g = me.currentlyHeldObjectServer;
             var d = g != null && g.isHeld && !g.isPocketed ? OwnScrap.Def(g) : null;
 
@@ -170,6 +168,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static void SpawnAll(PlayerControllerB me)
         {
+            if (!TestTools.Unlocked) return;
             try
             {
                 var nm = Unity.Netcode.NetworkManager.Singleton;

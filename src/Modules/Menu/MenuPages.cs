@@ -252,7 +252,7 @@ namespace LethalFlow.Modules.Menu
             { "Wiederbeleben am Bett", "CRW-6" }, { "Riesen", "CRW-9" }, { "Fundstücke", "CRW-2" }, { "Leichen", "CRW-2" },
             { "Fallen treffen Monster", "CRW-10" }, { "Monstern zuschauen", "CRW-13" }, { "Beute retten", "WIR-9" }, { "Käufe behalten", "WIR-10" },
         };
-        internal static bool SectionVisible(string section) => !sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk);
+        internal static bool SectionVisible(string section) => (section != Gameplay.Scrap.HoldEditor.KeySection || Gameplay.Scrap.TestTools.Unlocked) && (!sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk));
 
         private static List<MenuRow> TopicRows(string[] sections)
         {
