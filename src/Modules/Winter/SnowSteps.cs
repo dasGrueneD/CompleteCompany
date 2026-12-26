@@ -25,7 +25,7 @@ namespace LethalFlow.Modules.Winter
 
         private static void Step(PlayerControllerB p)
         {
-            if (p == null || !p.isPlayerControlled || !WinterLook.on.Value || !WinterLook.steps.Value) return;
+            if (p == null || !p.isPlayerControlled || !WinterLook.Running || !WinterLook.steps.Value) return;
             ulong id = p.playerClientId;
             if (!p.isInsideFactory) { if (!p.isInHangarShipRoom) left[id] = PerEntry; return; }
             if (!left.TryGetValue(id, out int n) || n <= 0) return;

@@ -1,6 +1,7 @@
 // Winterlook: Schneefall, Schnee am Boden und auf dem Schiff, Lichterkette, Weihnachtsbäume, weiße Fußstapfen,
 // Glöckchen beim Abheben, Atemwolken, Jarvis-Sprüche. Rein optisch und nur auf dem eigenen PC.
 // Einzige Ausnahme: Ob die Bäume stehen, bestimmt der Host (HostSync "winter.baum"), weil man nicht durch sie hindurchlaufen kann.
+// Es gibt den Winterlook nur vom 15. November bis 31. Januar. Es zählt das Datum beim Host (HostSync "winter.zeit").
 
 using System;
 using BepInEx.Configuration;
@@ -19,7 +20,30 @@ namespace LethalFlow.Modules.Winter
         // Text statt Schalter: Hier stand bis 1.15.4 ein Platz. Alte Plätze werden beim Laden zum ersten Wert, "Aus" bleibt aus.
         private const string TreesYes = "An", TreesNo = "Aus";
         /// <summary>Englische Anzeige der Baum-Einstellung, alles andere bleibt unverändert.</summary>
-        internal static string TreesEn(string s) => s == TreesYes ? "On" : s == TreesNo ? "Off" : s;
+        internal static string TreesEn(string s) => s == TreesYes ? "On" : s == TreesNo ? "Off" : s == RealDate ? "Real date" : s;
+
+        // ---------- Zeitraum ----------
+        private const string SeasonKey = "winter.zeit", RealDate = "Echtes Datum";
+        private static ConfigEntry<string> testDate;   // nur mit Schlüssel-Datei, sonst null
+        private static StartOfRound seasonLobby;
+        private static bool seasonNow;
+
+        private static bool InSeason(int month, int day) => month == 12 || month == 1 || (month == 11 && day >= 15);
+        private static bool InSeason(DateTime d) => InSeason(d.Month, d.Day);
+
+        /// <summary>Host: Das Datum zählt beim Laden der Lobby. So wechselt der Look nicht mitten in der Runde, und alle sehen dasselbe.</summary>
+        private static bool HostSeason()
+        {
+            if (testDate != null && testDate.Value != RealDate && DateTime.TryParseExact("2027-" + testDate.Value, "yyyy-dd.MM.", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d))
+                return InSeason(d);
+            var lobby = StartOfRound.Instance;
+            if (lobby == null) return InSeason(DateTime.Now);
+            if (seasonLobby != lobby) { seasonLobby = lobby; seasonNow = InSeason(DateTime.Now); }
+            return seasonNow;
+        }
+
+        /// <summary>Winterlook eingeschaltet und gerade Winterzeit?</summary>
+        internal static bool Running => on.Value && HostSync.GetBool(SeasonKey);
         internal static ConfigEntry<bool> on, ground, cover, shipSnow, lights, steps, breath, lines, song;
         internal static ConfigEntry<int> fall, bell;
         internal static ConfigEntry<string> tree;
@@ -32,7 +56,7 @@ namespace LethalFlow.Modules.Winter
         internal static void Install()
         {
             var c = LethalFlowPlugin.Cfg;
-            on = c.Bind(Section, "An", true, "Schaltet den ganzen Winterlook an oder aus.");
+            on = c.Bind(Section, "An", true, "Schaltet den ganzen Winterlook an oder aus. Es gibt ihn nur vom 15. November bis 31. Januar, es zählt das Datum beim Host.");
             fall = c.Bind(Section, "Schneefall (%)", 100, new ConfigDescription("Wie dicht es draußen schneit. 0 = kein Schneefall. Bei Regen, Sturm und Flut schneit es nicht.", new AcceptableValueRange<int>(0, 200)));
             ground = c.Bind(Section, "Schnee am Boden", true, "Der Boden der Monde ist weiß. Monde, auf denen schon Schnee liegt, bleiben wie sie sind.");
             cover = c.Bind(Section, "Schnee auf Häusern und Felsen", true, "Auf Dächern, Felsen und Bäumen der Monde liegt Schnee.");
@@ -46,6 +70,15 @@ namespace LethalFlow.Modules.Winter
             lines = c.Bind(Section, "Jarvis-Weihnachtssprüche", true, "Jarvis sagt ab und zu etwas Weihnachtliches. Für die gemeinsamen Ansagen zählt die Einstellung des Hosts.");
             Menu.Live.Mark(Menu.LiveKind.Now, Section);
             HostSync.Register(TreeKey, () => tree.Value == TreesNo ? 0f : 1f, 0f);
+
+            // Eigenes Datum als Ersatzwert, solange vom Host noch nichts da ist
+            HostSync.Register(SeasonKey, () => HostSeason() ? 1f : 0f, InSeason(DateTime.Now) ? 1f : 0f);
+            if (Gameplay.Scrap.TestTools.Unlocked)
+            {
+                testDate = c.Bind(Gameplay.Scrap.HoldEditor.KeySection, "Winterlook: Datum", RealDate, new ConfigDescription("Test: Der Winterlook tut so, als wäre dieser Tag. Gilt für die ganze Lobby, wenn du hostest.",
+                    new AcceptableValueList<string>(RealDate, "14.11.", "15.11.", "24.12.", "31.01.", "01.02.")));
+                Menu.Live.Mark(Menu.LiveKind.Now, Gameplay.Scrap.HoldEditor.KeySection, "Winterlook: Datum");
+            }
 
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(StartOfRound), nameof(StartOfRound.ShipLeave)), postfix: new HarmonyMethod(typeof(WinterLook), nameof(OnShipLeave)));
@@ -64,13 +97,13 @@ namespace LethalFlow.Modules.Winter
 
         private static void OnShipLeave(StartOfRound __instance)
         {
-            try { if (on.Value && bell.Value > 0) ShipDeco.Ring(__instance.elevatorTransform, bell.Value / 100f); }
+            try { if (Running && bell.Value > 0) ShipDeco.Ring(__instance.elevatorTransform, bell.Value / 100f); }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Winterlook Glöckchen: " + e.Message); }
         }
 
         // ---------- Jarvis ----------
         private static readonly System.Random rnd = new System.Random();
-        private static bool Talks => Active && on.Value && lines.Value;
+        private static bool Talks => Active && Running && lines.Value;
         private static string Pick(string[] list) => list[rnd.Next(list.Length)];
 
         /// <summary>Host: etwa bei jeder dritten Landung, sonst null.</summary>
@@ -118,7 +151,7 @@ namespace LethalFlow.Modules.Winter
         {
             var sor = StartOfRound.Instance;
             var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
-            bool run = WinterLook.on.Value && sor != null && me != null;
+            bool run = sor != null && me != null && WinterLook.Running;
             try
             {
                 if (run) SnowAir.Tick(sor, me); else SnowAir.Off();

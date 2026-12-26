@@ -84,7 +84,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Hidden moons:** Embrion appears in the moons list
 
 ### Winter look
-Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
+Every year from November 15 to January 31, by the host's date. Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
 - **Snowfall** and a **white ground** on the moons, snow on roofs, rocks, trees and the ship
 - **Fir garland with fairy lights** on the ship's railing, also in orbit
 - Three **Christmas trees** on the ship: by the door, at the stern and on the roof (host setting)
