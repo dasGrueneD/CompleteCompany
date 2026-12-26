@@ -20,8 +20,6 @@ Modules that only take the idea of another mod are not listed here. They are nam
 | Fairer giants | FairGiants | Copyright (c) 2024 LegoMaster3650 | MIT |
 | Hold scan | Hold Scan Button | Copyright (c) 2023 Lethal Company Community (FutureSavior) | MIT |
 | Shop: shotgun and shells | BuyableShotgun, BuyableShotgunShells | Copyright (c) 2024 Noah Pilarski (MegaPiggy) | MIT |
-| Suits: page font bundle `assets/toomanysuits` | TooManySuits | Copyright (c) 2024 Verity | MIT |
-| Suits: loader logic and Glow suit `moresuits/` | More Suits | Copyright (c) 2023 x753 | MIT |
 | Remnants: bundle `assets/remnants` | Remnants | Copyright (c) 2024 Mathias Radder (KawaiiBone) | MIT |
 | Crosshair | CrossHair | Copyright (c) 2024, CTNOriginals | BSD-3-Clause |
 
@@ -39,8 +37,27 @@ Modules that only take the idea of another mod are not listed here. They are nam
 
 GPL-3.0 parts are covered by `LICENSE`. LGPL parts may be combined with GPL-3.0 code.
 
+## Code or assets used with permission
+| LethalFlow module | Original | Author | Permission |
+|---|---|---|---|
+| Assault rifle and revolver, including bundle `assets/sturmgewehr` | Piggy's Variety Mod 1.4.2 | Piggy | Used and modified with the author's permission (no public license) |
+
+3D models inside `assets/sturmgewehr`, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), adapted for Lethal Company by Piggy:
+- "Low-Poly M4a1" by TastyTony - https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b
+- "Low-Poly Python Revolver" by notcplkerry - https://sketchfab.com/3d-models/low-poly-python-revolver-80be25747ad244e198b889a40e55cec7
+
 ## Jarvis
 Jarvis' speech recognition and voices use third-party programs and data. See `jarvis/LICENSES.txt` and `jarvis/licenses/`.
 
 ## Game
 Lethal Company is made by Zeekerss. LethalFlow ships no game files. Game sounds and models are only used at runtime from the installed game.
+
+## Starter posters
+
+The images in `assets/poster` are own drawings. Their lettering uses the fonts Anton, Bebas Neue and Special Elite (Google Fonts, SIL Open Font License 1.1 and Apache License 2.0), the font files are not included.
+
+## Winter look
+The snow texture and the tree model were made for LethalFlow.
+The sleigh bells (`assets/winter/gloeckchen.wav`) are "Soft Jingle Bells 03" by DRAGON-STUDIO from Pixabay (https://pixabay.com/sound-effects/film-special-effects-soft-jingle-bells-03-439597/), shortened and converted, used under the Pixabay Content License (https://pixabay.com/service/license-summary/). The song of the delivery rocket (`assets/winter/rakete.wav`, `rakete_fern.wav`) is "We Wish You A Merry Christmas" by MFCC from Pixabay (https://pixabay.com/sound-effects/musical-we-wish-you-a-merry-christmas-632958/), shortened, converted and in one copy muffled, used under the same license.
+These sound files are not covered by the GPL and may not be distributed on their own.
+The branch texture `assets/winter/baum/farn_schnee.png` is based on a plant image from Lethal Company (Zeekerss) with snow added.

@@ -1,0 +1,82 @@
+{
+ "anzeige": {
+  "farbe": "#b9ad84",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "anzeige_farbe.png",
+  "maske": "anzeige_maske.png"
+ },
+ "band": {
+  "farbe": "#3a2a1c",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "band_farbe.png",
+  "maske": "band_maske.png"
+ },
+ "deckplatte": {
+  "farbe": "#a9a79e",
+  "glanz": 0.7,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "deckplatte_farbe.png",
+  "maske": "deckplatte_maske.png"
+ },
+ "gehaeuse": {
+  "farbe": "#3c4636",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "gitter": {
+  "farbe": "#2a2a2c",
+  "glanz": 0.3,
+  "metall": 0.6,
+  "leuchten": false,
+  "textur": "gitter_farbe.png",
+  "maske": "gitter_maske.png"
+ },
+ "griff": {
+  "farbe": "#22201e",
+  "glanz": 0.35,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "griff_farbe.png",
+  "maske": "griff_maske.png"
+ },
+ "led": {
+  "farbe": "#ff2a1a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "led_farbe.png",
+  "maske": "led_maske.png"
+ },
+ "spulen_links": {
+  "farbe": "#c8c9c4",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "spulen_links_farbe.png",
+  "maske": "spulen_links_maske.png"
+ },
+ "spulen_rechts": {
+  "farbe": "#c8c9c4",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "spulen_rechts_farbe.png",
+  "maske": "spulen_rechts_maske.png"
+ },
+ "tasten": {
+  "farbe": "#1e1e20",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "tasten_farbe.png",
+  "maske": "tasten_maske.png"
+ }
+}

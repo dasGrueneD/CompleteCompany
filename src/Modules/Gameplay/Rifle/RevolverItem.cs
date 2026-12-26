@@ -29,7 +29,7 @@ namespace LethalFlow.Ext.Piggy
 
         private int ammoSlotToUse = -1;
         private PlayerControllerB previousPlayerHeldBy;
-        private RaycastHit[] enemyColliders, playerColliders;
+        private RaycastHit[] playerColliders;
         private EnemyAI heldByEnemy;
 
         private bool Mine => playerHeldBy != null && playerHeldBy == GameNetworkManager.Instance.localPlayerController;
@@ -135,20 +135,8 @@ namespace LethalFlow.Ext.Piggy
             }
             if (playerHeldBy == local)
             {
-                if (enemyColliders == null) enemyColliders = new RaycastHit[35];
-                int n = Physics.SphereCastNonAlloc(ray, 0.25f, enemyColliders, Rifle.Range, 524288, QueryTriggerInteraction.Collide);
-                var done = Rifle.HitOnce; done.Clear();
-                for (int k = 0; k < n; k++)
-                {
-                    var det = enemyColliders[k].transform.GetComponent<EnemyAICollisionDetect>();
-                    if (det == null || det.mainScript == null || det.mainScript == heldByEnemy || !done.Add(det.mainScript) || enemyColliders[k].distance == 0f) continue;
-                    if (Physics.Linecast(camT.position, enemyColliders[k].point, out _, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore)) continue;
-                    if (!enemyColliders[k].transform.TryGetComponent<IHittable>(out var h)) continue;
-                    float d = Vector3.Distance(camT.position, enemyColliders[k].point);
-                    int max = Mathf.Max(1, Mathf.RoundToInt(Rifle.RevMonsterDamage * LethalFlow.Modules.Skills.WeaponSkills.Mult("NEU-4")));   // 0.69 Schießeisen
-                    int force = d < 3f ? max : d < 12f ? max / 2 : d < 26f ? max / 3 : max / 4;
-                    h.Hit(Mathf.Max(1, force), camT.forward, playerHeldBy, true);
-                }
+                int max = Mathf.Max(1, Mathf.RoundToInt(Rifle.RevMonsterDamage * LethalFlow.Modules.Skills.WeaponSkills.Mult("NEU-4")));   // 0.69 Schießeisen
+                Rifle.HitEnemies(camT, playerHeldBy, heldByEnemy, d => Mathf.Max(1, d < 3f ? max : d < 12f ? max / 2 : d < 26f ? max / 3 : max / 4));
             }
             if (local == playerHeldBy || local.isPlayerDead) return; // 0.58: Schütze/Tote brauchen den Spieler-Cast nicht
             if (playerColliders == null) playerColliders = new RaycastHit[10];

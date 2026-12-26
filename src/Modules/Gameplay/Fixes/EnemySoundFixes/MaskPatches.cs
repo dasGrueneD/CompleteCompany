@@ -97,7 +97,8 @@ internal static class MaskPatches
 		{
 			mainEntranceScript = Object.FindObjectsByType<EntranceTeleport>((FindObjectsSortMode)0)?.FirstOrDefault((Func<EntranceTeleport, bool>)((EntranceTeleport entranceTeleport) => entranceTeleport.entranceId == 0));
 		}
-		if ((Object)(object)mainEntranceScript != (Object)null)
+		// exitScript fehlt, solange niemand den Eingang benutzt hat (NullReference im Test 1.7.1)
+		if ((Object)(object)mainEntranceScript != (Object)null && ((Object)(object)mainEntranceScript.exitScript != (Object)null || mainEntranceScript.FindExitPoint()))
 		{
 			mainEntranceScript.PlayAudioAtTeleportPositions();
 			Plugin.Logger.LogDebug((object)"Mimic: Play door sound");

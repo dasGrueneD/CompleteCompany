@@ -1,0 +1,36 @@
+{
+ "boden": {
+  "farbe": "#9fb3ba",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "boden_farbe.png",
+  "maske": "boden_maske.png"
+ },
+ "deckel": {
+  "farbe": "#9a7a45",
+  "glanz": 0.55,
+  "metall": 0.8,
+  "leuchten": false,
+  "textur": "deckel_farbe.png",
+  "maske": "deckel_maske.png"
+ },
+ "glas": {
+  "farbe": "#e4f0f5",
+  "glanz": 0.95,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.1,
+  "glas": true,
+  "textur": "glas_farbe.png",
+  "maske": "glas_maske.png"
+ },
+ "zaehne": {
+  "farbe": "#d4a83a",
+  "glanz": 0.8,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "zaehne_farbe.png",
+  "maske": "zaehne_maske.png"
+ }
+}

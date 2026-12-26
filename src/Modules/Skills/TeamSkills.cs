@@ -22,7 +22,6 @@ namespace LethalFlow.Modules.Skills
             HostSync.Override("ship.window.Roof", () => On("SCH-2"));
             HostSync.Override("ship.window.SideRight", () => Tree ? 0f : (float?)null);
             HostSync.Override("orbit.out", () => On("SCH-3"));               // Raumanzug
-            HostSync.Override("orbit.roof", () => On("SCH-4"));              // Dachleiter
             HostSync.Override("drone.loot", () => On("SCH-6"));              // Lastendrohne
             // Firma & Geld
             HostSync.Override("mond.frei", () => On("WIR-6"));               // Mond-Rabatt: gekaufte Monde bleiben frei

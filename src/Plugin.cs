@@ -33,7 +33,6 @@ namespace LethalFlow
     [BepInDependency("FlipMods.TooManyEmotes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("luvsya.aloneemotes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("dev.davesco.TooManyEmotesAddonFix", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("TooManySuits", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("me.eladnlg.customhud", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("TestAccount666.ShipWindows", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("KawaiiBone.Remnants", BepInDependency.DependencyFlags.SoftDependency)]
@@ -63,7 +62,6 @@ namespace LethalFlow
     [BepInDependency("taffyko.BetterSprayPaint", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("uk.1a3.lethalfixes", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("butterystancakes.lethalcompany.enemysoundfixes", BepInDependency.DependencyFlags.SoftDependency)]
-    [BepInDependency("com.github.teamxiaolan.dawnlib", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("oe.tweaks.qol.possessedmasks", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("SlapitNow.LethalHands", BepInDependency.DependencyFlags.SoftDependency)]
     [BepInDependency("Kittenji.LaserPointerDetonator", BepInDependency.DependencyFlags.SoftDependency)]
@@ -78,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "1.15.4";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -112,14 +110,12 @@ namespace LethalFlow
                 Modules.Gameplay.Shop.Install, "MegaPiggy.BuyableShotgun", "MegaPiggy.BuyableShotgunShells", "IyeQ.BuyableKnives");
             Merged("Sturmgewehr", "M4A1-Sturmgewehr und Magazine im Laden und als Fundstück, Netz über LethalFlow (aus Piggys Variety Mod, ohne Elektrotür, v81-tauglich gemacht).",
                 Modules.Gameplay.Rifle.Install, "Piggy.PiggyVarietyMod");
-            Merged("Poster", "Eigene Poster-Bilder im Schiff, jedes Bild nur einmal geladen (ersetzt LethalPosters).",
+            Merged("Poster", "Bei jedem Spielstart andere Poster im Schiff. Der Host legt Bilder (PNG/JPG) in %AppData%\\LethalFlow\\poster, alle sehen dieselben (ersetzt LethalPosters).",
                 Modules.Gameplay.Posters.Install, "LethalPosters");
             Merged("Alones Emotes", "64 zusätzliche Emotes mit Musik für TooManyEmotes (ersetzt Alones_TooManyEmotes).",
                 Modules.Gameplay.EmoteFix.AloneEmotes.Install, "luvsya.aloneemotes");
             Merged("Emote-Fix", "Repariert die Emote-Liste von TooManyEmotes mit Addon-Emotes (ersetzt TooManyEmotesAddonFix).",
                 Modules.Gameplay.EmoteFix.EmoteFixModule.Install, "dev.davesco.TooManyEmotesAddonFix");
-            Merged("Anzüge", "Zusätzliche Anzüge aus moresuits-Ordnern und Seiten am Anzug-Ständer (ersetzt More Suits, TooManySuits).",
-                Modules.Gameplay.Suits.Install, "x753.More_Suits", "TooManySuits");
             Merged("HD-Grafik", "Höhere Render-Auflösung, Nebel/LOD/Textur-Qualität wie HDLCPatch, einmal pro Durchgang angewendet (ersetzt HDLCPatch).",
                 Modules.Gameplay.HDGraphics.Install, "HDLCPatch");
             Merged("HUD", "Lebens-, Ausdauer- und Akku-Anzeige wie Elads HUD (ersetzt Elads HUD).",
@@ -168,6 +164,8 @@ namespace LethalFlow
                 Modules.Ship.TouchScreen.Install, "me.pm.TheDeadSnake");
             Merged("Zwei Radarkarten", "Das Terminal hat eine eigene Radarkarte, der große Monitor bleibt bei seinem Spieler (ersetzt TwoRadarMaps). Alle brauchen dieselbe Einstellung.",
                 Modules.Ship.TwoRadar.TwoRadar.Install, "Zaggy1024.TwoRadarMaps");
+            Run("Umlaute in Hinweisen", Modules.Gameplay.Fixes.TipUmlauts.Install);
+            Run("Früher losfliegen", Modules.Gameplay.Death.EarlyLeave.Install);
             Merged("Monstern zuschauen", "Als Toter mit [E] Monstern statt Mitspielern zuschauen, mit Zoom und Lampe (ersetzt SpectateEnemies).",
                 Modules.Gameplay.Death.WatchMonsters.Install, "SpectateEnemy");
             Merged("Letzter Schrei", "Gerade gestorbene Mitspieler hört man noch 2 Sekunden an ihrer Leiche (ersetzt MoreScreams). Die Blackbox nimmt den Schrei mit auf.",
@@ -183,12 +181,18 @@ namespace LethalFlow
                 Modules.Gameplay.Feel.InventoryPlus.Install, "FlipMods.HotbarPlus");
             Merged("Sprühdose", "Farbe [T] und Größe [+/-] wechseln, mit [E] radieren, Dose wird nie leer, leiser; alle sehen dasselbe (ersetzt BetterSprayPaint, eigene einfachere Fassung).",
                 Modules.Gameplay.Feel.SprayPaint.Install, "taffyko.BetterSprayPaint");
+            Run("Leuchtfackel", Modules.Gameplay.Feel.Flare.Install);
             Run("Signaturfarbe", Modules.Gameplay.Feel.Signature.Install);
             Merged("Ping", "Mittlere Maustaste markiert die Stelle, auf die du schaust, für alle Mitspieler (Monster = rote Warnung). Alle brauchen LethalFlow.",
                 Modules.Gameplay.Feel.Ping.Install);   // 0.80   // 0.71 Skill KOS-9
+            if (Enabled("Winterlook", "Winterlicher Look: Schneefall, weißer Boden, Lichterkette, Weihnachtsbaum, Fußstapfen, Glöckchen und Jarvis-Sprüche."))
+                Run("Winterlook", Modules.Winter.WinterLook.Install);
+            Run("Pflanzen", Modules.Gameplay.Plants.Install);
             // 0.32 Gruppe 7 "Große Fix-Sammlungen" (alte Cache-Mods, Original-Code übernommen)
             Merged("Vanilla-Fixes", "Viele kleine Spielfehler behoben: Gewitter, Hebel am Abgabetag, Scan-Befehl, Stachelfallen, Old Birds, Cruiser-Sitz u. a. (ersetzt LethalFixes).",
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
+            Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.4
+            Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.4
             Merged("Monster-Sounds", "Fehlende oder falsche Monster- und Geräusch-Sounds repariert, z. B. Todesgeräusche, Türen, Cruiser (ersetzt EnemySoundFixes).",
                 Ext.EnemySoundFixes.Plugin.Install, "butterystancakes.lethalcompany.enemysoundfixes");
             Merged("Gegenstände-Fixes", "Gegenstände liegen richtig: kein Durchfallen durch Boden/Schrank, richtige Lage im Regal, gerade Ausrichtung, Funken beim Gewitter (ersetzt Matty's Fixes).",
@@ -230,7 +234,7 @@ namespace LethalFlow
             if (Enabled("Im All nach draußen", "Im Orbit durch die Tür auf den Laufsteg und über die Dachleiter aufs Dach, unsichtbare Wände am Geländer, Tür bleibt offen solange jemand draußen ist. Alle brauchen LethalFlow."))
                 Run("Im All nach draußen", Modules.Ship.OrbitOutside.Install);
             Run("Lampen unter dem Schiff", Modules.Ship.BellyLights.Install);   // 0.71 Skill Panoramaglas (SCH-2)
-            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Skill Dachleiter (SCH-4), Wetter erst mit Antenne
+            Run("Antennen-Wetter", Modules.Ship.AntennaWeather.Install);   // 0.71 Wetter erst mit reparierter Antenne
             Run("Original-Logo", Modules.Menu.VanillaLogo.Install);
             Run("Später beitreten", Modules.Ship.LateJoin.Install);   // 0.72.2: Nachzügler im Orbit   // 0.72: Lethal-Company-Logo statt More-Company-Schriftzug
             if (Enabled("Licht vom Himmel", "Im Orbit färben die rote und die lila Milchstraße das Schiff und die Spieler von außen ein. Nur lokal, braucht den HDRI-Himmel der Schiffsfenster."))
@@ -260,9 +264,18 @@ namespace LethalFlow
                 Run("Skill-Tree", Modules.Skills.Skills.Install);
             Run("Der Zurückgelassene", Modules.Story.LeftBehind.Install);   // 0.78 Skill NEU-9 (wirkt nur mit Skill-Tree)
 
+            // 1.3.15: Alles verkaufen (Shop-Items 50 %, Rest 10 Credits)
+            if (Enabled("Alles verkaufen", "An der Firma bringt jeder Gegenstand Credits: Shop-Items die Hälfte ihres Kaufpreises, alles ohne Preis 10 Credits. Zählt zur Quote."))
+                Run("Alles verkaufen", Modules.Gameplay.SellAll.Install);
+
+            // 1.3.0: Eigener Schrott (immer angemeldet, damit die Netzwerk-Prefabs bei allen gleich sind; Spawn entscheidet der Host)
+            Run("Eigener Schrott", Modules.Gameplay.Scrap.OwnScrap.Install);
+            Run("Statistik", Modules.Stats.StatTracker.Install);   // 1.11: Seite „Statistik“ in Modify Flow
+
             if (Enabled("Mod-Menü", "Eigenes Einstellungsmenü „Modify Flow“ im Haupt- und Pausenmenü: LethalFlow, Jarvis, Mods an/aus und alle anderen Mods (ersetzt LethalConfig)."))
                 Run("Mod-Menü", Modules.Menu.FlowMenu.Install);
             Run("Host-Einstellungen", Modules.Menu.HostConfig.Install);   // 0.87: Werte der Host-Einstellungen gelten für alle
+            Run("Launcher-Export", Modules.Menu.LauncherExport.Install);   // 1.2.3: Host-Einstellungen mit Neustart für „Advanced Settings“ im Launcher
 
             Log.LogInfo($"{PluginName} {PluginVersion} geladen.");
         }

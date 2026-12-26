@@ -16,7 +16,7 @@ Made by **Green.D**, built together with Claude (Anthropic), tested with Nate.
 - Install with the Thunderstore Mod Manager, or unpack the folder `LethalFlow` into `BepInEx/plugins/`.
 - Every player in a lobby needs LethalFlow with the same version and the same mod list.
 - If you used one of the original mods listed under Credits, disable it. LethalFlow replaces it, and its own module stays off while the original is active.
-- Libraries such as LethalLib, DawnLib, MoreCompany and TooManyEmotes stay separate mods.
+- Libraries such as LethalLib, MoreCompany and TooManyEmotes stay separate mods.
 
 ## Modify Flow
 
@@ -27,6 +27,7 @@ LethalFlow has its own settings menu called **Modify Flow**, in the main menu an
 - Settings that only affect you (display, graphics, sound, keys, your own colours, your own Jarvis) stay with each player.
 - A mods page lets you switch other installed mods on and off, and shows the settings of all other mods.
 - English and German can be switched at the top of the menu.
+- **Font size** and font weight can be changed under Modify Flow > Skill Tree.
 
 ## Jarvis
 
@@ -39,7 +40,7 @@ Jarvis is a voice companion that runs on your PC without internet. He listens fo
 - **Communication:** messages to a teammate, to everyone or to yourself. With a switched-on walkie messages go out anywhere, without one they wait until you are back at the ship.
 - **Building:** with a switched-on walkie open and close doors, switch off turrets, mines and all traps, find the exit, show the way back
 - **Drone:** "drone, get the loot"
-- **Emergency:** play the blackbox message of a dead teammate, revive a teammate at the bunk bed
+- **Emergency:** play the blackbox message of a dead teammate, revive a teammate at the bunk bed, fire a flare
 - **Fun:** jokes, stories, music
 - **Controls:** "stop" makes him quiet at once, "be quiet" switches his warnings off, "talk again" switches them on
 
@@ -49,7 +50,7 @@ Jarvis warns about monsters and hints at things, but keeps the game mysterious. 
 
 The most important commands also work in the chat with "!":
 
-`!status` `!health` `!battery` `!inventory` `!time` `!quota` `!money` `!loot` `!weather` `!sale` `!monsters` `!contract` `!ship` `!lights` `!door open` `!door close` `!tp name` `!inverse` `!land` `!takeoff` `!horn` `!wayback` `!drone` `!crew` `!info name` `!joke` `!stop`
+`!status` `!health` `!battery` `!inventory` `!time` `!quota` `!money` `!loot` `!weather` `!sale` `!monsters` `!contract` `!ship` `!lights` `!door open` `!door close` `!tp name` `!inverse` `!land` `!takeoff` `!horn` `!wayback` `!drone` `!flare` `!crew` `!info name` `!joke` `!stop`
 
 - Answer Jarvis' questions with `!yes` or `!no`.
 - `!help` or `!commands` shows the list in the chat.
@@ -72,6 +73,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Light from the sky:** the Milky Way tints the ship in orbit
 - **Drone:** a visible drone behind the ship in space and above the roof on the moon
 - **Drone view:** the outside camera monitor shows a live image from the drone in orbit
+- **Plants:** grass, leaves and bushes stay visible from both sides
 - **Landing approach:** space stays outside the windows until the ship really starts landing
 - **Outside in space:** walk onto the catwalk and up the roof ladder in orbit
 - **Two radar maps:** the terminal has its own radar map
@@ -81,26 +83,37 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Terminal:** extra commands such as door, lights, teleporter, lever, loot, refund and random moon, plus colours and a start screen
 - **Hidden moons:** Embrion appears in the moons list
 
+### Winter look
+Purely visual and only on your own PC. Every part can be switched off, and it takes effect immediately.
+- **Snowfall** and a **white ground** on the moons, snow on roofs, rocks, trees and the ship
+- **Fir garland with fairy lights** on the ship's railing, also in orbit
+- **Christmas tree** in one of four spots on the ship, chosen by the host
+- **White footprints** for the first steps inside a building, **breath clouds** outside
+- **Christmas song** from the delivery rocket
+- **Sleigh bells** when the ship takes off and a few Christmas lines from Jarvis
+
 ### Player and gear
 - **Stamina** and **Regeneration** by host rules
 - **Inventory plus:** more slots, number keys, quick drop, battery bar
 - **Utility slot visible:** the TAB slot is shown next to the inventory
 - **Drop everything** with Q
+- **Flare** with L (skill): fires a red signal flare from the tank on your back, up to three per day. Monsters hear the bang
 - **Fist fight** with F
 - **Shop:** shotgun, ammo and knife in the store
 - **Assault rifle** and revolver
 - **Bigger batteries** and **dimming flashlights**
 - **Spray can:** change colour and size, erase, never runs empty
-- **Suits:** the Glow suit and pages on the suit rack when you own many suits
 - **Alone's emotes:** 64 extra emotes with music when Alone's TooManyEmotes is installed
-- **Posters:** poster packs made for LethalPosters show up in the ship
+- **Posters:** the ship shows different posters at every game start. The host puts own images (PNG/JPG) into `%AppData%\LethalFlow\poster` and everyone in the lobby sees them. A few starter posters are included. Poster packs made for LethalPosters still work
 - **Signature colour:** your own colour for glowing trails and spray paint
 
 ### Display
-- **HUD** for health, stamina and battery
+- **HUD** for health, stamina and battery. Weight in lb or kg. Three display styles to choose from (oscilloscope box, lens with pixel face, visor edge), switchable or off in Modify Flow without a restart
+- **Sonar map** (skill): a small floor plan in the Jarvis display. Three levels for 10, 15 and 20 m, showing doors and radar boosters, then mines, then turrets. Never shows monsters. "Jarvis, drone sonar" shows the area around the drone for 5 seconds
 - **Crosshair**, **hit marker** and bigger **name tags**
-- **Ping:** middle mouse ton marks a spot for all teammates
+- **Ping:** middle mouse button marks a spot for all teammates
 - **Scan list** and **hold scan**
+- **Stats page:** deaths, scrap, kills, emotes, distance and more, for you across all saves and for the whole crew in a lobby
 - **Sales on landing** and **moon visits**
 - **Chat in frame** with scrolling
 - **HD graphics:** higher render resolution and better fog, LOD and textures
@@ -112,6 +125,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Fairer giants**
 - **Weather bonus:** scrap is worth more in dangerous weather
 - **Remnants:** items and bodies of earlier crews on the moons
+- **Own scrap items** with their own effects, for example an old television that shows facts about your crew while you carry it
 
 ### Monsters and traps
 - **Traps hit monsters:** turrets, mines and quicksand also affect monsters
@@ -121,6 +135,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Hunt contract:** a monster to hunt per landing, with a reward
 - **Laser pointer mines:** a laser pointer detonates a landmine from afar
 - **Jester pops earlier**
+- **Butler music:** turn the game's own butler attack music on or off
 - **Watch monsters** while dead
 - **Last scream:** you can still hear a teammate who just died for two seconds
 - **Glowing trails:** your own footsteps glow as the way back
@@ -133,7 +148,7 @@ Instead of having everything at once, abilities are unlocked in a skill tree wit
 - **Melee fixes**, **weed killer fixes**, **bunker spider fix**
 - **More sounds:** up to 128 sounds at once
 - **Emote fix** for TooManyEmotes addon emotes
-- **Performance:** outdoor NavMesh built in the background, settings applied once, suit textures cached
+- **Performance:** outdoor NavMesh built in the background, settings applied once
 
 ## Credits
 
@@ -158,12 +173,7 @@ Code or files from these mods. Their licenses are in `THIRD-PARTY-NOTICES.md` an
 - Elads HUD by EladNLG
 - Huntdown by doggosuki
 - ShipWindows by TestAccount666
-
-Waiting for Approvements:
-
-- Piggy's Variety Mod by Piggy (assault rifle and revolver models)
-- TooManySuits by Verity
-- More Suits by x753
+- Piggy's Variety Mod 1.4.2 by Piggy (assault rifle and revolver), used with permission. 3D models: "Low-Poly M4a1" by TastyTony and "Low-Poly Python Revolver" by notcplkerry (Sketchfab, CC BY 4.0)
 
 Ideas from these mods, rebuilt with our own code:
 

@@ -16,7 +16,7 @@ namespace LethalFlow.Modules.Menu
         // ganze Abschnitte, die das Spiel für alle verändern
         private static readonly HashSet<string> HostSections = new HashSet<string>(StringComparer.Ordinal)
         {
-            "Akkus", "Anzüge", "Ausdauer", "Besessene Masken", "Beute retten", "Bunkerspinne", "Der Zurückgelassene", "Fallen treffen Monster",
+            "Akkus", "Alles verkaufen", "Ausdauer", "Besessene Masken", "Beute retten", "Bunkerspinne", "Der Zurückgelassene", "Fallen treffen Monster",
             "Faustkampf", "Freischaltungen", "Fundstücke", "Gegenstände-Fixes", "Jester", "Käufe behalten", "Leichen", "Masked-Crew", "Mond-Besuche",
             "Monster-Stimmen", "Regeneration", "Revolver und Axt", "Riesen", "Shop", "Skill-Tree", "Später beitreten", "Springen", "Sturmgewehr",
             "Tempo", "Versteckte Monde", "Wetter-Bonus", "Wiederbeleben am Bett", "Masken-Schiffstür",
@@ -44,7 +44,7 @@ namespace LethalFlow.Modules.Menu
             "Außen-NavMesh asynchron", "Taschenlampen dimmen", "Fadenkreuz", "Poster", "HD-Grafik", "HUD", "Mehr Sounds", "Scan halten", "Scan-Liste",
             "Angebote beim Landen", "Schiffsmonitore", "Touchscreen", "Zwei Radarkarten", "Monstern zuschauen", "Letzter Schrei", "Leuchtspuren",
             "Trefferanzeige", "Namensschilder", "Ping", "Monster-Sounds", "Butler-Musik", "Planeten-Look", "Drohnen-Ansicht", "Bodycam", "Licht vom Himmel",
-            "Landeanflug", "Weltraum-Himmel", "Jarvis", "Chat im Rahmen", "Tab-Platz sichtbar", "Mod-Menü", "Sound-Pack", "Trump-Butler", "Meme-Sounds",
+            "Landeanflug", "Weltraum-Himmel", "Winterlook", "Jarvis", "Chat im Rahmen", "Tab-Platz sichtbar", "Mod-Menü", "Sound-Pack", "Trump-Butler", "Meme-Sounds",
             "FairAI Config-Cache", "HDLCPatch Einmal-Anwendung", "More Suits Textur-Cache", "CrossHair ohne Reflection", "Alones Emotes", "Emote-Fix",
         };
 

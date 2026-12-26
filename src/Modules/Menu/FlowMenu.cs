@@ -141,7 +141,7 @@ namespace LethalFlow.Modules.Menu
         private RectTransform canvasRoot, listContent, rowsContent, window, head, body, left, right, pageHead, rowsArea, foot;
         private ScrollRect rowsScroll, listScroll;
         private TextMeshProUGUI pageTitle, pageSub, pageNo, descText, statusText, headT1, headT2, pendText;
-        private RectTransform pendBadge, formNo;
+        private RectTransform pendBadge, formNo, searchBox;
         private Button modeBtn;
         private TMP_InputField search;
         private List<MenuPage> pages = new List<MenuPage>();
@@ -161,22 +161,31 @@ namespace LethalFlow.Modules.Menu
         private static string Red => Theme.RichHex(Theme.C.Red);
         private int secNo;                   // laufender Buchstabe der Abschnitte (A, B, C …)
 
-        private const float SearchX = -110f;   // 0.74: Suche etwas nach links, Platz für DE | EN
+        /// <summary>Breite des Menüs in Menü-Pixeln (hängt an Bildschirmformat und Schriftgröße).</summary>
+        private static float VW => Screen.height <= 0 ? RefSize.x : Match() > 0.5f ? RefSize.y * Screen.width / Screen.height : RefSize.x;
+        private static Vector2 RefSize => new Vector2(1920f, 1080f) * (100f / Theme.FontScale);
+        /// <summary>Wenig Breite (große Schrift auf 16:9): Kopf, Fuß und Skill-Tree rücken enger zusammen.</summary>
+        private static bool Compact => VW < 1800f;
+        /// <summary>Breite der Zeilen auf einer Seite (ohne Rand und Leiste).</summary>
+        private static float RowsW => Mathf.Min(1300f, VW - NavW - 24f - 12f);
+        private static float ContentW => RowsW - 16f - 32f;
+        private bool builtCompact;
+        private float headRight;   // Platz, den die Knöpfe rechts im Kopf brauchen
         private const float HeadH = 88f, FootH = 76f, NavW = 316f, Border = 3f;
 
         internal static FlowMenuUI Create()
         {
+            Theme.Load();   // vor dem Scaler: die Schriftgröße bestimmt die Menü-Auflösung
             var root = new GameObject("ModifyFlowCanvas") { layer = 5 };
             var canvas = root.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.sortingOrder = 1000;
             var scaler = root.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = RefSize;
             scaler.matchWidthOrHeight = Match();
             root.AddComponent<GraphicRaycaster>();
             var ui = root.AddComponent<FlowMenuUI>();
             ui.scaler = scaler;
             ui.canvasRoot = (RectTransform)root.transform;
-            Theme.Load();
             ui.Build(ui.canvasRoot);
             root.SetActive(false);
             return ui;
@@ -191,6 +200,7 @@ namespace LethalFlow.Modules.Menu
         private void Build(RectTransform root)
         {
             var P = Theme.C;
+            builtCompact = Compact;
             var dim = W.Stretch(W.Rect("Dimmer", root));
             W.Img(dim, new Color(P.Outer.r, P.Outer.g, P.Outer.b, 0.92f));   // blockt Klicks aufs Spielmenü
 
@@ -214,29 +224,30 @@ namespace LethalFlow.Modules.Menu
             formNo.localRotation = Quaternion.Euler(0, 0, 2f);
 
             // Suche (Mitte)
-            var sbox = W.Place(W.Rect("Search", head), 0.5f, 1f, SearchX, -20, 420, 48);
+            var sbox = W.Place(W.Rect("Search", head), 0.5f, 1f, 0, -20, 420, 48);   // Lage und Breite setzt UpdateHead
+            searchBox = sbox;
             W.Img(sbox, P.Paper, false); W.Frame(sbox, P.HeadDim, 2f);
             var sl = W.Text(sbox, L.T("SUCHE", "SEARCH"), 16, P.Ink, TextAlignmentOptions.MidlineLeft, "SearchLabel"); sl.fontStyle = FontStyles.Bold;
             W.Place(sl.rectTransform, 0, 0.5f, 14, 0, 80, 40);
-            search = W.Input(sbox, filter, 20, L.T("Einstellung oder Skill suchen …", "Search setting or skill …"));
+            search = W.Input(sbox, filter, 20, L.T("Einstellung, Skill …", "Setting, skill …"));
             var sr = (RectTransform)search.transform; sr.anchorMin = Vector2.zero; sr.anchorMax = Vector2.one; sr.offsetMin = new Vector2(84, 2); sr.offsetMax = new Vector2(-4, -2);
             search.GetComponent<Image>().color = new Color(0, 0, 0, 0);
             var sf = search.transform.Find("Frame"); if (sf) Destroy(sf.gameObject);
             search.onValueChanged.AddListener(OnSearch);
 
             // rechts: Schließen, Modus-Knopf, White/Dark
-            var close = W.Btn(head, "<size=26>X</size>\n<size=14>Esc</size>", 16, RequestClose, out var ct, BtnStyle.HeadGhost);
+            var close = W.Btn(head, "<size=26>X</size>\n<size=16>Esc</size>", 16, RequestClose, out var ct, BtnStyle.HeadGhost);
             ct.richText = true; ct.lineSpacing = -30f; close.name = "CloseX";
-            W.Place((RectTransform)close.transform, 1, 0.5f, -24, 0, 56, 56);
+            float hg = Compact ? 10f : 24f, hx = 24f, modeW = Compact ? 204f : 236f, TW = Compact ? 136f : 180f, langW = Compact ? 104f : 150f;
+            W.Place((RectTransform)close.transform, 1, 0.5f, -hx, 0, 56, 56); hx += 56 + hg;
             modeBtn = W.Btn(head, "", 20, ToggleTree, out _, BtnStyle.Primary);
             modeBtn.name = "ModeButton";
             modeBtn.GetComponent<BtnLook>().SetHover(P.HeadFg, P.Head);
             var mf = modeBtn.transform.Find("Frame"); if (mf) Destroy(mf.gameObject);
             W.Frame((RectTransform)modeBtn.transform, P.Stamp, 2f);
-            W.Place((RectTransform)modeBtn.transform, 1, 0.5f, -24 - 56 - 24, 0, 236, 56);
+            W.Place((RectTransform)modeBtn.transform, 1, 0.5f, -hx, 0, modeW, 56); hx += modeW + hg;
             // 0.79.7 (Wunsch 21.11.): EIN Knopf statt WHITE MODE | DARK MODE – er zeigt den Modus, zu dem er umschaltet.
-            const float TW = 180f;
-            var tb = W.Place(W.Rect("ThemeToggle", head), 1, 0.5f, -24 - 56 - 24 - 236 - 24, 0, TW, 56);
+            var tb = W.Place(W.Rect("ThemeToggle", head), 1, 0.5f, -hx, 0, TW, 56); hx += TW + (Compact ? 10f : 16f);
             W.Frame(tb, P.HeadFg, 2f);
             {
                 bool dark = Theme.Mode == Theme.Dark;
@@ -246,7 +257,8 @@ namespace LethalFlow.Modules.Menu
                 var hr = (RectTransform)hb.transform; hr.anchorMin = Vector2.zero; hr.anchorMax = Vector2.one; hr.offsetMin = new Vector2(2, 2); hr.offsetMax = new Vector2(-2, -2);
             }
             // 0.74: Sprache DE | EN (nur dieser PC), links neben White/Dark
-            var lb = W.Place(W.Rect("LangToggle", head), 1, 0.5f, -24 - 56 - 24 - 236 - 24 - TW - 16, 0, 150, 56);
+            var lb = W.Place(W.Rect("LangToggle", head), 1, 0.5f, -hx, 0, langW, 56);
+            headRight = hx + langW;
             W.Frame(lb, P.HeadFg, 2f);
             for (int i = 0; i < 2; i++)
             {
@@ -262,16 +274,17 @@ namespace LethalFlow.Modules.Menu
             foot.anchorMin = Vector2.zero; foot.anchorMax = new Vector2(1, 0); foot.pivot = new Vector2(0.5f, 0);
             foot.offsetMin = Vector2.zero; foot.offsetMax = new Vector2(0, FootH);
             W.Img(foot, P.Paper2, false); W.Edge(foot, 0, P.Ink, Border);
+            float closeW = Compact ? 168f : 200f, applyW = Compact ? 232f : 260f, badgeW = Compact ? 180f : 190f;
             closeBtn = W.Btn(foot, L.T("Schließen", "Close"), 20, RequestClose, out _, BtnStyle.Normal, 3f);
             closeBtn.name = "CloseButton";
-            W.Place((RectTransform)closeBtn.transform, 1, 0.5f, -24, -1, 200, 52);
+            W.Place((RectTransform)closeBtn.transform, 1, 0.5f, -24, -1, closeW, 52);
             applyBtn = W.Btn(foot, L.T("Übernehmen", "Apply"), 20, ApplyAll, out _, BtnStyle.Primary, 3f);
             applyBtn.name = "ApplyButton";
-            W.Place((RectTransform)applyBtn.transform, 1, 0.5f, -24 - 200 - 16, -1, 260, 52);
+            W.Place((RectTransform)applyBtn.transform, 1, 0.5f, -24 - closeW - 16, -1, applyW, 52);
             // 0.73.3: Aufleuchten, wenn man mit offenen Änderungen woandershin klickt
             applyFlash = W.Img(W.Stretch(W.Rect("ApplyFlash", (RectTransform)applyBtn.transform), -6, -6, -6, -6), new Color(P.Stamp.r, P.Stamp.g, P.Stamp.b, 0f), false);
             applyFlash.raycastTarget = false; applyFlash.transform.SetAsFirstSibling();   // unter der Schrift
-            pendBadge = W.Place(W.Rect("Pending", foot), 1, 0.5f, -24 - 200 - 16 - 260 - 16, -1, 190, 32);
+            pendBadge = W.Place(W.Rect("Pending", foot), 1, 0.5f, -24 - closeW - 16 - applyW - 16, -1, badgeW, 32);
             W.Img(pendBadge, P.Stamp, false);
             pendText = W.Text(pendBadge, "", 16, P.OnStamp, TextAlignmentOptions.Center, "PendingText"); pendText.fontStyle = FontStyles.Bold;
             W.Stretch(pendText.rectTransform, 6, 0, 6, 0);
@@ -279,11 +292,12 @@ namespace LethalFlow.Modules.Menu
             statusText = W.Text(foot, "", 20, P.Ink, TextAlignmentOptions.BottomLeft, "Status");
             statusText.richText = true;
             var st = statusText.rectTransform; st.anchorMin = new Vector2(0, 0.5f); st.anchorMax = new Vector2(1, 0.5f); st.pivot = new Vector2(0, 0);
-            st.offsetMin = new Vector2(28, 0); st.offsetMax = new Vector2(-(24 + 200 + 16 + 260 + 16 + 190 + 16), 28);
+            st.offsetMin = new Vector2(28, 0); st.offsetMax = new Vector2(-(24 + closeW + 16 + applyW + 16 + badgeW + 16), 28);
             descText = W.Text(foot, "", 16, P.Ink2, TextAlignmentOptions.TopLeft, "DescText");
             descText.richText = true;
+            descText.enableAutoSizing = true; descText.fontSizeMin = 12; descText.fontSizeMax = 16;   // lange Beschreibungen etwas kleiner statt abgeschnitten
             var dt = descText.rectTransform; dt.anchorMin = new Vector2(0, 0.5f); dt.anchorMax = new Vector2(1, 0.5f); dt.pivot = new Vector2(0, 1);
-            dt.offsetMin = new Vector2(28, -26); dt.offsetMax = new Vector2(-(24 + 200 + 16 + 260 + 16 + 16), -2);
+            dt.offsetMin = new Vector2(28, -26); dt.offsetMax = new Vector2(-(24 + closeW + 16 + applyW + 16 + 16), -2);
 
             // ---------- Körper ----------
             body = W.Stretch(W.Rect("Body", win), 0, HeadH, 0, FootH);
@@ -312,7 +326,7 @@ namespace LethalFlow.Modules.Menu
 
             rowsArea = W.Rect("Rows", right);
             rowsArea.anchorMin = Vector2.zero; rowsArea.anchorMax = new Vector2(0, 1); rowsArea.pivot = new Vector2(0, 1);
-            rowsArea.offsetMin = new Vector2(24, 0); rowsArea.offsetMax = new Vector2(24 + 1300, -84);
+            rowsArea.offsetMin = new Vector2(24, 0); rowsArea.offsetMax = new Vector2(24 + RowsW, -84);
             rowsContent = W.Scroll(rowsArea, 0, out rowsScroll, 16, 16, 24, 40);
 
             MenuOverlay.Create(win);
@@ -324,6 +338,7 @@ namespace LethalFlow.Modules.Menu
         {
             if (canvasRoot == null) return;
             bool wasOpen = gameObject.activeSelf;
+            if (scaler != null) { scaler.referenceResolution = RefSize; scaler.matchWidthOrHeight = Match(); Canvas.ForceUpdateCanvases(); }   // Schriftgröße kann sich geändert haben
             float scroll = rowsScroll != null ? rowsScroll.verticalNormalizedPosition : 1f;
             float navScroll = listScroll != null ? listScroll.verticalNormalizedPosition : 1f;
             capture = null;
@@ -367,14 +382,22 @@ namespace LethalFlow.Modules.Menu
             if (headT1 == null) return;
             headT1.text = inSkill ? "SKILL TREE" : "MODIFY FLOW";
             headT2.text = $"LethalFlow {LethalFlowPlugin.PluginVersion}  ·  " + (inSkill ? L.T("Fähigkeiten freischalten", "Unlock skills") : L.T("Einstellungen aller Mods", "Settings of all mods"));
+            float winW = VW, titleW = headT1.GetPreferredValues("MODIFY FLOW").x;
+            // Suche zwischen Überschrift und Knöpfe; reicht der Platz nicht, fällt der Zusatz unter der Überschrift weg
+            if (winW - headRight - 16f - (28f + Mathf.Max(titleW, headT2.GetPreferredValues(headT2.text).x) + 20f) < 300f)
+                headT2.text = "LethalFlow " + LethalFlowPlugin.PluginVersion;
             var mt = modeBtn.GetComponentInChildren<TextMeshProUGUI>();
             if (mt) mt.text = inSkill ? "< MODIFY FLOW" : "SKILL TREE >";
             // Formular-Nummer nur, wenn sie zwischen Überschrift und Suche passt
-            float w = Mathf.Max(headT1.GetPreferredValues("MODIFY FLOW").x, headT2.GetPreferredValues(headT2.text).x);
+            float w = Mathf.Max(titleW, headT2.GetPreferredValues(headT2.text).x);
             float x = 28 + w + 28;
             var fntxt = formNo.GetComponentInChildren<TextMeshProUGUI>();
             float fw = (fntxt != null ? fntxt.GetPreferredValues(fntxt.text).x : 200) + 20;
-            float searchLeft = (window.rect.width > 10 ? window.rect.width : 1920f) / 2f + SearchX - 210f;
+            float free = winW - headRight - 16f - (28f + w + 20f), searchW = Mathf.Clamp(free, 200f, 420f);
+            float searchX = Mathf.Min(winW / 2f - (Compact ? 0f : 110f), winW - headRight - 16f - searchW / 2f);   // Mitte der Suche
+            searchX = Mathf.Max(searchX, 28f + w + 20f + searchW / 2f);
+            W.Place(searchBox, 0.5f, 1f, searchX - winW / 2f, -20, searchW, 48);
+            float searchLeft = searchX - searchW / 2f;
             W.Place(formNo, 0, 0.5f, x, 0, fw, 32);
             formNo.gameObject.SetActive(x + fw + 16 < searchLeft);
             left.gameObject.SetActive(!inSkill);
@@ -417,7 +440,7 @@ namespace LethalFlow.Modules.Menu
             gameObject.SetActive(true);
             pages = MenuPages.All().Select((p, i) => (p, i)).OrderBy(x => GroupRank(x.p.Group)).ThenBy(x => x.i).Select(x => x.p).ToList();
             pending.Clear(); keyPending.Clear(); applyNote = ""; CloseDialog();
-            statusText.text = L.T("Ändern, dann unten auf „Übernehmen“ klicken.", "Change things, then click \"Apply\" below.");
+            statusText.text = DefaultStatus;
             UpdateApply();
             RefreshList();
             var p = pages.FirstOrDefault(x => x.Id == lastPageId && !x.Hidden) ?? pages.FirstOrDefault(x => !x.Hidden);
@@ -552,7 +575,7 @@ namespace LethalFlow.Modules.Menu
             {
                 lastW = Screen.width; lastH = Screen.height;
                 scaler.matchWidthOrHeight = Match();
-                try { Canvas.ForceUpdateCanvases(); UpdateHead(); } catch { }
+                try { Canvas.ForceUpdateCanvases(); if (Compact != builtCompact || Mathf.Abs(rowsArea.rect.width - RowsW) > 1f) Rebuild(); else UpdateHead(); } catch { }
             }
             if (applyFlash != null)
             {
@@ -631,6 +654,7 @@ namespace LethalFlow.Modules.Menu
             if (filter.Length == 0 || Has(p.Title, filter)) return true;
             if (p.IsKeys) return KeysMatch();
             if (p.IsLook) return LookMatches();
+            if (p.IsStats) return StatsMatch();
             try { return p.Rows().Any(r => Has(r.Label, filter) || Has(r.Section, filter)); } catch { return false; }
         }
 
@@ -670,7 +694,7 @@ namespace LethalFlow.Modules.Menu
             var bt = W.Text(badge, no.ToString(), 16, P.OnStamp, TextAlignmentOptions.Center, "NoText"); bt.fontStyle = FontStyles.Bold; W.Stretch(bt.rectTransform);
             var t = W.Text(r, MenuNames.Group(group).ToUpperInvariant() + (f ? $"  ({count})" : ""), 16, P.Paper, TextAlignmentOptions.MidlineLeft, "GroupText");
             t.fontStyle = FontStyles.Bold; W.Size(t, minH: 30, prefH: 30, flexW: 1);
-            t.enableAutoSizing = true; t.fontSizeMin = 13; t.fontSizeMax = 18;   // 0.79.9: größer und kräftiger   // 0.74.1: „RECOMMENDED MODS (17)“ passt auch bei 32:9
+            t.enableAutoSizing = true; t.fontSizeMin = 15; t.fontSizeMax = 18;   // 0.79.9: größer und kräftiger   // 0.74.1: „RECOMMENDED MODS (17)“ passt auch bei 32:9
             if (canFold)
             {
                 var fold = W.Text(r, f ? "+" : "-", 18, P.Paper, TextAlignmentOptions.Center, "Fold"); fold.fontStyle = FontStyles.Bold;
@@ -723,6 +747,9 @@ namespace LethalFlow.Modules.Menu
         }
 
         // ---------- Seite ----------
+        private static string DefaultStatus => L.T("Ändern, dann unten auf „Übernehmen“ klicken.", "Change things, then click \"Apply\" below.");
+        private string pageStatus;   // Hinweis unten, der nur zur offenen Seite gehört (Skill-Tree, doppelte Tasten)
+        private void SetPageStatus(string s) { if (statusText != null) statusText.text = pageStatus = s; }
         private void ShowPage(MenuPage p, bool keepScroll)
         {
             if (p.IsSkills) { current = current ?? pages.FirstOrDefault(x => !x.Hidden); OpenTree(); return; }
@@ -735,9 +762,14 @@ namespace LethalFlow.Modules.Menu
             MarkSelected();
             var vis = pages.Where(x => !x.Hidden).ToList();
             int idx = vis.IndexOf(p) + 1;
+            if (pageStatus != null && statusText.text == pageStatus) statusText.text = DefaultStatus;
+            pageStatus = null;
             pageTitle.text = (p.IsLook ? "SKILL-TREE" : p.Title.ToUpperInvariant());
             pageNo.text = idx > 0 ? L.T($"Blatt {idx:00} / {vis.Count}", $"Sheet {idx:00} / {vis.Count}") : "";
             var (sub, rest) = SplitInfo(p.IsLook ? LookInfo : p.Info);
+            // passt der erste Satz nicht neben die Überschrift, kommt er in den Kasten (dort bricht er um)
+            float subFree = VW - NavW - 80f - 36f - 150f - pageTitle.GetPreferredValues(pageTitle.text).x;
+            if (sub.Length > 0 && pageSub.GetPreferredValues(sub).x > subFree) { rest = (sub + " " + rest).Trim(); sub = ""; }
             pageSub.text = sub;
             descText.text = "";
             float scroll = rowsScroll.verticalNormalizedPosition;
@@ -756,6 +788,14 @@ namespace LethalFlow.Modules.Menu
             if (p.IsLook)
             {
                 try { BuildLook(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("[Modify Flow] Aussehen: " + e); }
+                Canvas.ForceUpdateCanvases();
+                rowsScroll.verticalNormalizedPosition = keepScroll ? scroll : 1f;
+                return;
+            }
+
+            if (p.IsStats)
+            {
+                try { BuildStats(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("[Modify Flow] Statistiken: " + e); }
                 Canvas.ForceUpdateCanvases();
                 rowsScroll.verticalNormalizedPosition = keepScroll ? scroll : 1f;
                 return;
@@ -820,7 +860,7 @@ namespace LethalFlow.Modules.Menu
             W.Img(r, P.Card, false); W.Frame(r, P.Ink, 2f);
             var h = W.HRow(r, 16, 20, 20, 16, 16); h.childForceExpandHeight = false; h.childAlignment = TextAnchor.UpperLeft;
             var badge = W.Rect("Badge", r); W.Img(badge, P.Ink, false); W.Size(badge, minW: 64, prefW: 64, minH: 26, prefH: 26);
-            var bt = W.Text(badge, string.IsNullOrEmpty(applyNote) ? "INFO" : L.T("HINWEIS", "NOTE"), 14, P.Paper, TextAlignmentOptions.Center, "BadgeText"); bt.fontStyle = FontStyles.Bold; W.Stretch(bt.rectTransform);
+            var bt = W.Text(badge, string.IsNullOrEmpty(applyNote) ? "INFO" : L.T("HINWEIS", "NOTE"), 16, P.Paper, TextAlignmentOptions.Center, "BadgeText"); bt.fontStyle = FontStyles.Bold; W.Stretch(bt.rectTransform);
             if (!string.IsNullOrEmpty(applyNote)) W.Size(badge, minW: 90, prefW: 90, minH: 26, prefH: 26);
             var t = W.Para(r, text, 20, P.Ink, "InfoText"); t.richText = true;
             W.Size(t, flexW: 1);
@@ -850,9 +890,10 @@ namespace LethalFlow.Modules.Menu
 
             var col = W.Rect("LabelCol", r);
             W.VCol(col, 2);
-            W.Size(col, minW: 300, flexW: 1);
+            W.Size(col, minW: 300, prefW: 300, flexW: 1);   // feste Grundbreite: die Bedienfelder stehen in allen Zeilen untereinander
             var label = W.Text(col, row.Label, 20, P.Ink, TextAlignmentOptions.MidlineLeft, "Label");
             label.fontStyle = FontStyles.Bold; label.richText = true;
+            label.enableWordWrapping = true; label.overflowMode = TextOverflowModes.Overflow;   // lange Namen brechen um statt „…“
             rowLabels[row] = label;
             string locked = row.LockedReason?.Invoke();
             string desc = (row.Desc ?? "").Trim();
@@ -863,7 +904,7 @@ namespace LethalFlow.Modules.Menu
                 if (d.text.Length > 400) { d.text = d.text.Substring(0, 400) + " …"; }
             }
             var host = W.Rect("Control", r);
-            W.Size(host, minW: 430, prefW: 430, minH: 44, prefH: 44);
+            W.Size(host, minW: 430, prefW: 430, minH: 44, prefH: 44, flexW: 0);
             W.HRow(host, -2);
             var reset = W.Btn(r, L.T("Std.", "Def."), 16, null, out _, BtnStyle.Ghost);
             W.Size(reset, minW: 92, prefW: 92, minH: 40, prefH: 40);
@@ -896,7 +937,7 @@ namespace LethalFlow.Modules.Menu
                 t.alignment = TextAlignmentOptions.MidlineLeft; t.margin = new Vector4(30, 0, 4, 0);
                 var c = W.Rect("Box", b.transform); W.Place(c, 0, 0.5f, 12, 0, 18, 18);
                 W.Img(c, new Color(0, 0, 0, 0), false); W.Frame(c, sel ? P.OnStamp : P.Ink, 2f);
-                if (sel) { var x = W.Text(c, "X", 14, P.OnStamp, TextAlignmentOptions.Center, "X"); x.fontStyle = FontStyles.Bold; W.Stretch(x.rectTransform); }
+                if (sel) { var x = W.Text(c, "X", 16, P.OnStamp, TextAlignmentOptions.Center, "X"); x.fontStyle = FontStyles.Bold; W.Stretch(x.rectTransform); }
             }
             float pw = t.GetPreferredValues(text).x + (box ? 44 : 32);
             W.Size(b, minW: Mathf.Max(minW, pw), prefW: Mathf.Max(minW, pw));
@@ -972,8 +1013,8 @@ namespace LethalFlow.Modules.Menu
             if (type == typeof(bool))
             {
                 bool v = (bool)Val(e);
-                SegBtn(host, "AN", v, can, () => { if (!(bool)Val(e)) Commit(row, true, host, reset); }, 110).name = "On";
-                SegBtn(host, "AUS", !v, can, () => { if ((bool)Val(e)) Commit(row, false, host, reset); }, 110).name = "Off";
+                SegBtn(host, L.T("AN", "ON"), v, can, () => { if (!(bool)Val(e)) Commit(row, true, host, reset); }, 110).name = "On";
+                SegBtn(host, L.T("AUS", "OFF"), !v, can, () => { if ((bool)Val(e)) Commit(row, false, host, reset); }, 110).name = "Off";
                 Spacer(host);
                 return;
             }
@@ -1243,7 +1284,9 @@ namespace LethalFlow.Modules.Menu
             var t = e.SettingType;
             if (t.IsEnum && !t.IsDefined(typeof(FlagsAttribute), false)) return Enum.GetValues(t).Cast<object>().ToArray();
             var av = e.Description?.AcceptableValues;
-            if (av != null && av.GetType().IsGenericType && av.GetType().GetGenericTypeDefinition() == typeof(AcceptableValueList<>))
+            var lt = av?.GetType();
+            while (lt != null && !(lt.IsGenericType && lt.GetGenericTypeDefinition() == typeof(AcceptableValueList<>))) lt = lt.BaseType;   // auch Unterklassen (KI-Modell)
+            if (lt != null)
                 return ((Array)av.GetType().GetProperty("AcceptableValues").GetValue(av)).Cast<object>().ToArray();
             return null;
         }
@@ -1294,7 +1337,10 @@ namespace LethalFlow.Modules.Menu
                 case bool b: return b ? L.T("AN", "ON") : L.T("AUS", "OFF");
                 case float f: return f.ToString("0.###", CultureInfo.InvariantCulture);
                 case double d: return d.ToString("0.###", CultureInfo.InvariantCulture);
-                case string s: return s;
+                case string s: return L.T(s, Winter.WinterLook.PlaceEn(s));
+                case Gameplay.HealthShow h: return h == Gameplay.HealthShow.Immer ? L.T("Immer", "Always") : L.T("Nur bei Schaden", "Only on damage");
+                case Jarvis.HudModel m: return m == Jarvis.HudModel.Aus ? L.T("Aus", "Off") : m == Jarvis.HudModel.Linse ? L.T("Linse + Maske", "Lens + mask") : m == Jarvis.HudModel.Visierrand ? L.T("Visierrand", "Visor edge") : L.T("Oszilloskop-Kasten", "Oscilloscope box");
+                case Jarvis.JarvisOutput o: return o == Jarvis.JarvisOutput.NurStimme ? L.T("Nur Stimme", "Voice only") : o == Jarvis.JarvisOutput.NurChat ? L.T("Nur Chat", "Chat only") : L.T("Stimme + Chat", "Voice + chat");
             }
             try { if (TomlTypeConverter.CanConvert(v.GetType())) return TomlTypeConverter.ConvertToString(v, v.GetType()); } catch { }
             return v.ToString();

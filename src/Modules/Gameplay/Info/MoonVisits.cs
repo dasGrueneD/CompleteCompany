@@ -164,12 +164,24 @@ namespace LethalFlow.Modules.Gameplay.Info
             Messages.SendToClient(client, "mond.data", 64 + s.Length * 2, w => w.WriteValueSafe(s));
         }
 
-        // ---------- Terminal: "* Titan [Regen]  (3x)" ----------
-        private static void TerminalText(ref string modifiedDisplayText)
+        // ---------- Terminal: "* Titan [Regen]  (3x)  Gekauft" ----------
+        private static bool Bought(int levelId) => free.Contains(levelId) && HostSync.GetBool("mond.frei");
+
+        private static void TerminalText(ref string modifiedDisplayText, TerminalNode node)
         {
-            if (modifiedDisplayText == null || !modifiedDisplayText.Contains("Welcome to the exomoons catalogue")) return;
+            if (modifiedDisplayText == null) return;
             var sor = StartOfRound.Instance;
             if (sor == null || sor.levels == null) return;
+            if (IsHost) EnsureLoaded();
+            // Bestätigungsseite beim Routen: unter dem Preis (0) steht, warum er nichts kostet
+            if (node != null && node.buyRerouteToMoon == -2 && Bought(NodeLevel(node)))
+            {
+                string note = L.T("Gekauft - kostenlos", "purchased - free of charge");
+                int at = modifiedDisplayText.IndexOf("Please CONFIRM", System.StringComparison.OrdinalIgnoreCase);
+                modifiedDisplayText = at >= 0 ? modifiedDisplayText.Insert(at, note + "\n\n") : modifiedDisplayText.TrimEnd() + "\n" + note + "\n\n";
+                return;
+            }
+            if (!modifiedDisplayText.Contains("Welcome to the exomoons catalogue")) return;
             var lines = modifiedDisplayText.Split('\n');
             var sb = new StringBuilder(modifiedDisplayText.Length + 64);
             for (int i = 0; i < lines.Length; i++)
@@ -182,7 +194,7 @@ namespace LethalFlow.Modules.Gameplay.Info
                 if (line.StartsWith("* ") && line.IndexOf("company building", System.StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     var lvl = Find(sor.levels, line);
-                    if (lvl != null) sb.Append($"  ({Count(lvl.levelID)}x)");
+                    if (lvl != null) sb.Append($"  ({Count(lvl.levelID)}x)" + (Bought(lvl.levelID) ? L.T("  Gekauft", "  purchased") : ""));
                 }
                 if (cr) sb.Append('\r');
                 if (i < lines.Length - 1) sb.Append('\n');

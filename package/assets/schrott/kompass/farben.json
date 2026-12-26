@@ -1,0 +1,34 @@
+{
+ "achse": {
+  "farbe": "#6e5a2c",
+  "glanz": 0.6,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "achse_farbe.png",
+  "maske": "achse_maske.png"
+ },
+ "gehaeuse": {
+  "farbe": "#a8843f",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "nadel": {
+  "farbe": "#d82a1c",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "nadel_farbe.png",
+  "maske": "nadel_maske.png"
+ },
+ "scheibe": {
+  "farbe": "#e6dcc0",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "scheibe_farbe.png",
+  "maske": "scheibe_maske.png"
+ }
+}

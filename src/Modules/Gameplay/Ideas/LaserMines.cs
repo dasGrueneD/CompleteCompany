@@ -49,7 +49,6 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private void Update()
         {
             if (item == null || !item.isBeingUsed || !item.IsOwner || LaserMineTarget.Instances.Count == 0) return;
-            if (Skills.Skills.Active && !Skills.Skills.Has("AUS-11.2")) return;   // 0.69 Skill Fernzünder
             var b = Beam;
             if (b == null) return;
             LastBeam = $"{b.name} pos={b.transform.position} fwd={b.transform.forward} t={Time.time:F1}";   // 0.74: für AutoTest

@@ -1,0 +1,52 @@
+{
+ "adern": {
+  "farbe": "#3a2c30",
+  "glanz": 0.7,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "adern_farbe.png",
+  "maske": "adern_maske.png"
+ },
+ "gefaesse": {
+  "farbe": "#261c1f",
+  "glanz": 0.75,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gefaesse_farbe.png",
+  "maske": "gefaesse_maske.png"
+ },
+ "glas": {
+  "farbe": "#e4f0f5",
+  "glanz": 0.95,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.1,
+  "glas": true,
+  "textur": "glas_farbe.png",
+  "maske": "glas_maske.png"
+ },
+ "herz": {
+  "farbe": "#1a1517",
+  "glanz": 0.8,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "herz_farbe.png",
+  "maske": "herz_maske.png"
+ },
+ "rahmen": {
+  "farbe": "#aeb3b8",
+  "glanz": 0.7,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "rahmen_farbe.png",
+  "maske": "rahmen_maske.png"
+ },
+ "sockel": {
+  "farbe": "#232325",
+  "glanz": 0.35,
+  "metall": 0.3,
+  "leuchten": false,
+  "textur": "sockel_farbe.png",
+  "maske": "sockel_maske.png"
+ }
+}

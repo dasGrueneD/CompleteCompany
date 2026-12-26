@@ -1,0 +1,19 @@
+{
+ "kanten": {
+  "farbe": "#4cff6a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "kanten_farbe.png",
+  "maske": "kanten_maske.png",
+  "leuchten_faktor": 0.67
+ },
+ "stein": {
+  "farbe": "#24211f",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "stein_farbe.png",
+  "maske": "stein_maske.png"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "deckelkante": {
+  "farbe": "#3d5536",
+  "glanz": 0.45,
+  "metall": 0.4,
+  "leuchten": false,
+  "textur": "deckelkante_farbe.png",
+  "maske": "deckelkante_maske.png"
+ },
+ "dose": {
+  "farbe": "#4f6b45",
+  "glanz": 0.45,
+  "metall": 0.4,
+  "leuchten": false,
+  "textur": "dose_farbe.png",
+  "maske": "dose_maske.png"
+ },
+ "symbol": {
+  "farbe": "#f6f4ee",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "leuchten_staerke": 0.2,
+  "textur": "symbol_farbe.png",
+  "maske": "symbol_maske.png"
+ }
+}

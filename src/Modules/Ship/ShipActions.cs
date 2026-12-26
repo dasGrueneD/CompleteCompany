@@ -35,6 +35,7 @@ namespace LethalFlow.Common
             var go = GameObject.Find(sor.hangarDoorsClosed ? "StartButton" : "StopButton");
             var trig = go != null ? go.GetComponentInChildren<InteractTrigger>() : null;
             if (trig == null || trig.onInteract == null) return DoorResult.NoButton;
+            Modules.Stats.StatTracker.DoorPressed();
             trig.onInteract.Invoke(actor);
             return DoorResult.Ok;
         }
@@ -152,6 +153,7 @@ namespace LethalFlow.Common
             var t = Term;
             if (cost > t.groupCredits) return RouteResult.NoMoney;
             t.groupCredits = Mathf.Clamp(t.groupCredits - cost, 0, 10000000);
+            Modules.Stats.StatTracker.Spent(cost);
             t.useCreditsCooldown = true;
             StartOfRound.Instance.ChangeLevelServerRpc(level.levelID, t.groupCredits);
             LethalFlowPlugin.Log.LogInfo($"Kurs auf {level.PlanetName} (Level {level.levelID}, {cost} Credits).");

@@ -265,6 +265,7 @@ namespace LethalFlow.Modules.Menu
             switch (id)
             {
                 case "faeuste": return "KOE-0";
+                case "leuchtfackel": return Gameplay.Feel.Flare.Skill;
                 case "alles-ablegen": return "AUS-00";
                 case "platz-5": return "AUS-1.1";
                 case "platz-6": return "AUS-1.2";

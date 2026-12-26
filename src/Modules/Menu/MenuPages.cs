@@ -38,6 +38,7 @@ namespace LethalFlow.Modules.Menu
         public bool IsKeys;                      // 0.68: Reiter „Tasten“ (eigene Darstellung in FlowMenuKeys.cs)
         public bool IsSkills;                    // 0.69: Skill-Tree (eigene Darstellung in FlowMenuSkills.cs). 0.73: nur über den Kopf-Knopf
         public bool IsLook;                      // 0.73: Menüpunkt „Skill-Tree“ = Aussehen (White/Dark Mode, Overlay), FlowMenuLook.cs
+        public bool IsStats;                     // Statistiken (eigene Darstellung in FlowMenuStats.cs)
         public bool Hidden;                      // 0.73: nicht in der linken Liste
         public bool Missing;                     // 0.73.6: empfohlene Mod fehlt/aus → links rot
     }
@@ -60,6 +61,10 @@ namespace LethalFlow.Modules.Menu
                 // 0.69: Skill-Tree 1:1 aus dem Skill-Editor. 0.73: nur noch über SKILL TREE > oben im Menü.
                 new MenuPage { Id = "skills", Title = "Skill-Tree", Group = GroupFlow, IsSkills = true, Hidden = true, Rows = () => new List<MenuRow>(),
                     Info = L.T("Fähigkeiten freischalten. Persönlich = nur für dich, Team = für die ganze Crew.", "Unlock skills. Personal = just for you, Team = for the whole crew.") },
+                new MenuPage { Id = "stats", Title = L.T("Statistiken", "Stats"), Group = GroupFlow, IsStats = true, Rows = () => new List<MenuRow>(),
+                    Info = Stats.StatBook.InLobby
+                        ? L.T("Diese Lobby, du selbst zuerst. Deine Zahlen über alle Spielstände stehen im Hauptmenü auf derselben Seite.", "This lobby, you first. Your numbers across all saves are on the same page in the main menu.")
+                        : L.T("Deine Zahlen über alle Spielstände. In einer Lobby stehen hier die Zahlen der aktuellen Runde mit denen deiner Mitspieler.", "Your numbers across all saves. In a lobby this page shows the current session together with your teammates.") },
                 new MenuPage { Id = "lf", Title = L.T("Module an/aus", "Modules on/off"), Group = GroupFlow, Rows = () => LangRows().Concat(TopicRows(new[] { "Module" })).ToList(),
                     Info = L.T($"LethalFlow {LethalFlowPlugin.PluginVersion}: das zusammengeführte Modpack. Module an/aus wirken nach einem Neustart. Einstellungen mit HOST gelten, wenn du hostest, für alle.", $"LethalFlow {LethalFlowPlugin.PluginVersion}: the merged modpack. Modules on/off take effect after a restart. Settings marked HOST apply to everyone when you host.") },
             };
@@ -70,7 +75,7 @@ namespace LethalFlow.Modules.Menu
                 foreach (var x in secs) used.Add(x);
                 var have = secs.Where(present.Contains).Where(SectionVisible).ToArray();
                 if (have.Length == 0) continue;
-                list.Add(new MenuPage { Id = id, Title = title, Group = GroupFlow, Info = info, Rows = () => TopicRows(have) });
+                list.Add(new MenuPage { Id = id, Title = title, Group = id == "lf-beta" ? GroupKeys : GroupFlow, Info = info, Rows = () => TopicRows(have) });   // Beta-Werkzeuge unter „Steuerung“
             }
             if (id_Hunt())
                 list.Add(new MenuPage { Id = "jagd", Title = L.T("Jagd-Auftrag", "Hunt contract"), Group = GroupFlow, Rows = () => AutoRows(Ext.Huntdown.Huntdown.Config, null, Restart),
@@ -91,7 +96,7 @@ namespace LethalFlow.Modules.Menu
             // 0.71: oben auf der Seite die Befehlsliste (nur freigeschaltete Befehle)
             foreach (var pg in list)
             {
-                if (pg.IsKeys || pg.IsSkills || pg.IsLook || !CommandCatalog.All.Any(c => c.Page == pg.Id)) continue;
+                if (pg.IsKeys || pg.IsSkills || pg.IsLook || pg.IsStats || !CommandCatalog.All.Any(c => c.Page == pg.Id)) continue;
                 var orig = pg.Rows; var id = pg.Id;
                 pg.Rows = () => CommandCatalog.Rows(id).Concat(orig()).ToList();
             }
@@ -214,7 +219,9 @@ namespace LethalFlow.Modules.Menu
             ("lf-hud", L.T("Anzeige & HUD", "Display & HUD"), L.T("Fadenkreuz, HUD, Tab-Platz, Scan-Liste und alles, was auf deinem Bildschirm liegt. Nur auf deinem PC.", "Crosshair, HUD, utility slot, scan list and everything on your screen. Only on your PC."),
                 new[] { "Fadenkreuz", "HUD", "Tab-Platz", "Scan-Liste", "Angebote beim Landen", "Namensschilder", "Trefferanzeige", "Leuchtspuren", "Signaturfarbe", "Inventar-Plus", "Chat im Rahmen" }),
             ("lf-grafik", L.T("Grafik & Himmel", "Graphics & sky"), L.T("Bildqualität, Planeten im All und Himmel.", "Image quality, planets in space and sky."),
-                new[] { "HD-Grafik", "Planeten-Look", "Weltraum-Himmel", "Licht vom Himmel", "NavMesh" }),
+                new[] { "HD-Grafik", "Planeten-Look", "Weltraum-Himmel", "Licht vom Himmel", "Pflanzen", "NavMesh" }),
+            ("lf-winter", L.T("Winterlook", "Winter look"), L.T("Schnee, Lichterkette, Weihnachtsbaum und Glöckchen. Nur auf deinem PC, den Platz des Baums bestimmt der Host.", "Snow, fairy lights, Christmas tree and bells. Only on your PC, the host picks the tree's spot."),
+                new[] { "Winterlook" }),
             ("lf-schiff", L.T("Schiff", "Ship"), L.T("Fenster, Monitore, Radar und das Schiff im All.", "Windows, monitors, radar and the ship in space."),
                 new[] { "Schiffsfenster", "Im All nach draußen", "Touchscreen", "Zwei Radarkarten" }),
             ("lf-drohne", L.T("Drohne", "Drone"), L.T("Die Drohne: Aussehen, Kamera auf dem Schiffsmonitor und Beute holen.", "The drone: look, camera on the ship monitor and fetching loot."),
@@ -222,11 +229,13 @@ namespace LethalFlow.Modules.Menu
             ("lf-terminal", "Terminal", L.T("Terminal-Befehle, Startbildschirm und Farben.", "Terminal commands, start screen and colours."),
                 new[] { "Terminal", "Terminal-Farben" }),
             ("lf-spiel", L.T("Spieler & Ausrüstung", "Player & gear"), L.T("Ausdauer, Heilung, Akkus, Taschenlampen, Werkzeuge, Anzüge und Shop.", "Stamina, healing, batteries, flashlights, tools, suits and shop."),
-                new[] { "Ausdauer", "Regeneration", "Akkus", "Taschenlampen", "Sprühdose", "Faustkampf", "Alles fallen lassen", "Anzüge", "Shop", "Mond-Besuche" }),
+                new[] { "Ausdauer", "Regeneration", "Akkus", "Taschenlampen", "Sprühdose", "Faustkampf", "Alles fallen lassen", "Leuchtfackel", "Shop", "Mond-Besuche" }),
             ("lf-fair", "Late Game & Fairness", L.T("Damit späte Quoten fair bleiben: Beute retten, Wiederbeleben, Käufe behalten, Wetter-Bonus, Fundstücke.", "Keeps late quotas fair: save loot, revive, keep purchases, weather bonus, remnants."),
-                new[] { "Beute retten", "Wiederbeleben am Bett", "Riesen", "Käufe behalten", "Wetter-Bonus", "Fundstücke", "Leichen" }),
+                new[] { "Beute retten", "Wiederbeleben am Bett", "Riesen", "Käufe behalten", "Wetter-Bonus", "Fundstücke", "Leichen", "Alles verkaufen" }),
             ("lf-monster", L.T("Monster & Fallen", "Monsters & traps"), L.T("Neue Monster-Ideen, Fallen gegen Monster und was nach dem Tod passiert.", "New monster ideas, traps against monsters and what happens after death."),
                 new[] { "Masked-Crew", "Besessene Masken", "Monster-Stimmen", "Jester", "Butler", "Fallen treffen Monster", "Bunkerspinne", "Monstern zuschauen", "Letzter Schrei" }),
+            ("lf-beta", L.T("Beta-Werkzeuge", "Beta tools"), L.T("Tasten für Test-Werkzeuge: Haltungs-Editor für eigene Schrott-Items und Items ins Schiff legen. Feld anklicken, dann Taste drücken. Gilt nur auf deinem PC.", "Keys for test tools: hold pose editor for own scrap items and spawning items in the ship. Only on your PC."),
+                new[] { "Beta-Tasten" }),
             ("lf-sound", "Sounds & Fixes", L.T("Sounds und Fehlerbehebungen aus anderen Mods.", "Sounds and fixes from other mods."),
                 new[] { "Sounds", "Monster-Sounds", "Vanilla-Fixes" }),
         };
@@ -237,13 +246,13 @@ namespace LethalFlow.Modules.Menu
         private static readonly Dictionary<string, string> sectionSkill = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             { "Tab-Platz", "AUS-0" }, { "Scan-Liste", "AUS-8.1" }, { "Trefferanzeige", "CRW-12" }, { "Leuchtspuren", "AUS-9.1,AUS-9.2,AUS-9.3" },
-            { "Schiffsfenster", "SCH-1,SCH-2" }, { "Im All nach draußen", "SCH-3,SCH-4" }, { "Touchscreen", "SCH-12" }, { "Zwei Radarkarten", "SCH-11" },
+            { "Schiffsfenster", "SCH-1,SCH-2" }, { "Im All nach draußen", "SCH-3" }, { "Touchscreen", "SCH-12" }, { "Zwei Radarkarten", "SCH-11" },
             { "Drohne", "SCH-6,SCH-7" }, { "Drohnen-Ansicht", "SCH-6" }, { "Bodycam", "NEU-8" },
-            { "Sprühdose", "AUS-10.1" }, { "Faustkampf", "KOE-0" }, { "Alles fallen lassen", "AUS-00" },
+            { "Sprühdose", "AUS-10.1" }, { "Faustkampf", "KOE-0" }, { "Alles fallen lassen", "AUS-00" }, { "Leuchtfackel", "AUS-11" },
             { "Wiederbeleben am Bett", "CRW-6" }, { "Riesen", "CRW-9" }, { "Fundstücke", "CRW-2" }, { "Leichen", "CRW-2" },
             { "Fallen treffen Monster", "CRW-10" }, { "Monstern zuschauen", "CRW-13" }, { "Beute retten", "WIR-9" }, { "Käufe behalten", "WIR-10" },
         };
-        internal static bool SectionVisible(string section) => !sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk);
+        internal static bool SectionVisible(string section) => (section != Gameplay.Scrap.HoldEditor.KeySection || Gameplay.Scrap.TestTools.Unlocked) && (!sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk));
 
         private static List<MenuRow> TopicRows(string[] sections)
         {
@@ -288,6 +297,7 @@ namespace LethalFlow.Modules.Menu
             if (Jarvis.Jarvis.CfgKey != null) shown.Add(Jarvis.Jarvis.CfgKey);
             rows.Add(new MenuRow { Section = sAct, Label = L.T("Taste zum Sprechen", "Push-to-talk key"), Desc = L.T("Wird jetzt im Reiter „Tasten“ (Gruppe LethalFlow) eingestellt, zusammen mit allen anderen Tasten.", "Now set in the \"Keys\" tab (group LethalFlow), together with all other keys."),
                 ButtonText = L.T("Zu den Tasten", "Go to keys"), Button = () => FlowMenu.GoTo("keys") });
+            E(sVoice, Jarvis.Jarvis.CfgOutput, L.T("Jarvis-Ausgabe", "Jarvis output"));
             E(sVoice, Jarvis.Jarvis.CfgVolume, L.T("Lautstärke", "Volume"), 0f, 1f);
             E(sVoice, Jarvis.Jarvis.CfgSpeed, L.T("Sprechtempo", "Speaking speed"), 0.5f, 2f, L.T("wirkt nach einem Neustart", "takes effect after a restart"));
             E(sVoice, Jarvis.Jarvis.CfgRadio, L.T("Funk-Klang", "Radio sound"));
@@ -295,7 +305,10 @@ namespace LethalFlow.Modules.Menu
             E(sVoice, Jarvis.Jarvis.CfgMonsterWarn, L.T("Monster-Warnungen von selbst", "Monster warnings on its own"));
             E(sVoice, Jarvis.Extras.CfgWhisper, L.T("Flüstern (selten, allein im Gebäude)", "Whispers (rare, alone in the building)"));
             E(sVoice, Jarvis.Jarvis.CfgSaleChance, L.T("Sale beim Landen ansagen (%)", "Announce sale at landing (%)"), 0f, 100f);
-            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Anzeige (Oszilloskop-Linie)", "Display (oscilloscope line)"));
+            E(sVoice, Jarvis.Jarvis.CfgIndicator, L.T("Jarvis-Anzeige", "Jarvis display"));
+            E(sVoice, Gameplay.Hud.healthShow, L.T("Leben anzeigen", "Show health"));
+            E(sVoice, Jarvis.Sonar.CfgPulse, L.T("Sonar-Puls alle (Sekunden)", "Sonar pulse every (seconds)"), 2f, 8f);
+            E(sVoice, Jarvis.Sonar.CfgFilm, L.T("Drohnenbild im Orbit", "Drone picture in orbit"));
             E(sVoice, Jarvis.Jarvis.CfgChatHide, L.T("Chat ausblenden nach (Sekunden)", "Hide chat after (seconds)"), 2f, 60f);
             rows.Add(new MenuRow { Section = sVoice, Label = L.T("Stimme testen", "Test voice"), Desc = L.T("Jarvis sagt einen kurzen Satz (nur im Spiel, nicht im Hauptmenü).", "Jarvis says a short sentence (only in game, not in the main menu)."), ButtonText = L.T("Testen", "Test"),
                 Button = () => { var b = Jarvis.JarvisBehaviour.Instance; if (b != null) b.TestVoice(); } });
@@ -333,7 +346,7 @@ namespace LethalFlow.Modules.Menu
             E(sKi, Jarvis.Ki.CfgModelOther, L.T("HOST: Eigenes Modell (bei „Andere“)", "HOST: custom model (for \"Other\")"));
             rows.Add(new MenuRow { Section = sKi, Label = L.T("KI-Schlüssel", "AI key"),
                 Desc = (Jarvis.KiKey.Any ? L.T("Vorhanden für: ", "Present for: ") + Jarvis.KiKey.Summary + L.T(" (verschlüsselt, nur auf diesem PC). ", " (encrypted, only on this PC). ") : L.T("Kein Schlüssel auf diesem PC. ", "No key on this PC. ")) +
-                       L.T("Nur der Host braucht welche: Datei API-KEY.txt in diesen Ordner legen, ein Schlüssel pro Zeile (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza…), dann „Neu laden“. Jarvis verschlüsselt sie und löscht die Klartext-Datei.", "Only the host needs them: put a file API-KEY.txt into this folder, one key per line (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza…), then \"Reload\". Jarvis encrypts them and deletes the plain text file."),
+                       L.T("Nur der Host braucht welche: Datei API-KEY.txt in diesen Ordner legen, ein Schlüssel pro Zeile (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza… oder AQ.…), dann „Neu laden“. Jarvis verschlüsselt sie und löscht die Klartext-Datei.", "Only the host needs them: put a file API-KEY.txt into this folder, one key per line (Claude sk-ant-…, ChatGPT sk-…, Gemini AIza… or AQ.…), then \"Reload\". Jarvis encrypts them and deletes the plain text file."),
                 ButtonText = L.T("Neu laden", "Reload"), Button = () => Jarvis.KiKey.Load() });
             // 0.87 (Wunsch 22.11.): Warnhinweis über dem Schlüssel-Ordner
             rows.Add(new MenuRow { Section = sKi, Label = "<color=" + Theme.RichHex(Theme.C.Red) + ">" + L.T("ACHTUNG: Schlüssel geheim halten", "WARNING: keep your key secret") + "</color>",

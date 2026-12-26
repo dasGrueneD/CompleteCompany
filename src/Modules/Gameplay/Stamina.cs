@@ -30,6 +30,23 @@ namespace LethalFlow.Modules.Gameplay
         private static float savedSpeed, savedClimb, prevSprintMeter = -1f, prevJumpMeter = -1f;
         private static bool speedSaved;
 
+        /// <summary>1.5.x: Zusatz-Faktoren anderer Module (Chronos, Blumen-Herz) für Laufen (x) und Klettern (y).
+        /// Laufen über die EINE Sicherung hier, statt dass jedes Modul selbst speichert und zurücksetzt:
+        /// Harmony ruft Postfixe in derselben Reihenfolge wie Prefixe auf (nicht umgekehrt), zwei eigene
+        /// Sicherungen ergaben pro Frame Faktor 0,99 beim Ducken -> Tempo lief gegen 0 (Chronos-Bug 1.4.4).</summary>
+        internal static readonly List<System.Func<PlayerControllerB, Vector2>> SpeedFactors = new List<System.Func<PlayerControllerB, Vector2>>();
+        internal static bool Installed;
+
+        private static Vector2 Extra(PlayerControllerB p)
+        {
+            var f = Vector2.one;
+            foreach (var fn in SpeedFactors)
+            {
+                try { var v = fn(p); f.x *= v.x; f.y *= v.y; } catch { }
+            }
+            return f;
+        }
+
         private static void Reg(string section, string key, float def, float neutral, string desc)
         {
             var e = LethalFlowPlugin.Cfg.Bind(section, key, def, "[Host] " + desc);
@@ -97,6 +114,7 @@ namespace LethalFlow.Modules.Gameplay
             H.Patch(update, prefix: new HarmonyMethod(t, nameof(UpdatePrefix)), postfix: new HarmonyMethod(t, nameof(UpdatePostfix)), transpiler: new HarmonyMethod(t, nameof(UpdateTranspiler)));
             H.Patch(late, prefix: new HarmonyMethod(t, nameof(LatePrefix)), postfix: new HarmonyMethod(t, nameof(LatePostfix)), transpiler: new HarmonyMethod(t, nameof(WeightTranspiler)));
             H.Patch(jump, prefix: new HarmonyMethod(t, nameof(JumpPrefix)), postfix: new HarmonyMethod(t, nameof(JumpPostfix)));
+            Installed = true;
             HostSync.OnSynced += ApplyJumpForce;
             Skills.Skills.Changed += ApplyJumpForce;   // 0.69: Sprungfeder wirkt sofort nach dem Kauf
             LethalFlowPlugin.Log.LogInfo($"Ausdauer: aktiv (Gewicht-Stellen umgestellt: {weightSites}, Sprint-Stelle: {sprintSites}).");
@@ -118,9 +136,15 @@ namespace LethalFlow.Modules.Gameplay
         public static void UpdatePrefix(PlayerControllerB __instance)
         {
             speedSaved = false;
-            if (!IsLocal(__instance) || !HostSync.Synced) return;
+            if (!IsLocal(__instance)) return;
+            bool synced = HostSync.Synced;
+            var factor = Extra(__instance);
+            if (!synced && factor == Vector2.one) return;
             ref float speed = ref movementSpeed(__instance);
             savedSpeed = speed; savedClimb = __instance.climbSpeed; speedSaved = true;
+            speed *= factor.x;
+            __instance.climbSpeed *= factor.y;
+            if (!synced) return;
 
             speed *= V("Gehen");
             if (__instance.isCrouching) speed *= V("Ducken") / VanillaCrouch;

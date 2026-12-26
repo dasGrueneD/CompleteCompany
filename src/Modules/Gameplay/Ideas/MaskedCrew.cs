@@ -37,7 +37,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             var c = LethalFlowPlugin.Cfg;
             const string S = "Masked-Crew";
             removeMasks = c.Bind(S, "Ohne Maske", true, "Masked tragen keine Maske, man erkennt sie erst, wenn es zu spät ist.");
-            names = c.Bind(S, "Namensschild", NameMode.Zufallsname, "0.80 HOST-Einstellung: Namensschild über Masked. Zufallsname = erfundener Name aus einer Liste, Mitspieler = Name des Mitspielers, dessen Anzug er trägt, Aus = kein Schild. Der Host würfelt, alle sehen dasselbe.");
+            names = c.Bind(S, "Namensschild", NameMode.Mitspieler, "0.80 HOST-Einstellung: Namensschild über Masked. Zufallsname = erfundener Name aus einer Liste, Mitspieler = Name des Mitspielers, dessen Anzug er trägt, Aus = kein Schild. Der Host würfelt, alle sehen dasselbe.");
             Net.HostSync.Register("masked.names", () => (float)(int)names.Value, 0f);
             Net.HostSync.Register("masked.spawns", () => vanillaSpawns.Value ? 0f : 1f, 0f);
             revealMasks = c.Bind(S, "Maske beim Angriff zeigen", false, "Die Maske taucht auf, sobald ein Masked angreift, und verschwindet danach wieder.");

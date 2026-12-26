@@ -109,13 +109,16 @@ namespace LethalFlow.Modules.Menu
         internal static ThemeColors WhiteT = FromPreset(DefWhite), DarkT = FromPreset(DefDark);
         internal static string Ov = "aus";
         internal static int OvStrength = 50;
-        internal static int FontWeight = 50;   // 0.79.9: Schriftdicke im Menü, 0..100 % (50 = Standard seit 0.79.8)
+        // Schrift lesbar wie in den Spiel-Einstellungen: dieselbe Schriftart, aber so groß wie dort und kaum verdickt.
+        internal const int DefFontWeight = 20, DefFontScale = 125, MinFontScale = 100, MaxFontScale = 140;
+        internal static int FontWeight = DefFontWeight;   // Schriftdicke im Menü, 0..100 % (0 = genau wie das Spiel)
+        internal static int FontScale = DefFontScale;     // Schriftgröße, 100..140 %: vergrößert das ganze Menü, damit nichts abgeschnitten wird
         internal static string OvGlow = Glows[0].hex;
         internal static Pal C = new Pal();
         internal static event Action Changed;
 
         private static ConfigEntry<string> cMode, cWhite, cDark, cOv, cOvGlow;
-        private static ConfigEntry<int> cOvS, cFont;
+        private static ConfigEntry<int> cOvS, cFont, cScale;
         private static bool loaded;
         internal const string Section = "Menü-Aussehen";
 
@@ -134,8 +137,11 @@ namespace LethalFlow.Modules.Menu
                 cOv = f.Bind(Section, "Terminal-Overlay", "aus", "aus, scan, glow, crt, mask, grid, sweep");
                 cOvS = f.Bind(Section, "Overlay-Stärke", 50, "10 bis 100 %");
                 cOvGlow = f.Bind(Section, "Overlay-Leuchtfarbe", Glows[0].hex, "#RRGGBB");
-                cFont = f.Bind(Section, "Schriftdicke", 50, "0 bis 100 % (0 = dünn wie früher, 50 = Standard).");
+                // neuer Name: der alte Wert („Schriftdicke“) galt für die kleine Schrift und soll nicht weiter wirken
+                cFont = f.Bind(Section, "Schriftdicke 2", DefFontWeight, "0 bis 100 % (0 = genau wie in den Spiel-Einstellungen).");
+                cScale = f.Bind(Section, "Schriftgröße", DefFontScale, "100 bis 140 %.");
                 FontWeight = Mathf.Clamp(cFont.Value, 0, 100);
+                FontScale = Mathf.Clamp(cScale.Value, MinFontScale, MaxFontScale);
                 Mode = cMode.Value == Dark ? Dark : White;
                 WhiteT = De(cWhite.Value) ?? FromPreset(DefWhite);
                 DarkT = De(cDark.Value) ?? FromPreset(DefDark);
@@ -156,7 +162,7 @@ namespace LethalFlow.Modules.Menu
                 if (cMode != null)
                 {
                     cMode.Value = Mode; cWhite.Value = Ser(WhiteT); cDark.Value = Ser(DarkT);
-                    cOv.Value = Ov; cOvS.Value = OvStrength; cOvGlow.Value = OvGlow; cFont.Value = FontWeight;
+                    cOv.Value = Ov; cOvS.Value = OvStrength; cOvGlow.Value = OvGlow; cFont.Value = FontWeight; cScale.Value = FontScale;
                     if (!Jarvis.Mates.Personal.SaveOnConfigSet) Jarvis.Mates.Personal.Save();
                 }
             }

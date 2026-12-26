@@ -24,13 +24,16 @@ using UnityEngine.UI;
 
 namespace LethalFlow.Modules.Gameplay
 {
+    internal enum HealthShow { Immer, NurBeiSchaden }
+
     internal static class Hud
     {
         public enum PocketFlashlightOptions { Disabled, Vanilla, Separate }
         public enum StaminaTextOptions { Disabled, PercentageOnly, Full }
 
         internal static ConfigEntry<float> hudScale, hideDelay;
-        internal static ConfigEntry<bool> autoHide, timeLeft, hidePlanetInfo;
+        internal static ConfigEntry<bool> timeLeft, hidePlanetInfo, weightKg;
+        internal static ConfigEntry<HealthShow> healthShow;
         internal static ConfigEntry<PocketFlashlightOptions> flashlightMode;
         internal static ConfigEntry<StaminaTextOptions> staminaText;
         internal static bool kg;
@@ -42,12 +45,17 @@ namespace LethalFlow.Modules.Gameplay
         {
             var c = LethalFlowPlugin.Cfg;
             hudScale = c.Bind("HUD", "Größe", 1f, "Größe des HUD.");
-            autoHide = c.Bind("HUD", "Lebensbalken automatisch ausblenden", true, "Lebensbalken ausblenden, wenn man eine Weile keinen Schaden bekommt.");
+            // Neuer Eintrag mit Standard „Immer“; der alte Schalter (Standard „ausblenden“) entfällt
+            var old = c.Bind("HUD", "Lebensbalken automatisch ausblenden", true, "");
+            c.Remove(old.Definition);
+            healthShow = c.Bind("HUD", "Leben anzeigen", HealthShow.Immer, "Immer = der Lebensbalken bleibt sichtbar. NurBeiSchaden = er blendet aus, wenn man eine Weile keinen Schaden bekommt.");
             hideDelay = c.Bind("HUD", "Ausblenden nach (Sekunden)", 4f, "Zeit ohne Schaden, bis der Lebensbalken ausblendet.");
             flashlightMode = c.Bind("HUD", "Taschenlampen-Akku", PocketFlashlightOptions.Separate, "Disabled = aus, Vanilla = wenn kein Akku-Item in der Hand, Separate = eigenes Feld (empfohlen).");
             staminaText = c.Bind("HUD", "Ausdauer-Text", StaminaTextOptions.PercentageOnly, "Disabled = aus, PercentageOnly = nur Prozent (empfohlen), Full = Prozent und Änderung pro Sekunde.");
             timeLeft = c.Bind("HUD", "Restzeit anzeigen", true, "Restzeit bzw. verbleibende Nutzungen bei Akku-Items anzeigen.");
             hidePlanetInfo = c.Bind("HUD", "Planeten-Info ausblenden", false, "Planeten-Info beim Landen ausblenden (wirkt nach erneutem Beitreten).");
+
+            weightKg = c.Bind("HUD", "Gewicht in kg", false, "Gewicht in Kilogramm statt in Pfund (lb) anzeigen. Nur auf deinem PC.");
 
             string path = Path.Combine(Path.GetDirectoryName(LethalFlowPlugin.Instance.Info.Location), "assets", "eladshud");
             var bundle = File.Exists(path) ? AssetBundle.LoadFromFile(path) : null;
@@ -97,10 +105,81 @@ namespace LethalFlow.Modules.Gameplay
             battery.anchoredPosition += new Vector2(0f, 32f);  // Batterie bleibt 6 über der Lebensleiste
         }
 
+        /// <summary>Getragenes Gewicht, wie es angezeigt wird: in lb oder kg (Schalter „Gewicht in kg“ oder Mod „lb to kg“).</summary>
+        internal static int Weight(PlayerControllerB p, out string unit)
+        {
+            float lb = Mathf.RoundToInt(Mathf.Clamp(p.carryWeight - 1f, 0f, 100f) * 105f);
+            bool k = kg || (weightKg != null && weightKg.Value);
+            unit = k ? "kg" : "lb";
+            return Mathf.RoundToInt(k ? lb * 0.4536f : lb);
+        }
+
+        /// <summary>Element, in dem Leben, Ausdauer und Akku hängen (Elads HUD oder die Figur des Spiels).</summary>
+        internal static Transform PlayerInfo(HUDManager hud)
+        {
+            var e = hudElements(hud);
+            return e != null && e.Length > 2 && e[2] != null && e[2].canvasGroup != null ? e[2].canvasGroup.transform : null;
+        }
+
+        /// <summary>Sichtbarkeit des Lebens nach „Leben anzeigen“.</summary>
+        internal static float HealthAlpha => HudView.instance != null ? HudView.instance.HealthAlpha : 1f;
+
+        internal static readonly Color BatteryYellow = new Color(1f, 0.824f, 0.227f);   // #FFD23A
+
         public static void PlayerLateUpdate(PlayerControllerB __instance)
         {
             if (__instance.IsOwner && (!__instance.IsServer || __instance.isHostPlayerObject) && HudView.instance != null)
                 HudView.instance.UpdateFromPlayer(__instance);
+        }
+
+        /// <summary>Feiner dunkler Rand um eine kleine Schrift, damit sie ohne Kasten auch vor Schnee lesbar ist.
+        /// Vier dunkle, leicht versetzte Kopien hinter der Schrift: das klappt mit jeder Schriftart und jedem Shader, auch bei Umlauten.</summary>
+        internal sealed class TextEdge : MonoBehaviour
+        {
+            internal const float Strong = 5f;   // Schrift beim Oszilloskop: sie ist selbst halb durchsichtig, der Rand soll trotzdem voll decken
+            private static readonly Vector2[] Dirs = { new Vector2(1, 1), new Vector2(-1, 1), new Vector2(1, -1), new Vector2(-1, -1) };
+            private TMP_Text text; private CanvasGroup group; private float width, alpha;
+            private readonly TextMeshProUGUI[] copies = new TextMeshProUGUI[4];
+
+            internal static void Around(TMP_Text t, float alpha = 0.6f, float width = 0.6f)
+            {
+                var e = t.gameObject.AddComponent<TextEdge>();
+                e.text = t; e.group = t.GetComponent<CanvasGroup>(); e.width = width; e.alpha = alpha;
+                for (int i = 0; i < Dirs.Length; i++)
+                {
+                    var go = new GameObject("LethalFlow.TextEdge", typeof(RectTransform)) { layer = t.gameObject.layer };
+                    go.transform.SetParent(t.transform.parent, false);
+                    go.transform.SetSiblingIndex(t.transform.GetSiblingIndex());   // direkt hinter der Schrift
+                    go.AddComponent<LayoutElement>().ignoreLayout = true;
+                    var c = e.copies[i] = go.AddComponent<TextMeshProUGUI>();
+                    c.font = t.font; c.fontSharedMaterial = t.fontSharedMaterial; c.fontStyle = t.fontStyle; c.fontWeight = t.fontWeight;
+                    c.alignment = t.alignment; c.margin = t.margin; c.richText = t.richText; c.characterSpacing = t.characterSpacing; c.wordSpacing = t.wordSpacing;
+                    c.enableWordWrapping = t.enableWordWrapping; c.overflowMode = t.overflowMode; c.raycastTarget = false; c.text = "";
+                }
+            }
+
+            // Setter von TextMeshPro und RectTransform tun nichts, wenn der Wert gleich bleibt
+            private void LateUpdate()
+            {
+                var r = text.rectTransform; bool on = text.isActiveAndEnabled;
+                var c = new Color(0f, 0f, 0f, Mathf.Min(1f, alpha * text.color.a) * (group != null ? group.alpha : 1f));
+                for (int i = 0; i < copies.Length; i++)
+                {
+                    var t = copies[i];
+                    if (t == null) return;
+                    if (t.enabled != on) t.enabled = on;
+                    if (!on) continue;
+                    var q = t.rectTransform;
+                    q.anchorMin = r.anchorMin; q.anchorMax = r.anchorMax; q.pivot = r.pivot; q.sizeDelta = r.sizeDelta;
+                    q.anchoredPosition3D = r.anchoredPosition3D + (Vector3)(Dirs[i] * width);
+                    q.localRotation = r.localRotation; q.localScale = r.localScale;
+                    if (t.fontSize != text.fontSize) t.fontSize = text.fontSize;
+                    if (t.text != text.text) t.text = text.text;
+                    if (t.color != c) t.color = c;
+                }
+            }
+
+            private void OnDisable() { foreach (var t in copies) if (t != null) t.enabled = false; }
         }
 
         internal class HudView : MonoBehaviour
@@ -110,6 +189,7 @@ namespace LethalFlow.Modules.Gameplay
             private Image healthBar, staminaBar, staminaBarChangeFG, batteryBar, flashlightBar;
             private TextMeshProUGUI healthText, healthText2, staminaText, carryText, batteryText, flashlightText;
             private Color staminaColor;
+            internal float HealthAlpha => healthGroup.alpha;
             private readonly Color staminaWarnColor = new Color(255f, 0f, 0f);   // wie im Original
             private float colorLerp, lastHealthChange;
             private int lastHealth = 100;
@@ -134,7 +214,13 @@ namespace LethalFlow.Modules.Gameplay
                 flashlightText = F<TextMeshProUGUI>("BatteryLayout/PocketedFlashlight/Battery");
                 bool ok = healthGroup && healthBar && healthText && staminaBar && staminaBarChangeFG && staminaText && carryText
                           && batteryGroup && batteryBar && batteryText && flashlightGroup && flashlightBar && flashlightText;
-                if (ok) { instance = this; staminaColor = staminaBar.color; }
+                if (ok)
+                {
+                    instance = this; staminaColor = staminaBar.color;
+                    TextEdge.Around(staminaText, TextEdge.Strong); TextEdge.Around(carryText, TextEdge.Strong);
+                    foreach (var grp in new[] { batteryGroup, flashlightGroup })   // Akku immer in der gleichen gelben Farbe
+                        foreach (var gr in grp.GetComponentsInChildren<Graphic>(true)) gr.color = new Color(BatteryYellow.r, BatteryYellow.g, BatteryYellow.b, gr.color.a);
+                }
                 return ok;
             }
 
@@ -172,15 +258,13 @@ namespace LethalFlow.Modules.Gameplay
                         staminaText.text += sign == 0f ? " | +0.0<size=75%>/sec</size>" : " | +" + ratePct.ToString("0.0") + "<size=75%>/sec</size>";
                 }
 
-                float weight = Mathf.RoundToInt(Mathf.Clamp(player.carryWeight - 1f, 0f, 100f) * 105f);
-                if (kg) { weight *= 0.453592f; carryText.text = $"{weight}<size=60%>kg</size>"; }
-                else carryText.text = $"{weight}<size=60%>lb</size>";
+                carryText.text = $"{Weight(player, out var unit)}<size=60%>{unit}</size>";
 
-                healthBar.fillAmount = health / 100f;
+                healthBar.fillAmount = health / (float)Skills.ThickSkin.Max(player);
                 healthText.text = health.ToString();
                 if (healthText2 != null) healthText2.text = health.ToString();
                 float delay = hideDelay.Value;
-                healthGroup.alpha = autoHide.Value ? Mathf.InverseLerp(delay + 1f, delay, lastHealthChange) : 1f;
+                healthGroup.alpha = healthShow.Value == HealthShow.NurBeiSchaden ? Mathf.InverseLerp(delay + 1f, delay, lastHealthChange) : 1f;
                 flashlightGroup.gameObject.SetActive(UpdateFlashlight(player));
                 batteryGroup.gameObject.SetActive(UpdateBattery(player));
             }

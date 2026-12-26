@@ -1,0 +1,53 @@
+{
+ "flocken": {
+  "farbe": "#f4f7fa",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "leuchten_staerke": 0.15,
+  "textur": "flocken_farbe.png",
+  "maske": "flocken_maske.png"
+ },
+ "glas": {
+  "farbe": "#e4f0f5",
+  "glanz": 0.95,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.1,
+  "glas": true,
+  "textur": "glas_farbe.png",
+  "maske": "glas_maske.png"
+ },
+ "schiff": {
+  "farbe": "#7d8085",
+  "glanz": 0.4,
+  "metall": 0.6,
+  "leuchten": false,
+  "textur": "schiff_farbe.png",
+  "maske": "schiff_maske.png"
+ },
+ "schiff_dach": {
+  "farbe": "#c9662a",
+  "glanz": 0.3,
+  "metall": 0.2,
+  "leuchten": false,
+  "textur": "schiff_dach_farbe.png",
+  "maske": "schiff_dach_maske.png"
+ },
+ "schnee": {
+  "farbe": "#eef1f4",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "schnee_farbe.png",
+  "maske": "schnee_maske.png"
+ },
+ "sockel": {
+  "farbe": "#6b4428",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "sockel_farbe.png",
+  "maske": "sockel_maske.png"
+ }
+}

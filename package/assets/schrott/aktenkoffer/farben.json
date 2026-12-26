@@ -1,0 +1,44 @@
+{
+ "gehaeuse": {
+  "farbe": "#141414",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "griff": {
+  "farbe": "#101010",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "griff_farbe.png",
+  "maske": "griff_maske.png"
+ },
+ "led_links": {
+  "farbe": "#ff4a3a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "led_links_farbe.png",
+  "maske": "led_links_maske.png",
+  "leuchten_faktor": 1.9
+ },
+ "led_rechts": {
+  "farbe": "#ff4a3a",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "led_rechts_farbe.png",
+  "maske": "led_rechts_maske.png",
+  "leuchten_faktor": 1.9
+ },
+ "schloss": {
+  "farbe": "#d1a640",
+  "glanz": 0.8,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "schloss_farbe.png",
+  "maske": "schloss_maske.png"
+ }
+}
