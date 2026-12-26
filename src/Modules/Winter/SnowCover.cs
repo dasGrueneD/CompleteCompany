@@ -67,46 +67,63 @@ namespace LethalFlow.Modules.Winter
         }
 
         private const string Lit = "HDRP/Lit";
+        // Schalter, für die der HDRP/Lit des Spiels Varianten enthält (aus den Spieldateien, GBuffer). Materialien mit anderen bleiben, wie sie sind.
+        private static readonly HashSet<string> known = new HashSet<string>
+        {
+            "_ALPHATEST_ON", "_DETAIL_MAP", "_DISABLE_DECALS", "_DISABLE_SSR", "_DISABLE_SSR_TRANSPARENT", "_DISPLACEMENT_LOCK_TILING_SCALE", "_DOUBLESIDED_ON",
+            "_EMISSIVE_COLOR_MAP", "_HEIGHTMAP", "_MAPPING_TRIPLANAR", "_MASKMAP", "_MATERIAL_FEATURE_IRIDESCENCE", "_MATERIAL_FEATURE_TRANSMISSION", "_NORMALMAP",
+            "_NORMALMAP_TANGENT_SPACE", "_PIXEL_DISPLACEMENT", "_PIXEL_DISPLACEMENT_LOCK_OBJECT_SCALE", "_THICKNESSMAP", "_TRANSMISSION_MASK_MAP", "_VERTEX_DISPLACEMENT",
+        };
         private static readonly List<(Material mat, Shader old)> swapped = new List<(Material, Shader)>();
 
         /// <summary>
-        /// Jedes Objekt schreibt vor dem Zeichnen seine Decal-Ebenen ins Bild. Manche Mods (MoreCompany: Mützen, Colt) bringen aber einen
-        /// eigenen HDRP/Lit mit, dem dieser Teil fehlt. An ihren Bildpunkten steht dann ein fremder Wert, und sie werden weiß.
-        /// Solange Schnee liegt, bekommen solche Materialien den vollständigen HDRP/Lit des Spiels.
+        /// Jedes Objekt schreibt vor dem Zeichnen seine Decal-Ebenen ins Bild. Mods bringen aber oft einen eigenen HDRP/Lit mit, dem diese
+        /// Variante fehlt (MoreCompany: Mützen, Halfter, Uhr). An ihren Bildpunkten bleibt dann der Wert des Bodens dahinter stehen, und sie werden weiß.
+        /// Von außen ist das nicht zu erkennen: die Schlüsselwörter sind auch ohne Variante aufgeführt. Deshalb bekommt, solange Schnee liegt,
+        /// jedes Material mit fremdem HDRP/Lit den des Spiels.
         /// </summary>
         private static void FixShaders()
         {
-            var bad = new Dictionary<Shader, bool>();
-            var fix = new List<Material>();
-            Shader full = null;
+            var byShader = new Dictionary<Shader, List<Material>>();   // null = kein HDRP/Lit
             foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
             {
                 var s = m.shader;
                 if (s == null) continue;
-                if (!bad.TryGetValue(s, out bool b))
-                {
-                    bool lit = s.name == Lit;
-                    b = lit && (!s.keywordSpace.FindKeyword("WRITE_DECAL_BUFFER").isValid || m.FindPass("MotionVectors") < 0);
-                    bad[s] = b;
-                    // Der HDRP/Lit des Spiels hat mit Abstand die meisten Varianten
-                    if (lit && !b && (full == null || s.keywordSpace.keywordCount > full.keywordSpace.keywordCount)) full = s;
-                }
-                if (b) fix.Add(m);
+                if (!byShader.TryGetValue(s, out var list)) byShader[s] = list = s.name == Lit ? new List<Material>() : null;
+                list?.Add(m);
             }
-            if (fix.Count == 0) return;
-            if (full == null) { LethalFlowPlugin.Log.LogWarning($"Winterlook: HDRP/Lit des Spiels nicht gefunden, {fix.Count} Materialien anderer Mods können weiß werden."); return; }
-            foreach (var m in fix)
+            // Der des Spiels ist vollständig und wird mit Abstand am meisten benutzt
+            Shader game = null;
+            foreach (var kv in byShader)
+                if (kv.Value != null && (game == null || kv.Value.Count > byShader[game].Count) && kv.Value[0].FindPass("Forward") >= 0 && kv.Value[0].FindPass("MotionVectors") >= 0)
+                    game = kv.Key;
+            if (game == null) { LethalFlowPlugin.Log.LogWarning("Winterlook: HDRP/Lit des Spiels nicht gefunden, Teile anderer Mods können weiß werden."); return; }
+
+            var done = new SortedSet<string>();
+            var left = new SortedSet<string>();
+            int n = 0;
+            foreach (var kv in byShader)
             {
-                swapped.Add((m, m.shader));
-                SetShader(m, full);
+                if (kv.Value == null || kv.Key == game) continue;
+                foreach (var m in kv.Value)
+                {
+                    if (!System.Array.TrueForAll(m.shaderKeywords, known.Contains)) { left.Add(m.name); continue; }
+                    swapped.Add((m, kv.Key));
+                    SetShader(m, game);
+                    done.Add(m.name);
+                    n++;
+                }
             }
-            LethalFlowPlugin.Log.LogInfo($"Winterlook: {fix.Count} Materialien anderer Mods gegen Schnee geschützt.");
+            if (n + left.Count > 0)
+                LethalFlowPlugin.Log.LogInfo($"Winterlook: {n} Materialien anderer Mods gegen Schnee geschützt: {string.Join(", ", done)}. Unverändert: {(left.Count > 0 ? string.Join(", ", left) : "keine")}. HDRP/Lit des Spiels: {byShader[game].Count} Materialien.");
         }
 
         private static void SetShader(Material m, Shader s)
         {
-            int queue = m.renderQueue;   // der Wechsel setzt sie zurück
+            int queue = m.renderQueue;   // der Wechsel kann beides zurücksetzen
+            var words = m.shaderKeywords;
             m.shader = s;
+            m.shaderKeywords = words;
             m.renderQueue = queue;
         }
 
