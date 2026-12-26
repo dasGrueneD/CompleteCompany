@@ -123,14 +123,14 @@ namespace LethalFlow.Common
         {
             found = false;
             int cost = 0;
-            if (Modules.Gameplay.Info.MoonVisits.Active) Modules.Gameplay.Info.MoonVisits.ApplyCosts(); // 0.42.8: gekaufte Monde frei
+            bool bought = Modules.Gameplay.Info.MoonVisits.Active && Modules.Gameplay.Info.MoonVisits.Bought(l.levelID);
             foreach (var n in Resources.FindObjectsOfTypeAll<TerminalNode>())
             {
                 if (n == null || n.buyRerouteToMoon != l.levelID) continue;
                 found = true;
                 cost = Mathf.Max(cost, n.itemCost);
             }
-            return cost;
+            return bought ? 0 : cost;
         }
 
         internal enum RouteResult { Ok, NoTerminal, NotInOrbit, Travelling, Challenge, NoMoney }
@@ -155,7 +155,9 @@ namespace LethalFlow.Common
             t.groupCredits = Mathf.Clamp(t.groupCredits - cost, 0, 10000000);
             Modules.Stats.StatTracker.Spent(cost);
             t.useCreditsCooldown = true;
-            StartOfRound.Instance.ChangeLevelServerRpc(level.levelID, t.groupCredits);
+            Modules.Gameplay.Info.MoonVisits.RoutePrice = cost;
+            try { StartOfRound.Instance.ChangeLevelServerRpc(level.levelID, t.groupCredits); }
+            finally { Modules.Gameplay.Info.MoonVisits.RoutePrice = null; }
             LethalFlowPlugin.Log.LogInfo($"Kurs auf {level.PlanetName} (Level {level.levelID}, {cost} Credits).");
             return RouteResult.Ok;
         }

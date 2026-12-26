@@ -84,7 +84,6 @@ namespace LethalFlow.Modules.Skills
             new SkillDef("WIR-3", "Doppelter Wert", "T", "Firma & Geld", new[] { 3 }, "2x Schrottwert auf Bezahl-Monden, ab Quote 5", ""),
             new SkillDef("WIR-4", "Guter Kurs", "T", "Firma & Geld", new[] { 2 }, "Ankaufskurs vor dem letzten Tag +15 %-Punkte (max 100 %)", ""),
             new SkillDef("WIR-5", "Stammkunde", "T", "Firma & Geld", new[] { 2 }, "Shop immer -10 %, jeden Tag mind. 1 Angebot", ""),
-            new SkillDef("WIR-6", "Mond-Rabatt", "T", "Firma & Geld", new[] { 3 }, "Monde bleiben nach einem Kauf freigeschaltet (eigene Idee)", ""),
             new SkillDef("WIR-7", "Kopfgeld", "T", "Firma & Geld", new[] { 2 }, "Jagd-Auftrag Belohnung x1,5 (50..400 → 75..600)", ""),
             new SkillDef("WIR-8", "Auftragsbörse", "T", "Firma & Geld", new[] { 2 }, "Jagd-Auftrag 1x pro Tag neu würfeln, jeder darf (eigene Idee)", ""),
             new SkillDef("WIR-9", "Versicherung", "T", "Firma & Geld", new[] { 3 }, "Crew tot: jedes Teil bleibt zu 50 %, 25 % Chance dass alles bleibt, mindestens 50 % des Werts sicher", ""),
@@ -197,7 +196,6 @@ namespace LethalFlow.Modules.Skills
                     new TreeNode("WIR-3", 1190f, 530f, false, true),
                     new TreeNode("WIR-4", 40f, 590f, false, true),
                     new TreeNode("WIR-5", 40f, 420f, false, true),
-                    new TreeNode("WIR-6", 350f, 420f, false, true),
                     new TreeNode("WIR-7", 640f, 420f, false, true),
                     new TreeNode("WIR-8", 920f, 420f, false, true),
                     new TreeNode("WIR-9", 40f, 500f, false, true),
@@ -225,7 +223,7 @@ namespace LethalFlow.Modules.Skills
                     new TreeGroup("Crew & Rettung", "#B48CFF", -350f, 660f, 1810f, 230f),
                 },
                 new[] {
-                    "SCH-1", "SCH-2", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-6", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-6", "WIR-7", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-3", "NEU-8", "WIR-10", "NEU-9",
+                    "SCH-1", "SCH-2", "SCH-6", "SCH-7", "SCH-11", "SCH-12", "SCH-11", "SCH-13", "WIR-1", "WIR-2", "WIR-2", "WIR-3", "WIR-0", "WIR-4", "WIR-0", "WIR-5", "WIR-5", "WIR-7", "WIR-7", "WIR-8", "WIR-0", "WIR-9", "WIR-4", "WIR-11", "WIR-9", "WIR-11", "WIR-4", "WIR-12", "CRW-2", "CRW-3", "CRW-4", "CRW-5", "CRW-6", "CRW-7", "CRW-6", "CRW-8", "SCH-7", "NEU-1", "NEU-1", "NEU-2", "WIR-11", "WIR-1", "WIR-12", "WIR-1", "WIR-8", "WIR-10", "WIR-2", "WIR-10", "CRW-3", "CRW-4", "CRW-1", "CRW-9", "CRW-1", "CRW-2", "CRW-9", "CRW-10", "CRW-10", "CRW-6", "SCH-0", "SCH-6", "SCH-0", "SCH-1", "SCH-9", "SCH-10", "SCH-8", "SCH-9", "SCH-2", "SCH-10", "SCH-9", "SCH-11", "SCH-2", "SCH-3", "SCH-10", "SCH-13", "SCH-0", "SCH-8", "WIR-11", "WIR-7", "SCH-12", "NEU-8", "SCH-13", "NEU-8", "SCH-3", "NEU-8", "WIR-10", "NEU-9",
                 }),
         };
     }

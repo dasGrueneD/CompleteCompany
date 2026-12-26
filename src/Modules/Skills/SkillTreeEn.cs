@@ -98,7 +98,6 @@ namespace LethalFlow.Modules.Skills
             { "WIR-3", ("Double Value", "2x scrap value on paid moons, from quota 5", null) },
             { "WIR-4", ("Good Rate", "Buying rate before the last day +15 % points (max 100 %)", null) },
             { "WIR-5", ("Regular Customer", "Shop always -10 %, at least 1 sale every day", null) },
-            { "WIR-6", ("Moon Discount", "Moons stay unlocked after buying (own idea)", null) },
             { "WIR-7", ("Bounty", "Hunt contract reward x1.5 (50..400 → 75..600)", null) },
             { "WIR-8", ("Contract Exchange", "Reroll the hunt contract once per day, anyone may (own idea)", null) },
             { "WIR-9", ("Insurance", "Crew dead: each item stays at 50 %, 25 % chance everything stays, at least 50 % of the value safe", null) },

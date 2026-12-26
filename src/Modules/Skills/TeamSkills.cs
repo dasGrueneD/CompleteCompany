@@ -23,8 +23,6 @@ namespace LethalFlow.Modules.Skills
             HostSync.Override("ship.window.SideRight", () => Tree ? 0f : (float?)null);
             HostSync.Override("orbit.out", () => On("SCH-3"));               // Raumanzug
             HostSync.Override("drone.loot", () => On("SCH-6"));              // Lastendrohne
-            // Firma & Geld
-            HostSync.Override("mond.frei", () => On("WIR-6"));               // Mond-Rabatt: gekaufte Monde bleiben frei
             // Crew & Rettung: Lazarus (CRW-6) 30 % der Quote, 1x pro Tag; Feldlazarett (CRW-7) 20 %, 2x pro Tag, pro Spieler 1x
             HostSync.Override("bett.Kosten Prozent der Quote", () => Tree ? (Skills.Has("CRW-7") ? 20f : 30f) : (float?)null);
             HostSync.Override("bett.Feste Kosten", () => Tree ? 0f : (float?)null);
@@ -36,7 +34,7 @@ namespace LethalFlow.Modules.Skills
                 HostSync.Override("traps." + k, () => Gate("CRW-10"));
             HostSync.Override("bett.Limit pro Spieler pro Tag", () => Tree ? (Skills.Has("CRW-7") ? 1f : 0f) : (float?)null);
 
-            foreach (var id in new[] { "SCH-1", "SCH-2", "SCH-3", "SCH-6", "SCH-8", "SCH-9", "SCH-10", "SCH-11", "SCH-12", "CRW-3", "CRW-4", "CRW-5", "CRW-13", "WIR-6", "WIR-9", "WIR-10", "CRW-6", "CRW-7" })
+            foreach (var id in new[] { "SCH-1", "SCH-2", "SCH-3", "SCH-6", "SCH-8", "SCH-9", "SCH-10", "SCH-11", "SCH-12", "CRW-3", "CRW-4", "CRW-5", "CRW-13", "WIR-9", "WIR-10", "CRW-6", "CRW-7" })
                 SkillLogic.MarkDone(id);
         }
     }
