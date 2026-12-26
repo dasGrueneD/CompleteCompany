@@ -171,6 +171,8 @@ namespace LethalFlow.Modules.Winter
                 enabled = false;
             }
         }
+
+        private void LateUpdate() => SnowCover.Follow(StartOfRound.Instance);   // die Kamera steht jetzt für dieses Bild
     }
 
     internal static class WinterAssets

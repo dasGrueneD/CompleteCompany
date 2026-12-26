@@ -1,7 +1,9 @@
 // Winterlook: Schnee auf Häusern, Felsen und Bäumen. Ein einziger großer HDRP-Decal-Projektor schaut senkrecht auf den Mond
-// und legt das Schneebild auf alles, was nach oben zeigt (AngleFade). Welche Objekte er trifft, steuert die Decal-Ebene 3:
+// und legt Weiß auf alles, was nach oben zeigt (AngleFade). Welche Objekte er trifft, steuert die Decal-Ebene 3:
 // Das Spiel nutzt sie nicht, nur feste Teile des Mondes bekommen sie. Spieler, Monster, Items und Schiff bleiben frei.
 // Rahmenbedingungen im Spiel geprüft (Asset): Decal-Ebenen an, Reichweite 1000 m, in der Spielerkamera eingeschaltet.
+// HDRP zeichnet ein Decal über die Rückseiten seines Kastens. Was davon hinter der Sichtweite der Kamera liegt (Spieler: 400 m),
+// fällt weg, und mit ihm der Schnee auf allem davor. Deshalb dreht sich der Kasten mit der Kamera und endet vorn kurz vor der Sichtweite.
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering.HighDefinition;
@@ -52,7 +54,6 @@ namespace LethalFlow.Modules.Winter
             foreach (var root in roots)
                 foreach (var t in root.GetComponentsInChildren<Terrain>(true))
                     if (!terrains.Contains(t)) { t.renderingLayerMask |= Bit; terrains.Add(t); }   // gilt auch für die Bäume des Terrains
-            Place();
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Schnee auf {marked.Count} Objekten von {scene.name}, {roofed} unter Dach ausgelassen.");
         }
 
@@ -79,19 +80,29 @@ namespace LethalFlow.Modules.Winter
             return hits >= 6;
         }
 
-        private static void Place()
+        private const float Side = 900f, Height = 150f, Deepest = -90f;   // darunter liegt das Gebäude
+
+        /// <summary>In jedem Bild nach der Kamera ausrichten. Der Schnee selbst ist einfarbig, deshalb sieht man das Mitdrehen nicht.</summary>
+        internal static void Follow(StartOfRound sor)
         {
-            if (marked.Count == 0) { projector.gameObject.SetActive(false); return; }
-            var b = marked[0].bounds;
-            foreach (var r in marked) if (r != null) b.Encapsulate(r.bounds);
-            // Himmelskulissen in weiter Ferne sollen den Kasten nicht sprengen (Reichweite 1000 m)
-            float top = Mathf.Min(b.max.y, 250f) + 5f, bottom = Mathf.Max(b.min.y, -90f);
-            float w = Mathf.Min(b.size.x + 10f, 1200f), d = Mathf.Min(b.size.z + 10f, 1200f);
-            projector.transform.SetPositionAndRotation(new Vector3(Mathf.Clamp(b.center.x, -300f, 300f), (top + bottom) / 2f, Mathf.Clamp(b.center.z, -300f, 300f)), Quaternion.Euler(90f, 0f, 0f));
-            projector.pivot = Vector3.zero;
-            projector.size = new Vector3(w, d, top - bottom);
-            projector.uvScale = new Vector2(w / 3f, d / 3f);   // Schneebild alle 3 m
-            projector.gameObject.SetActive(true);
+            if (projector == null) return;
+            var pilot = Ship.DronePilot.PilotCam;
+            var cam = pilot != null ? pilot : sor != null ? sor.activeCamera : null;
+            bool show = sceneDone != -1 && marked.Count + terrains.Count > 0 && cam != null && cam.transform.position.y > Deepest;
+            if (projector.gameObject.activeSelf != show) projector.gameObject.SetActive(show);
+            if (!show) return;
+
+            var eye = cam.transform.position;
+            var ahead = Vector3.Cross(cam.transform.right, Vector3.up).normalized;   // Blickrichtung ohne Neigung, auch senkrecht nach unten gültig
+            if (ahead == Vector3.zero) return;
+            // Die vorderen Ecken liegen bei jeder Neigung vor der Sichtweite: vor² + hoch² < weit²
+            float far = Mathf.Min(cam.farClipPlane, 900f) - 5f;
+            float front = Mathf.Sqrt(Mathf.Max(100f, far * far - Height * Height));
+            float y = Mathf.Round(eye.y / 10f) * 10f;   // in Stufen, damit sich die Größe selten ändert
+            float top = y + Height - 5f, bottom = Mathf.Max(y - Height + 5f, Deepest);
+            projector.transform.SetPositionAndRotation(new Vector3(eye.x, (top + bottom) / 2f, eye.z) + ahead * ((front - Side) / 2f), Quaternion.LookRotation(Vector3.down, ahead));
+            var size = new Vector3(Side * 2f, front + Side, top - bottom);
+            if (projector.size != size) projector.size = size;
         }
 
         private static bool MakeProjector()
@@ -108,14 +119,14 @@ namespace LethalFlow.Modules.Winter
             if (mat == null)
             {
                 mat = new Material(src.material) { name = "LFWinterDecke" };
-                mat.SetTexture("_BaseColorMap", WinterAssets.Snow);
+                mat.SetTexture("_BaseColorMap", Texture2D.whiteTexture);
                 mat.SetTexture("_NormalMap", null);
                 var mask = new Texture2D(2, 2, TextureFormat.RGBA32, false, true) { name = "LFWinterDecalMaske" };
                 var c = new Color(0f, 1f, 1f, 0.15f);   // Metall, Umgebung, Deckkraft, Glanz
                 mask.SetPixels(new[] { c, c, c, c }); mask.Apply();
                 Object.DontDestroyOnLoad(mask);
                 mat.SetTexture("_MaskMap", mask);
-                mat.SetColor("_BaseColor", Color.white);
+                mat.SetColor("_BaseColor", new Color32(228, 231, 238, 255));   // Mittelwert von schnee.png
                 foreach (var (k, v) in new[] { ("_DecalBlend", 1f), ("_DecalMaskMapBlueScale", 1f), ("_MetallicRemapMin", 0f), ("_MetallicRemapMax", 1f), ("_SmoothnessRemapMin", 0f), ("_SmoothnessRemapMax", 1f), ("_DrawOrder", -5f) })
                     if (mat.HasProperty(k)) mat.SetFloat(k, v);   // DrawOrder: Blut und Sprühfarbe bleiben über dem Schnee
                 Object.DontDestroyOnLoad(mat);
@@ -127,6 +138,7 @@ namespace LethalFlow.Modules.Winter
             projector.material = mat;
             projector.decalLayerMask = DecalLayerEnum.DecalLayer3;
             projector.scaleMode = DecalScaleMode.ScaleInvariant;
+            projector.pivot = Vector3.zero;
             projector.drawDistance = 1000f;
             projector.fadeScale = 1f;
             projector.startAngleFade = 40f;   // bis 40° geneigt voll, ab 62° nichts mehr
