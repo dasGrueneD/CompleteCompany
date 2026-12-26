@@ -75,7 +75,7 @@ namespace LethalFlow.Modules.Menu
                 foreach (var x in secs) used.Add(x);
                 var have = secs.Where(present.Contains).Where(SectionVisible).ToArray();
                 if (have.Length == 0) continue;
-                list.Add(new MenuPage { Id = id, Title = title, Group = GroupFlow, Info = info, Rows = () => TopicRows(have) });
+                list.Add(new MenuPage { Id = id, Title = title, Group = id == "lf-beta" ? GroupKeys : GroupFlow, Info = info, Rows = () => TopicRows(have) });   // Beta-Werkzeuge unter „Steuerung“
             }
             if (id_Hunt())
                 list.Add(new MenuPage { Id = "jagd", Title = L.T("Jagd-Auftrag", "Hunt contract"), Group = GroupFlow, Rows = () => AutoRows(Ext.Huntdown.Huntdown.Config, null, Restart),
