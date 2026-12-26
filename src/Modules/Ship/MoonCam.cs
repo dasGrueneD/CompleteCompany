@@ -112,7 +112,10 @@ namespace LethalFlow.Modules.Ship
             rain = Object.Instantiate(src, off.transform, false);
             rain.name = "LethalFlow Regen im Kamerabild";
             foreach (var c in rain.GetComponentsInChildren<MonoBehaviour>(true)) Object.DestroyImmediate(c);
-            foreach (var c in rain.GetComponentsInChildren<AudioSource>(true)) Object.DestroyImmediate(c);
+            // Filter zuerst: Unity löscht eine Tonquelle nicht, solange ein Filter an ihr hängt. Der Ton lief sonst doppelt.
+            foreach (var f in new[] { typeof(AudioLowPassFilter), typeof(AudioHighPassFilter), typeof(AudioReverbFilter), typeof(AudioEchoFilter), typeof(AudioDistortionFilter), typeof(AudioChorusFilter), typeof(AudioReverbZone), typeof(AudioSource) })
+                foreach (var c in rain.GetComponentsInChildren(f, true)) Object.DestroyImmediate(c);
+            foreach (var c in rain.GetComponentsInChildren<AudioSource>(true)) { c.playOnAwake = false; c.mute = true; c.enabled = false; }   // falls doch etwas an ihr hängt
             foreach (var c in rain.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
             foreach (var t in rain.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = Layer;
             int n = 0;
