@@ -75,7 +75,7 @@ namespace LethalFlow.Modules.Menu
                 foreach (var x in secs) used.Add(x);
                 var have = secs.Where(present.Contains).Where(SectionVisible).ToArray();
                 if (have.Length == 0) continue;
-                list.Add(new MenuPage { Id = id, Title = title, Group = GroupFlow, Info = info, Rows = () => TopicRows(have) });
+                list.Add(new MenuPage { Id = id, Title = title, Group = id == "lf-beta" ? GroupKeys : GroupFlow, Info = info, Rows = () => TopicRows(have) });   // Beta-Werkzeuge unter „Steuerung“
             }
             if (id_Hunt())
                 list.Add(new MenuPage { Id = "jagd", Title = L.T("Jagd-Auftrag", "Hunt contract"), Group = GroupFlow, Rows = () => AutoRows(Ext.Huntdown.Huntdown.Config, null, Restart),
@@ -252,7 +252,7 @@ namespace LethalFlow.Modules.Menu
             { "Wiederbeleben am Bett", "CRW-6" }, { "Riesen", "CRW-9" }, { "Fundstücke", "CRW-2" }, { "Leichen", "CRW-2" },
             { "Fallen treffen Monster", "CRW-10" }, { "Monstern zuschauen", "CRW-13" }, { "Beute retten", "WIR-9" }, { "Käufe behalten", "WIR-10" },
         };
-        internal static bool SectionVisible(string section) => !sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk);
+        internal static bool SectionVisible(string section) => (section != Gameplay.Scrap.HoldEditor.KeySection || Gameplay.Scrap.TestTools.Unlocked) && (!sectionSkill.TryGetValue(section ?? "", out var sk) || Skills.Skills.Visible(sk));
 
         private static List<MenuRow> TopicRows(string[] sections)
         {
