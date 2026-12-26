@@ -293,7 +293,7 @@ namespace LethalFlow.Modules.Ship
             }
             cam.targetTexture = playerCam.targetTexture;
             // 0.77.7: ohne Helm-Visier/UI-Ebene (sonst schwebt der eigene Helm im Bild), wie BodyCam
-            cam.cullingMask = (playerCam.cullingMask | (1 << 0)) & ~LayerMask.GetMask("Ignore Raycast", "UI", "HelmetVisor");
+            cam.cullingMask = (playerCam.cullingMask | (1 << 0)) & ~LayerMask.GetMask("Ignore Raycast", "UI", "HelmetVisor") | 1 << MoonCam.Layer;
             cam.fieldOfView = 70f; cam.nearClipPlane = 0.05f; cam.farClipPlane = 600f;
             DroneBody.HideFrom.Add(cam);
             pos = DroneBody.HasPose ? DroneBody.Pos : sor.elevatorTransform.TransformPoint(new Vector3(1.5f, 11f, -6.4f));
@@ -348,6 +348,7 @@ namespace LethalFlow.Modules.Ship
             if (me != null && playerCam != null && !me.isPlayerDead) { try { me.ChangeAudioListenerToObject(playerCam.gameObject); } catch { } }
             Gameplay.CrossHair.SetHidden(false);
             if (cam != null) cam.enabled = false;
+            MoonCam.WeatherOff(cam);
             if (playerCam != null) playerCam.enabled = true;
             ShowOverlay(false);
             try { HUDManager.Instance?.HideHUD(false); } catch { }
@@ -524,6 +525,7 @@ namespace LethalFlow.Modules.Ship
             pos.y = Mathf.Clamp(pos.y, s.y - 40f, s.y + 80f);
 
             cam.transform.SetPositionAndRotation(pos, Quaternion.Euler(pitch, yaw, 0f));
+            MoonCam.Weather(cam, sor, true);   // der Pilot sitzt im Schiff, dort ist der Regen des Spiels aus
 
             // Aktionen
             if (kShoot.Action != null && kShoot.Action.WasPressedThisFrame()) TryShoot(me);

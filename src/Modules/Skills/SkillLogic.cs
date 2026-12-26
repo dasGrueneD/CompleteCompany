@@ -11,7 +11,7 @@ namespace LethalFlow.Modules.Skills
         // Skills, deren Wirkung eingebaut ist (wächst Ast für Ast)
         private static readonly HashSet<string> done = new HashSet<string>
         {
-            "NEU-8",   // Bodycam (Unlocks "bodycam")
+            "NEU-8",   // Bodycam (BodyCam.Active)
             // 0.71: früher gratis, jetzt 1 Punkt (16.11.) – eigene Sperren in den Modulen
             "JAR-1", "AUS-0", "CRW-12", "CRW-2", "CRW-9", "CRW-10",
         };

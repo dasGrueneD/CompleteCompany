@@ -89,8 +89,6 @@ namespace LethalFlow.Modules.Skills
         internal static string LastNote = "";   // letzte Antwort des Hosts (z. B. „Zu wenig Punkte“)
         private static bool installed;
 
-        // Team-Skills, die eine bestehende Freischaltung (Unlocks) steuern
-        private static readonly Dictionary<string, string> unlockOf = new Dictionary<string, string> { { "NEU-8", "bodycam" } };
 
         internal static void Install()
         {
@@ -292,7 +290,6 @@ namespace LethalFlow.Modules.Skills
             Reply(sender, L.T($"Freigeschaltet: {d.Name}", $"Unlocked: {SkillEn.Name(d)}") + (d.Max > 1 ? L.T($" (Stufe {lv})", $" (level {lv})") : ""));
             if (d.Team)
             {
-                if (unlockOf.TryGetValue(d.Id, out var uk)) Unlocks.Grant(uk);
                 Announce(L.T($"{(p != null ? p.playerUsername : "Jemand")} hat für das Team „{d.Name}“ freigeschaltet.", $"{(p != null ? p.playerUsername : "Someone")} unlocked \"{SkillEn.Name(d)}\" for the team."), sender);
             }
             LethalFlowPlugin.Log.LogInfo($"Skill-Tree: {(p != null ? p.playerUsername : who)} kauft {d.Id} {d.Name} → Stufe {lv}.");
@@ -414,7 +411,6 @@ namespace LethalFlow.Modules.Skills
             if (teamTree)
             {
                 int spent = Spent(team), back = Mathf.RoundToInt(spent * pct / 100f);
-                foreach (var k in team.Keys.ToList()) if (unlockOf.TryGetValue(k, out var uk)) Unlocks.Revoke(uk);
                 team.Clear();
                 tpEarned -= spent - back;   // TP = Start + verdient - ausgegeben; nicht zurückgegebener Teil verfällt
                 Reply(sender, L.T($"Team-Baum zurückgesetzt: {back} TP zurück.", $"Team tree reset: {back} TP back."));
@@ -466,7 +462,6 @@ namespace LethalFlow.Modules.Skills
                 EnsureLoaded();
                 int spent = Spent(team), avail = TP;
                 int back = Mathf.RoundToInt(spent * Mathf.Clamp(CfgFiredBack.Value, 0, 100) / 100f);
-                foreach (var k in team.Keys.ToList()) if (unlockOf.TryGetValue(k, out var uk)) Unlocks.Revoke(uk);
                 team.Clear();
                 tpEarned = avail + back - SkillTreeData.StartTP;
                 awardedQuota = -1;
@@ -551,8 +546,6 @@ namespace LethalFlow.Modules.Skills
             try
             {
                 Parse(ES3.Load(SaveKey, f, ""));
-                // Bodycam usw.: gespeicherte Team-Skills auch als Freischaltung setzen
-                foreach (var kv in team) if (kv.Value > 0 && unlockOf.TryGetValue(kv.Key, out var uk)) Unlocks.Grant(uk);
                 LethalFlowPlugin.Log.LogInfo($"Skill-Tree geladen ({f}): {team.Count} Team-Skills, {personal.Count} Spieler, TP {TP}.");
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree laden: " + e.Message); }

@@ -1,6 +1,6 @@
 // Skill-Tree, Team-Bäume (eigener Code, 0.69). Viele Team-Skills schalten bestehende HOST-Werte: dafür überschreibt der Host
 // über HostSync.Override den Config-Wert (null = Config gilt, z. B. im Klassik-Modus). Nach jedem Kauf schickt Skills alle Werte neu.
-// Weitere Team-Wirkungen stecken direkt in den Modulen (BedRevive, KeepPurchases, SaveOurLoot, BodyCam über Unlocks).
+// Weitere Team-Wirkungen stecken direkt in den Modulen (BedRevive, KeepPurchases, SaveOurLoot, BodyCam).
 
 using LethalFlow.Net;
 

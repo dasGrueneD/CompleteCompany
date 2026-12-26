@@ -76,7 +76,7 @@ namespace LethalFlow
         internal static bool IsOwnFolder(string folder) =>
             !string.IsNullOrEmpty(folder) && (folder.Equals(Folder, System.StringComparison.OrdinalIgnoreCase) || folder.EndsWith("-" + Folder, System.StringComparison.OrdinalIgnoreCase));
         public const string PluginName = "LethalFlow";
-        public const string PluginVersion = "1.16.4";
+        public const string PluginVersion = "1.16.5";
 
         internal static ManualLogSource Log;
         internal static Harmony H;
@@ -227,7 +227,7 @@ namespace LethalFlow
                 Run("Planeten-Look", Modules.Ship.PlanetLook.Install);
             if (Enabled("Drohnen-Ansicht", "Im Orbit zeigt der Außenkamera-Monitor ein Live-Bild von einer Drohne hinter dem Schiff, mit dem Planeten dahinter (eigene Idee)."))
                 Run("Drohnen-Ansicht", Modules.Ship.DroneView.Install);
-            Merged("Bodycam", "Gelandet zeigt der rechte Schiffsmonitor die Kopf-Kamera des auf der Radarkarte gewählten Spielers, tot = KEIN SIGNAL. Ersetzt OpenBodyCams (bitte bei allen deaktivieren). Freischaltung [Freischaltungen] Bodycam: Frei oder SkillTree.",
+            Merged("Bodycam", "Gelandet zeigt der rechte Schiffsmonitor die Kopf-Kamera des auf der Radarkarte gewählten Spielers, tot = KEIN SIGNAL. Ersetzt OpenBodyCams (bitte bei allen deaktivieren). Im Skill-Tree erst mit dem Skill Bodycams.",
                 Modules.Ship.BodyCam.Install, "Zaggy1024.OpenBodyCams");
             if (Enabled("Drohne", "Die Drohne ist als Modell zu sehen: im All hinter dem Schiff (wo die Monitor-Kamera sitzt), auf dem Mond über dem Dach. Alle sehen sie am selben Platz, kein Netzwerk."))
                 Run("Drohne", Modules.Ship.DroneBody.Install);
