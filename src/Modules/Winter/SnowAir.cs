@@ -114,17 +114,18 @@ namespace LethalFlow.Modules.Winter
             if (puffs == null) return;
             foreach (var p in sor.allPlayerScripts)
             {
-                if (p == null || !p.isPlayerControlled || p.isPlayerDead || p.isInsideFactory || p.isInHangarShipRoom || p.playerEye == null) continue;
-                if ((p.playerEye.position - cam.position).sqrMagnitude > 225f || (p != me && ShadowWorld.Separated(me, p))) continue;
+                if (p == null || !p.isPlayerControlled || p.isPlayerDead || p.isInsideFactory || p.isInHangarShipRoom || p.playerGlobalHead == null) continue;
+                if ((p.playerGlobalHead.position - cam.position).sqrMagnitude > 225f || (p != me && ShadowWorld.Separated(me, p))) continue;
                 int id = (int)p.playerClientId;
                 if (nextBreath.TryGetValue(id, out var t) && Time.time < t) continue;
                 nextBreath[id] = Time.time + (p.isSprinting || p.isExhausted ? 1.3f : 3.6f) * Random.Range(0.85f, 1.15f);
-                bool own = p == me;
-                var eye = own ? cam : p.playerEye;
+                // Aus den eigenen Augen vor der Kamera, sonst (Third Person beim Emoten, Drohne, Mitspieler) vor dem Mund der Figur
+                bool ownEyes = p == me && sor.activeCamera == me.gameplayCamera;
+                var eye = ownEyes ? cam : p.playerGlobalHead;
                 for (int i = 0; i < 4; i++)
                     puffs.Emit(new ParticleSystem.EmitParams
                     {
-                        position = eye.position + eye.forward * (own ? 0.45f : 0.3f) - eye.up * (own ? 0.22f : 0.12f),
+                        position = eye.position + eye.forward * (ownEyes ? 0.45f : 0.35f) + eye.up * (ownEyes ? -0.22f : 0.08f),
                         velocity = eye.forward * Random.Range(0.25f, 0.5f) + Vector3.up * Random.Range(0.02f, 0.12f) + Random.insideUnitSphere * 0.05f,
                         startLifetime = Random.Range(0.9f, 1.4f),
                         startSize = Random.Range(0.06f, 0.11f),

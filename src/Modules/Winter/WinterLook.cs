@@ -97,7 +97,7 @@ namespace LethalFlow.Modules.Winter
 
         private static void OnShipLeave(StartOfRound __instance)
         {
-            try { if (Running && bell.Value > 0) ShipDeco.Ring(__instance.elevatorTransform, bell.Value / 100f); }
+            try { if (Running && bell.Value > 0) ShipDeco.Ring(__instance.elevatorTransform, bell.Value / 200f); }   // der Klang ist laut: 100 % = halbe Lautstärke
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Winterlook Glöckchen: " + e.Message); }
         }
 
