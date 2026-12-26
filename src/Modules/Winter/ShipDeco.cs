@@ -109,12 +109,12 @@ namespace LethalFlow.Modules.Winter
         }
 
         // ---------- Weihnachtsbäume ----------
-        // Platz, Größe (1 = 2 m hoch) und Höhe, falls kein Boden gefunden wird. y im Platz ist nur die Höhe, ab der nach unten gemessen wird
+        // Platz, Größe (1 = 2 m hoch, ein Spieler misst 2,5 m) und Höhe, falls kein Boden gefunden wird. y im Platz ist nur die Höhe, ab der nach unten gemessen wird
         private static readonly (string name, Vector3 spot, float size, float floor)[] Trees =
         {
             ("links vor der Tür", new Vector3(-8.1f, 1.2f, -10.2f), 1f, 0.25f),
             ("Heck", new Vector3(12.2f, 1.2f, -18.6f), 1.8f, 0.25f),   // Mitte der Ecke, sonst stecken die Zweige im Geländer oder in der Wand
-            ("Dach", new Vector3(9.3f, 12f, -14.1f), 1.5f, 5.6f),
+            ("Dach", new Vector3(9.3f, 12f, -14.1f), 1.8f, 5.6f),
         };
 
         private static void BuildTrees(StartOfRound sor)
