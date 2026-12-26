@@ -44,6 +44,8 @@ namespace LethalFlow.Modules.Winter
                 if (r.gameObject.layer == 8 && r.CompareTag("Snow") && r.bounds.size.x > 50f && r.bounds.size.z > 50f) return;   // Schneemonde bleiben wie sie sind
 
             if (projector == null && !MakeProjector()) return;
+            if (marked.Count + terrains.Count == 0) KeepClear();
+            FixShaders();
             foreach (var r in all)
             {
                 if (!r.gameObject.activeInHierarchy || !r.enabled || !seen.Add(r) || r.bounds.center.y < -90f || SnowGround.IsGround(r) || Moves(r) || InShip(r.bounds.center)) continue;
@@ -55,6 +57,57 @@ namespace LethalFlow.Modules.Winter
                 foreach (var t in root.GetComponentsInChildren<Terrain>(true))
                     if (!terrains.Contains(t)) { t.renderingLayerMask |= Bit; terrains.Add(t); }   // gilt auch für die Bäume des Terrains
             LethalFlowPlugin.Log.LogInfo($"Winterlook: Schnee auf {marked.Count} Objekten von {scene.name}, {roofed} unter Dach ausgelassen.");
+        }
+
+        /// <summary>Teile anderer Mods, die alle Ebenen tragen, bekämen sonst Schnee. Gilt auch für Vorlagen, also für später Erzeugtes.</summary>
+        private static void KeepClear()
+        {
+            foreach (var r in Resources.FindObjectsOfTypeAll<Renderer>())
+                if ((r.renderingLayerMask & Bit) != 0) r.renderingLayerMask &= ~Bit;
+        }
+
+        private const string Lit = "HDRP/Lit";
+        private static readonly List<(Material mat, Shader old)> swapped = new List<(Material, Shader)>();
+
+        /// <summary>
+        /// Jedes Objekt schreibt vor dem Zeichnen seine Decal-Ebenen ins Bild. Manche Mods (MoreCompany: Mützen, Colt) bringen aber einen
+        /// eigenen HDRP/Lit mit, dem dieser Teil fehlt. An ihren Bildpunkten steht dann ein fremder Wert, und sie werden weiß.
+        /// Solange Schnee liegt, bekommen solche Materialien den vollständigen HDRP/Lit des Spiels.
+        /// </summary>
+        private static void FixShaders()
+        {
+            var bad = new Dictionary<Shader, bool>();
+            var fix = new List<Material>();
+            Shader full = null;
+            foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+            {
+                var s = m.shader;
+                if (s == null) continue;
+                if (!bad.TryGetValue(s, out bool b))
+                {
+                    bool lit = s.name == Lit;
+                    b = lit && (!s.keywordSpace.FindKeyword("WRITE_DECAL_BUFFER").isValid || m.FindPass("MotionVectors") < 0);
+                    bad[s] = b;
+                    // Der HDRP/Lit des Spiels hat mit Abstand die meisten Varianten
+                    if (lit && !b && (full == null || s.keywordSpace.keywordCount > full.keywordSpace.keywordCount)) full = s;
+                }
+                if (b) fix.Add(m);
+            }
+            if (fix.Count == 0) return;
+            if (full == null) { LethalFlowPlugin.Log.LogWarning($"Winterlook: HDRP/Lit des Spiels nicht gefunden, {fix.Count} Materialien anderer Mods können weiß werden."); return; }
+            foreach (var m in fix)
+            {
+                swapped.Add((m, m.shader));
+                SetShader(m, full);
+            }
+            LethalFlowPlugin.Log.LogInfo($"Winterlook: {fix.Count} Materialien anderer Mods gegen Schnee geschützt.");
+        }
+
+        private static void SetShader(Material m, Shader s)
+        {
+            int queue = m.renderQueue;   // der Wechsel setzt sie zurück
+            m.shader = s;
+            m.renderQueue = queue;
         }
 
         // Türen, Lieferrakete, Aufzüge (Animator), Fahrzeuge (Rigidbody), Items und Monster. Ein NetworkObject sagt nichts aus:
@@ -151,7 +204,8 @@ namespace LethalFlow.Modules.Winter
         {
             foreach (var r in marked) if (r != null) r.renderingLayerMask &= ~Bit;
             foreach (var t in terrains) if (t != null) t.renderingLayerMask &= ~Bit;
-            marked.Clear(); seen.Clear(); terrains.Clear();
+            foreach (var (m, old) in swapped) if (m != null && old != null) SetShader(m, old);
+            marked.Clear(); seen.Clear(); terrains.Clear(); swapped.Clear();
             sceneDone = -1; roofed = 0;
             if (projector != null) projector.gameObject.SetActive(false);
         }
