@@ -46,7 +46,6 @@ namespace LethalFlow.Modules.Gameplay.Feel
         private static readonly AccessTools.FieldRef<PlayerControllerB, bool> throwingObject = AccessTools.FieldRefAccess<PlayerControllerB, bool>("throwingObject");
         private static readonly Func<PlayerControllerB, bool, int> nextItemSlot = AccessTools.MethodDelegate<Func<PlayerControllerB, bool, int>>(AccessTools.Method(typeof(PlayerControllerB), "NextItemSlot"));
         private static readonly Action<PlayerControllerB, int, GrabbableObject> switchToItemSlot = AccessTools.MethodDelegate<Action<PlayerControllerB, int, GrabbableObject>>(AccessTools.Method(typeof(PlayerControllerB), "SwitchToItemSlot"));
-        private static readonly Action<PlayerControllerB, bool> switchItemSlotsServerRpc = AccessTools.MethodDelegate<Action<PlayerControllerB, bool>>(AccessTools.Method(typeof(PlayerControllerB), "SwitchItemSlotsServerRpc"));
 
         // 0.69 Skill-Tree: alle Spieler haben 7 Plätze im Speicher (gleiche Plätze auf jedem PC), nutzen darf jeder
         // nur 4 + Seitentasche (AUS-1.1) + Rückentasche (AUS-1.2) + Packesel (AUS-1.3). Die übrigen Plätze sind ausgeblendet.
@@ -233,7 +232,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                         if (list[i] == null) list.RemoveAt(i);
                     if (list.Count > want) LethalFlowPlugin.Log.LogWarning($"Inventar-Plus: {p.playerUsername} trägt noch etwas in Platz {want + 1}+, Plätze bleiben bis zum nächsten Mal.");
                 }
-                if (p.currentItemSlot >= list.Count) p.currentItemSlot = list.Count - 1;
+                if (p.currentItemSlot != 50 && p.currentItemSlot >= list.Count) p.currentItemSlot = list.Count - 1;
                 p.ItemSlots = list.ToArray();
             }
             curSize = want;
@@ -387,9 +386,9 @@ namespace LethalFlow.Modules.Gameplay.Feel
         private static void SwapTo(PlayerControllerB p, int slot)
         {
             if (slot < 0 || slot >= p.ItemSlots.Length || slot == p.currentItemSlot) return;
-            // Server/andere erfahren den Wechsel über die Vanilla-RPC (Schritt für Schritt in eine Richtung)
-            int diff = slot - p.currentItemSlot;
-            for (int i = 0; i < Mathf.Abs(diff); i++) switchItemSlotsServerRpc(p, diff > 0);
+            // Vanilla-RPC mit dem Ziel-Platz. Nicht in Schritten: vom Tab-Platz (50) aus zählten die anderen PCs
+            // 50 Schritte rückwärts und landeten bei 4, 6 oder 7 Plätzen auf einem falschen Platz.
+            p.SwitchToSlotServerRpc(slot);
             if (ShipBuildModeManager.Instance != null) ShipBuildModeManager.Instance.CancelBuildMode(true);
             p.playerBodyAnimator.SetBool("GrabValidated", false);
             switchToItemSlot(p, slot, null);
