@@ -252,6 +252,7 @@ namespace LethalFlow
             }
             if (Enabled("Emotes global ohne Deckel", "TooManyEmotes: Im Modus PersistentUnlocksGlobal trotzdem die eigenen Shop-/Credit-Werte nutzen (eigene Idee)."))
                 Run("Emotes global ohne Deckel", Modules.Gameplay.EmoteFix.GlobalUnlocksNoCap.Install);
+            Run("Emote-Ansicht", Modules.Gameplay.EmoteFix.EmoteView.Install);
 
             if (Enabled("Chat im Rahmen", "Der Chat bleibt in seinem Rahmen (älteste Zeilen fallen weg). Bei offenem Chat blättern Pfeil hoch/runter durch die letzten 60 Nachrichten."))
                 Run("Chat im Rahmen", Modules.Gameplay.ChatFit.Install);
