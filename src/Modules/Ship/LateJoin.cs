@@ -87,6 +87,7 @@ namespace LethalFlow.Modules.Ship
 
             private void Update()
             {
+                JoinSync.Tick();
                 if (Time.unscaledTime < next) return;
                 next = Time.unscaledTime + 1f;
                 var g = GameNetworkManager.Instance;
