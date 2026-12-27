@@ -221,11 +221,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DiscardHeldObject)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDrop)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.DamagePlayer)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoDamage)));
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), nameof(PlayerControllerB.KillPlayer)), prefix: new HarmonyMethod(typeof(Stage3), nameof(NoKill)));
-            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.PlayerIsTargetable)), postfix: new HarmonyMethod(typeof(Stage3), nameof(NotTargetable)));
-            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForPlayer)), postfix: new HarmonyMethod(typeof(Stage3), nameof(HideOne)));
-            h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.CheckLineOfSightForClosestPlayer)), postfix: new HarmonyMethod(typeof(Stage3), nameof(HideOne)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.GetAllPlayersInLineOfSight)), postfix: new HarmonyMethod(typeof(Stage3), nameof(HideMany)));
             h.Patch(AccessTools.Method(typeof(EnemyAI), nameof(EnemyAI.MeetsStandardPlayerCollisionConditions)), postfix: new HarmonyMethod(typeof(Stage3), nameof(HideOne)));
+            GhostSight.Install(h);
             var tur = AccessTools.Method(typeof(Turret), "CheckForPlayersInLineOfSight");
             if (tur != null) h.Patch(tur, postfix: new HarmonyMethod(typeof(Stage3), nameof(HideOne)));
 
@@ -284,7 +282,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return false;
         }
 
-        private static bool Unseen(PlayerControllerB p) => Ghost(p) && !CaseAlarm(p);
+        internal static bool Unseen(PlayerControllerB p) => Ghost(p) && !CaseAlarm(p);
 
         internal static bool NoFists(PlayerControllerB p) => Ghost(p) || HeartState(p) == 2 || (p == Me && Green.GreenJump.Locked);   // 1.7.0: grüne Pyramide springt gleich
 
@@ -310,7 +308,6 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private static bool NoDamage(PlayerControllerB __instance, CauseOfDeath causeOfDeath) => !(__instance == Me && Unseen(__instance) && !Allowed(causeOfDeath));
         private static bool NoKill(PlayerControllerB __instance, CauseOfDeath causeOfDeath) => !(__instance == Me && Unseen(__instance) && !Allowed(causeOfDeath));
 
-        private static void NotTargetable(PlayerControllerB playerScript, ref bool __result) { if (__result && Unseen(playerScript)) __result = false; }
         private static void HideOne(ref PlayerControllerB __result) { if (__result != null && Unseen(__result)) __result = null; }
         private static void HideMany(ref PlayerControllerB[] __result)
         {
@@ -730,6 +727,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             var me = Me;
             if (me == null || StartOfRound.Instance == null) return;
             try { LocalGhost(me, Ghost(me)); } catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Geist: " + e.Message); }
+            GhostSight.Tick();
             try { LocalHeart(me); } catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Herz: " + e.Message); }
             try { Others(me); } catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Stufe 3 andere: " + e.Message); }
             if (Time.time > tapeAt) { tapeAt = Time.time + 0.25f; try { TapeTick(me); } catch (Exception e) { LethalFlowPlugin.Log.LogDebug("Tonband: " + e.Message); } }
