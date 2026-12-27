@@ -193,6 +193,7 @@ namespace LethalFlow
                 Ext.LethalFixes.PluginLoader.Install, "uk.1a3.lethalfixes");
             Run("Hortkäfer-Fix", Modules.Gameplay.Fixes.HoarderBugFix.Install);   // 1.7.4
             Run("Schwebende Teile", Modules.Gameplay.Fixes.HeldItemFix.Install);   // 1.7.4
+            Run("Platz-Abgleich", Modules.Gameplay.Fixes.SlotSync.Install);
             Merged("Monster-Sounds", "Fehlende oder falsche Monster- und Geräusch-Sounds repariert, z. B. Todesgeräusche, Türen, Cruiser (ersetzt EnemySoundFixes).",
                 Ext.EnemySoundFixes.Plugin.Install, "butterystancakes.lethalcompany.enemysoundfixes");
             Merged("Gegenstände-Fixes", "Gegenstände liegen richtig: kein Durchfallen durch Boden/Schrank, richtige Lage im Regal, gerade Ausrichtung, Funken beim Gewitter (ersetzt Matty's Fixes).",
