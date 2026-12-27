@@ -437,7 +437,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
         private static readonly Dictionary<int, HideInfo> hidden = new Dictionary<int, HideInfo>();
         private static readonly Dictionary<int, Vector3> lastStep = new Dictionary<int, Vector3>();
         private static readonly Dictionary<int, bool> stepSide = new Dictionary<int, bool>();
-        private static readonly HashSet<AudioSource> muted = new HashSet<AudioSource>();
+        private static readonly HashSet<Dissonance.VoicePlayerState> muted = new HashSet<Dissonance.VoicePlayerState>();
         private static Material stepMat;
 
         private static void SetHidden(PlayerControllerB p, bool hide)
@@ -479,11 +479,13 @@ namespace LethalFlow.Modules.Gameplay.Scrap
             return to.magnitude < 15f && Vector3.Angle(cam.forward, to) < 22f;
         }
 
-        private static bool MyWalkieOn(PlayerControllerB me)
+        // Stumm für diesen PC: Dissonance hebt AudioSource.mute in jedem Bild selbst wieder auf, nur IsLocallyMuted hält.
+        // Es wirkt vor der Tonquelle, also auch über Funk, für das Tonband und für die Monster-Stimmen.
+        private static void Mute(Dissonance.VoicePlayerState v, bool mute)
         {
-            if (me == null || me.ItemSlots == null) return false;
-            foreach (var o in me.ItemSlots) if (o is WalkieTalkie w && w.isBeingUsed) return true;
-            return me.ItemOnlySlot is WalkieTalkie u && u.isBeingUsed;   // Tab-Platz (v80)
+            if (v == null) return;
+            if (mute) { if (v.IsConnected && !v.IsLocallyMuted) { v.IsLocallyMuted = true; muted.Add(v); } }
+            else if (muted.Remove(v) && v.IsConnected) v.IsLocallyMuted = false;
         }
 
         private static void Others(PlayerControllerB me)
@@ -498,14 +500,7 @@ namespace LethalFlow.Modules.Gameplay.Scrap
                 bool other = Shadow.ShadowWorld.Separated(me, p);   // 1.6.0: andere Welt = unsichtbar und stumm, auch über Funk
                 SetHidden(p, (ghost && !(alarm && LitByMe(me, p))) || brk || other);
                 Bracken(p, brk);
-                // Stimme: stumm, außer man hört ihn über das eigene Funkgerät
-                var src = p.currentVoiceChatAudioSource;
-                if (src != null)
-                {
-                    bool mute = other || (ghost && !(p.speakingToWalkieTalkie && MyWalkieOn(me)));
-                    if (mute) { src.mute = true; muted.Add(src); }
-                    else if (muted.Remove(src)) src.mute = false;
-                }
+                Mute(p.voicePlayerState, other || ghost);   // auch über Funk; der Geist selbst hört die anderen weiter
                 if (ghost && !other) Footsteps(p, id); else lastStep.Remove(id);
             }
         }
@@ -735,7 +730,9 @@ namespace LethalFlow.Modules.Gameplay.Scrap
 
         private static void Reset()
         {
-            states.Clear(); FreshIds.Clear(); killedAt.Clear(); lastStep.Clear(); hidden.Clear(); muted.Clear(); voiceVol.Clear(); doorCols.Clear();
+            states.Clear(); FreshIds.Clear(); killedAt.Clear(); lastStep.Clear(); hidden.Clear();
+            foreach (var v in new List<Dissonance.VoicePlayerState>(muted)) Mute(v, false);
+            muted.Clear(); voiceVol.Clear(); doorCols.Clear();
             foreach (var b in brackens.Values) if (b.go != null) Object.Destroy(b.go);
             brackens.Clear();
             myState = 0; sprintSince = -1f;
