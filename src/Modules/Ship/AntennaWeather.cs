@@ -31,9 +31,10 @@ namespace LethalFlow.Modules.Ship
         {
             var g = GameNetworkManager.Instance;
             string f = g != null ? g.currentSaveFileName : null;
-            if (f != loadedFor)
+            string session = Net.SaveSlot.Session;
+            if (session != loadedFor)
             {
-                loadedFor = f; repaired = false;
+                loadedFor = session; repaired = false;
                 try { if (!string.IsNullOrEmpty(f)) repaired = ES3.Load(SaveKey, f, false); } catch { }
             }
             return repaired;

@@ -29,6 +29,7 @@ namespace LethalFlow.Modules.Gameplay.Info
         private static string pending, pendingFile; // Stand beim Trennen: das Spiel speichert erst NACH StartDisconnect
         private static readonly Dictionary<TerminalNode, int> origCost = new Dictionary<TerminalNode, int>();
         private static string loadedFile; // Host: aus welcher Speicherdatei counts stammt
+        private static string loadedSession; // Host: für welche Lobby (SaveSlot.Session)
         private static bool fromHost;     // Client: Zahlen vom Host erhalten
 
         internal static void Install()
@@ -71,8 +72,10 @@ namespace LethalFlow.Modules.Gameplay.Info
         private static void EnsureLoaded()
         {
             var file = SaveFile;
-            if (string.IsNullOrEmpty(file) || file == loadedFile) return;
+            var session = SaveSlot.Session;
+            if (string.IsNullOrEmpty(file) || (file == loadedFile && session == loadedSession)) return;
             loadedFile = file;
+            loadedSession = session;
             pending = pendingFile = null;
             counts.Clear();
             try { Parse(ES3.Load(Key, file, "")); }
@@ -90,13 +93,11 @@ namespace LethalFlow.Modules.Gameplay.Info
         }
 
         /// <summary>Freie Monde genau dann speichern, wenn das Spiel auch die Credits speichert (nur im Orbit).</summary>
-        public static void SaveHook(GameNetworkManager __instance)
+        public static void SaveHook()
         {
             string p = pending, pf = pendingFile;
             pending = pendingFile = null;
-            var sor = StartOfRound.Instance;
-            if (!__instance.isHostingGame || sor == null || sor.isChallengeFile || !sor.inShipPhase || sor.beganLoadingNewLevel) return;
-            if (RoundManager.Instance != null && RoundManager.Instance.dungeonIsGenerating) return;
+            if (!SaveSlot.ProgressSaved) return;
             var file = SaveFile;
             if (loadedFile != null && loadedFile == file)
             {

@@ -83,6 +83,8 @@ namespace LethalFlow.Modules.Skills
         private static readonly Dictionary<string, Dictionary<string, int>> personal = new Dictionary<string, Dictionary<string, int>>();
         private static bool haveState;          // Client: Stand vom Host erhalten
         private static string loadedFile;       // Host: aus welcher Speicherdatei
+        private static string loadedSession;    // Host: für welche Lobby (SaveSlot.Session)
+        private static bool closing;            // Host: Lobby wird beendet, das Spiel speichert aber noch
         internal static event Action Changed;   // Anzeige neu zeichnen
         /// <summary>0.71: Host – ein Spieler (Client-Id) hat Skill id auf Stufe lv gekauft.</summary>
         internal static event Action<ulong, string, int> Bought;
@@ -117,7 +119,13 @@ namespace LethalFlow.Modules.Skills
             Messages.OnHost("skill.hello", (sender, r) => SendState(sender));
             Messages.OnHost("skill.buy", (sender, r) => { r.ReadValueSafe(out string id); HostBuy(sender, id); });
             Messages.OnHost("skill.reset", (sender, r) => { r.ReadValueSafe(out bool tm); HostReset(sender, tm); });
-            Messages.OnReset += () => { Clear(); haveState = false; loadedFile = null; modeLoaded = false; };
+            Messages.OnReset += () =>
+            {
+                haveState = false;
+                // Beim Host speichert das Spiel erst nach diesem Aufruf: Stand behalten, SaveHook räumt danach auf
+                if (HostSync.IsHost && loadedFile != null) closing = true;
+                else Unload();
+            };
 
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "ConnectClientToPlayerObject"), postfix: new HarmonyMethod(typeof(Skills), nameof(Joined)));
@@ -532,8 +540,11 @@ namespace LethalFlow.Modules.Skills
         {
             if (!HostSync.IsHost) return;
             var f = File;
-            if (string.IsNullOrEmpty(f) || f == loadedFile) return;
+            var session = SaveSlot.Session;
+            if (string.IsNullOrEmpty(f) || (f == loadedFile && session == loadedSession)) return;
             loadedFile = f;
+            loadedSession = session;
+            closing = false;
             Clear();
             try
             {
@@ -551,7 +562,15 @@ namespace LethalFlow.Modules.Skills
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree laden: " + e.Message); }
         }
 
-        public static void SaveHook() { try { if (HostSync.IsHost && GameNetworkManager.Instance.isHostingGame) Save(); } catch { } }
+        /// <summary>Skills zusammen mit Credits und Quote speichern, auch beim Beenden im Orbit.</summary>
+        public static void SaveHook()
+        {
+            if (!HostSync.IsHost) return;
+            if (SaveSlot.ProgressSaved && loadedSession == SaveSlot.Session) Save();
+            if (closing) Unload();
+        }
+
+        private static void Unload() { Clear(); loadedFile = loadedSession = null; modeLoaded = closing = false; }
 
         private static void Save()
         {
