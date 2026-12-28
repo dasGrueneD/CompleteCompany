@@ -42,7 +42,8 @@ namespace LethalFlow.Modules.Story
                 for (int i = 0; i < n; i++) { r.ReadValueSafe(out ulong id); crewIds.Add(id); }
                 leftId = a; triggered = played = heard = false; crewOffered.Clear();
             });
-            Messages.OnHost("story.lb.go", (s, r) => HostTrigger());
+            Messages.OnHost("story.lb.go", (s, r) => { r.ReadValueSafe(out int voice); HostTrigger(voice != 0); });
+            Messages.OnHost("story.lb.end", (s, r) => transmissionOver = true);
             Messages.On("story.lb.play", r => { r.ReadValueSafe(out int who); OnPlay(who); });
             Messages.OnHost("story.found", (s, r) => { r.ReadValueSafe(out int i); HostFound(i); });
             Messages.On("story.emb", r => { r.ReadValueSafe(out byte k); OnEmbrion(k); });
@@ -146,27 +147,71 @@ namespace LethalFlow.Modules.Story
         internal static string DefaultSpot = "-82.8,0.83,49.55,0";   // 21.11. im Spiel ausgemessen: unter CementRaisedBridge (2), Rücken zur Wand (z 49.1), Blick +Z
 
         // ---------- Experimentation ----------
-        private static void HostTrigger()
+        private static bool transmissionOver;   // Host: jemand hat die Übertragung bis zum Ende gehört
+        private static void HostTrigger(bool voice)
         {
             if (HostStage() != 0 || played) return;
-            played = true;
-            var me = GameNetworkManager.Instance?.localPlayerController;
+            played = true; transmissionOver = false;
             Messages.SendToClients("story.lb.play", 8, w => w.WriteValueSafe(0));
             OnPlay(0);   // SendToClients erreicht den Host nicht
             // 0.78.4: Meteore auch ohne Jarvis (eigener Runner statt Jarvis-Coroutine)
-            if (Runner.Inst != null) Runner.Inst.StartCoroutine(HostMeteors());
+            if (Runner.Inst != null) Runner.Inst.StartCoroutine(HostMeteors(voice));
         }
 
-        private static IEnumerator HostMeteors()
+        private static IEnumerator HostMeteors(bool voice)
         {
-            yield return new WaitForSeconds(52f);   // Übertragung läuft ~50 s
+            // 1.16.13: der Schauer beginnt mit dem Ende der Übertragung (meldet, wer sie gehört hat). Ohne Jarvis gibt es keine Stimme,
+            // dann wie bisher nach 52 s. Die 120 s greifen nur, wenn die Meldung ausbleibt (Spieler weg).
+            var session = SaveSlot.Session; int seed = StartOfRound.Instance.randomMapSeed;
+            float until = Time.time + (voice ? 120f : 52f);
+            while (!transmissionOver && Time.time < until) yield return null;
+            if (!Messages.IsHost || SaveSlot.Session != session) yield break;
             SetStage(1);
-            var t = TimeOfDay.Instance;
-            if (t != null && StartOfRound.Instance != null && !StartOfRound.Instance.inShipPhase)
+            var sor = StartOfRound.Instance;
+            if (sor == null || sor.inShipPhase || sor.shipIsLeaving || sor.randomMapSeed != seed)
+            { LethalFlowPlugin.Log.LogInfo("Der Zurückgelassene: Schiff schon weg, kein Meteoritenschauer."); yield break; }
+            try { StartShower(); }
+            catch (System.Exception e) { LethalFlowPlugin.Log.LogError("Der Zurückgelassene: Meteoritenschauer: " + e); }
+        }
+
+        /// <summary>1.16.13: Schauer selbst starten statt über meteorShowerAtTime. Das Spiel lehnt ihn nach 80 % des Tages ab (und schaltet
+        /// das Meteor-Objekt dabei ab), und der erste Einschlag käme erst 7 % des Tages (knapp 1 min) später. Hier fallen die ersten
+        /// Meteore nach wenigen Sekunden in Sichtweite des Toten, zu jeder Uhrzeit.</summary>
+        private static void StartShower()
+        {
+            var t = TimeOfDay.Instance; var mw = t.MeteorWeather;
+            float now = t.normalizedTimeOfDay;
+            float perSec = t.globalTimeSpeedMultiplier * t.currentLevel.DaySpeedMultiplier / t.totalTime;
+            if (!(perSec > 0f)) perSec = 1f / 770f;
+            t.meteorShowerAtTime = -1f;
+            mw.ResetMeteorWeather();
+            mw.gameObject.SetActive(true);
+            mw.BeginDay(Mathf.Min(now, 0.75f));   // Plätze, Größen, HUD-Warnung und Meldung an alle macht das Spiel
+
+            const float openFor = 70f, latest = 0.985f;
+            var body = Find(leftId);
+            var center = body != null ? body.transform.position : StartOfRound.Instance.shipLandingPosition.position;
+            var keepOff = new List<Vector3> { center };
+            foreach (var p in StartOfRound.Instance.allPlayerScripts)
+                if (p != null && p.isPlayerControlled && !p.isPlayerDead) keepOff.Add(p.transform.position);
+            // Auftakt: nah genug zum Sehen, aber außerhalb des Schadensradius (höchstens Größe + 12 m) plus Reserve
+            var open = mw.meteors.Where(m => keepOff.All(k => Vector3.Distance(k, m.landingPosition) > m.scale + 27f))
+                .OrderBy(m => Vector3.Distance(center, m.landingPosition)).ToList();
+            var first = open.Take(4).ToList();
+            first.AddRange(open.Skip(4).OrderBy(_ => mw.meteorRandom.Next()).Take(10));
+            for (int i = 0; i < first.Count; i++)
             {
-                t.meteorShowerAtTime = t.normalizedTimeOfDay + 0.001f;   // TimeOfDay.Update startet den Schauer beim Host
-                LethalFlowPlugin.Log.LogInfo("Der Zurückgelassene: Meteoritenschauer ausgelöst.");
+                float sec = i < 4 ? 5f + i * 4f : 21f + (i - 4) * 5f;
+                first[i].normalizedLandingTime = Mathf.Min(now + sec * perSec, latest);
             }
+            // Rest des Tages: nichts vor dem Ende des Auftakts, höchstens ein Einschlag alle 3 s
+            float from = now + openFor * perSec;
+            var rest = mw.meteors.Except(first).ToList();
+            int max = Mathf.Max(0, Mathf.FloorToInt((latest - from) / perSec / 3f));
+            foreach (var m in rest.Skip(max)) mw.meteors.Remove(m);
+            foreach (var m in rest.Take(max))
+                if (m.normalizedLandingTime < from) m.normalizedLandingTime = Mathf.Lerp(from, latest, (float)mw.meteorRandom.NextDouble());
+            LethalFlowPlugin.Log.LogInfo($"Der Zurückgelassene: Meteoritenschauer ausgelöst (Tageszeit {now:0.00}, {mw.meteors.Count} Meteore, {first.Count} im Auftakt, nächster {(first.Count > 0 ? Vector3.Distance(center, first[0].landingPosition) : 0f):0} m vom Toten).");
         }
 
         private static void OnPlay(int who)
@@ -197,6 +242,7 @@ namespace LethalFlow.Modules.Story
                 L.J($"{name}, ich empfange eine Wärmesignatur, die immer größer wird!", $"{name}, I'm picking up a heat signature, and it's getting bigger!"),
             };
             yield return Play(j, parts);
+            if (Messages.IsHost) transmissionOver = true; else Messages.SendToHost("story.lb.end", 4, w => w.WriteValueSafe(1));
         }
 
         // ---------- Embrion ----------
@@ -344,7 +390,8 @@ namespace LethalFlow.Modules.Story
                 if (me == null || b == null || me.isPlayerDead) return;
                 if (Vector3.Distance(me.transform.position, b.transform.position) > 4f) return;
                 triggered = true;
-                if (Messages.IsHost) HostTrigger(); else Messages.SendToHost("story.lb.go", 4, w => w.WriteValueSafe(1));
+                bool voice = JarvisBehaviour.Instance != null && Jarvis.Jarvis.Unlocked;
+                if (Messages.IsHost) HostTrigger(voice); else Messages.SendToHost("story.lb.go", 4, w => w.WriteValueSafe(voice ? 1 : 0));
             }
         }
     }
