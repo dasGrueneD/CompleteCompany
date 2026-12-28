@@ -50,7 +50,6 @@ namespace LethalFlow.Modules.Story
             Messages.OnReset += () => { loadedFor = null; leftId = 0; crewIds.Clear(); };
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "ResetSavedGameValues"), postfix: new HarmonyMethod(typeof(LeftBehind), nameof(FiredReset)));
-            h.Patch(AccessTools.Method(typeof(StartOfRound), "openingDoorsSequence"), postfix: new HarmonyMethod(typeof(LeftBehind), nameof(Landed)));
             var go = new GameObject("LethalFlow.LeftBehind") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
@@ -79,7 +78,7 @@ namespace LethalFlow.Modules.Story
         // ---------- Host: Spawnen (aus Remnants.BeforeScrapSync) ----------
         internal static void HostSpawn(RoundManager rm, List<NetworkObjectReference> refs, List<int> vals)
         {
-            leftId = 0; crewIds.Clear(); found.Clear(); SuppressHunt = false; triggered = played = heard = false; crewOffered.Clear();
+            leftId = 0; crewIds.Clear(); found.Clear(); SuppressHunt = announce = false; triggered = played = heard = false; crewOffered.Clear();
             if (!On || Remnants.Bodies.Count == 0) return;
             int st = (int)HostStage();
             var item = Remnants.Bodies.Values.FirstOrDefault(i => !i.spawnPrefab.name.StartsWith("Webbed") && !i.spawnPrefab.name.StartsWith("HeadBurst")) ?? Remnants.Bodies.Values.First();
@@ -88,7 +87,7 @@ namespace LethalFlow.Modules.Story
                 leftId = SpawnBody(rm, item, pos, rot, rnd, refs, vals, true);
             if (st == 1 && IsLevel("Embrion") && rm.insideAINodes != null && rm.insideAINodes.Length > 0)
             {
-                SuppressHunt = true;
+                SuppressHunt = announce = true;
                 for (int i = 0; i < 3; i++)
                 {
                     var node = rm.insideAINodes[rnd.Next(rm.insideAINodes.Length)];
@@ -246,9 +245,17 @@ namespace LethalFlow.Modules.Story
         }
 
         // ---------- Embrion ----------
-        public static void Landed()
+        // 1.16.14: Der Patch auf StartOfRound.openingDoorsSequence lief nie (vermutlich in den schon gepatchten Aufrufer eingebaut).
+        // Jetzt fragt der Runner ab, ob das Schiff steht, und meldet den Auftrag einmal pro Landung.
+        private static bool announce;   // Host: Sonderauftrag noch nicht angesagt
+        private static void AnnounceWhenLanded()
         {
-            if (!Messages.IsHost || !SuppressHunt || crewIds.Count == 0) return;
+            if (!announce) return;
+            var sor = StartOfRound.Instance;
+            if (!Messages.IsHost || sor == null) { announce = false; return; }
+            if (sor.inShipPhase || !sor.shipHasLanded) return;
+            announce = false;
+            LethalFlowPlugin.Log.LogInfo("Der Zurückgelassene: Sonderauftrag Drei Crewmates angesagt.");
             Messages.SendToClients("story.emb", 4, w => w.WriteValueSafe((byte)0));
             OnEmbrion(0);
         }
@@ -382,6 +389,7 @@ namespace LethalFlow.Modules.Story
             {
                 if (Time.unscaledTime < next) return;
                 next = Time.unscaledTime + 0.5f;
+                AnnounceWhenLanded();
                 CrewFallback();
                 if (leftId == 0 || triggered || played) return;
                 // 0.78.4 (Logikprüfung): auslösen geht auch ohne Jarvis, sonst bliebe die Geschichte ohne JAR-1 hängen.
