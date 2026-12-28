@@ -38,7 +38,7 @@ namespace LethalFlow.Modules.Winter
             if (mask == 0) mask = LayerMask.GetMask("Room", "Railing", "Default");
             var tr = p.transform;
             if (!Physics.Raycast(tr.position + tr.right * (side == 0 ? -0.2f : 0.2f) + Vector3.up * 0.3f, Vector3.down, out var hit, 2f, mask, QueryTriggerInteraction.Ignore)) return;
-            if (GreenBuilding.InLift(tr.position) || GreenBuilding.InLift(hit.point + Vector3.up * 0.1f)) return;   // blieben beim Fahren in der Luft stehen
+            if (GreenBuilding.PrintInLift(hit.point)) return;   // blieben beim Fahren in der Luft stehen
             left[id] = n - 1;
 
             var go = GameObject.CreatePrimitive(PrimitiveType.Plane);

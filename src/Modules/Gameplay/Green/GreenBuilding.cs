@@ -38,14 +38,21 @@ namespace LethalFlow.Modules.Gameplay.Green
         internal static GameObject[] Nodes = new GameObject[0];
         internal static MineshaftElevatorController Elevator;
 
-        /// <summary>Steht der Punkt in der Kabine eines Minen-Aufzugs (erstes oder zweites Gebäude)? Gleiche Abfrage wie bei den Monstern im Spiel.</summary>
-        internal static bool InLift(Vector3 pos)
+        /// <summary>Läge ein Fußabdruck an dieser Stelle ganz oder teilweise im Schacht eines Minen-Aufzugs (erstes oder zweites Gebäude)?</summary>
+        internal static bool PrintInLift(Vector3 pos)
         {
             var rm = RoundManager.Instance;
             return Holds(rm != null ? rm.currentMineshaftElevator : null, pos) || Holds(Elevator, pos);
         }
-        private static bool Holds(MineshaftElevatorController lift, Vector3 pos) =>
-            lift != null && lift.elevatorBounds != null && lift.elevatorBounds.bounds.Contains(pos);
+        private static bool Holds(MineshaftElevatorController lift, Vector3 pos)
+        {
+            if (lift == null || lift.elevatorBounds == null) return false;
+            // elevatorBounds umfasst den ganzen Schacht und fährt nicht mit. Der Kabinenboden ragt bis 0,26 m darüber hinaus
+            // (gemessen), dazu ein halber Abdruck von 0,33 m: 0,6 m Rand je Seite.
+            var b = lift.elevatorBounds.bounds;
+            b.Expand(new Vector3(1.2f, 0f, 1.2f));
+            return b.Contains(pos);
+        }
 
         /// <summary>Gebäude steht und ist gefüllt, man darf hinein.</summary>
         internal static bool Ready { get; private set; }
