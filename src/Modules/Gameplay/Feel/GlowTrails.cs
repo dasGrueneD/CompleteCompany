@@ -88,6 +88,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
                 if (!leftFoot.TryGetValue(id, out float side)) side = -1f;
                 var tr = __instance.transform;
                 if (!Physics.Raycast(new Ray(tr.position + tr.right * 0.2f * side + Vector3.up * 0.3f, Vector3.down), out var hit, 10f, mask, QueryTriggerInteraction.Ignore)) return;
+                if (Green.GreenBuilding.InLift(tr.position) || Green.GreenBuilding.InLift(hit.point + Vector3.up * 0.1f)) return;   // blieben beim Fahren in der Luft stehen
                 Color col = own ? (Signature.Mine() ?? OwnColor()) : (Signature.Of(__instance) ?? new Color(((id >> 16) & 0xFF) / 255f, ((id >> 8) & 0xFF) / 255f, (id & 0xFF) / 255f));   // 0.71 KOS-9
                 if (!own && col.maxColorComponent < 0.35f) col = Color.Lerp(col, Color.white, 0.5f);   // zu dunkle Steam-Farben aufhellen
                 TrailManager.Ensure().Add(new Step

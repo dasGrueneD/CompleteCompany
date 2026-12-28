@@ -66,6 +66,7 @@ namespace LethalFlow.Modules.Ship
                 point = go.transform;
                 dotBuilt = false;
             }
+            if (!point.gameObject.activeSelf) point.gameObject.SetActive(true);
 
             // Boden unter der Drohne
             Transform ship = sor.elevatorTransform;
@@ -107,9 +108,12 @@ namespace LethalFlow.Modules.Ship
             }
         }
 
-        // Aus dem Spiel (Hauptmenü, Laden): Ziel wieder austragen.
+        // Keine Drohne (kein Skill, Hauptmenü, Laden): Ziel austragen und Punkt ausblenden.
         internal static void Untrack()
         {
+            // Den Punkt selbst auch ausblenden: Er wird oft gebaut, bevor der Skill-Tree vom Host da ist, und blieb dann
+            // ohne Drohnen-Skill als stehendes Symbol auf Schiffskarte und Jarvis-Karte.
+            if (point != null && point.gameObject.activeSelf) point.gameObject.SetActive(false);
             if (map == null) return;
             var m = map;
             map = null;
