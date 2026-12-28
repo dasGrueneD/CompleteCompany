@@ -265,7 +265,7 @@ namespace LethalFlow.Modules.Story
             var j = JarvisBehaviour.Instance;
             if (k == 0)
             {
-                HUDManager.Instance?.DisplayTip(L.T("Sonderauftrag: Drei Crewmates", "Special contract: Three Crewmates"), L.T("Findet die drei Vermissten im Gebäude. Belohnung: 10.000 Credits.", "Find the three missing crew members in the building. Reward: 10,000 credits."));
+                HUDManager.Instance?.DisplayTip(L.T("Drei Crewmates", "Three Crewmates"), L.T("Findet die drei Vermissten im Gebäude. Belohnung: 10.000 Credits.", "Find the three missing crew members in the building. Reward: 10,000 credits."));
                 Chat.Add(L.T("<color=#ff9a3c>Sonderauftrag: Drei Crewmates – 10.000 Credits</color>", "<color=#ff9a3c>Special contract: Three Crewmates – 10,000 credits</color>"), "");
                 j?.SayText(L.J("Sonderauftrag: Drei Crewmates. Im Gebäude liegen drei Vermisste. Findet sie. Belohnung: zehntausend Credits.", "Special contract: Three Crewmates. Three missing crew members are lying in the building. Find them. Reward: ten thousand credits."));
             }
