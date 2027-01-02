@@ -20,8 +20,6 @@ Modules that only take the idea of another mod are not listed here. They are nam
 | Fairer giants | FairGiants | Copyright (c) 2024 LegoMaster3650 | MIT |
 | Hold scan | Hold Scan Button | Copyright (c) 2023 Lethal Company Community (FutureSavior) | MIT |
 | Shop: shotgun and shells | BuyableShotgun, BuyableShotgunShells | Copyright (c) 2024 Noah Pilarski (MegaPiggy) | MIT |
-| Suits: page font bundle `assets/toomanysuits` | TooManySuits | Copyright (c) 2024 Verity | MIT |
-| Suits: loader logic and Glow suit `moresuits/` | More Suits | Copyright (c) 2023 x753 | MIT |
 | Remnants: bundle `assets/remnants` | Remnants | Copyright (c) 2024 Mathias Radder (KawaiiBone) | MIT |
 | Crosshair | CrossHair | Copyright (c) 2024, CTNOriginals | BSD-3-Clause |
 
@@ -38,6 +36,15 @@ Modules that only take the idea of another mod are not listed here. They are nam
 | Item fixes: built-in VertexLibrary | UnityVertexLibrary | LethalCompanyModding | LGPL-2.1 (`licenses/VertexLibrary.txt`) |
 
 GPL-3.0 parts are covered by `LICENSE`. LGPL parts may be combined with GPL-3.0 code.
+
+## Code or assets used with permission
+| LethalFlow module | Original | Author | Permission |
+|---|---|---|---|
+| Assault rifle and revolver, including bundle `assets/sturmgewehr` | Piggy's Variety Mod 1.4.2 | Piggy | Used and modified with the author's permission (no public license) |
+
+3D models inside `assets/sturmgewehr`, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), adapted for Lethal Company by Piggy:
+- "Low-Poly M4a1" by TastyTony - https://sketchfab.com/3d-models/low-poly-m4a1-8cab1cbeb82c4396a154f9fc8771417b
+- "Low-Poly Python Revolver" by notcplkerry - https://sketchfab.com/3d-models/low-poly-python-revolver-80be25747ad244e198b889a40e55cec7
 
 ## Jarvis
 Jarvis' speech recognition and voices use third-party programs and data. See `jarvis/LICENSES.txt` and `jarvis/licenses/`.
