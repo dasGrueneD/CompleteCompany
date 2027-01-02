@@ -29,7 +29,7 @@ namespace LethalFlow.Modules.Menu
             "blink9803-DimmingFlashlights",
             "CTNOriginals-CrossHair", "FlipMods-BetterStamina", "Toskan4134-LethalRegeneration", "MegaPiggy-BuyableShotgun",
             "MegaPiggy-BuyableShotgunShells", "iyeq-Buyable_Kitchen_Knives", "femboytv-LethalPosters",
-            "aloneluvsya-Alones_TooManyEmotes", "Davesco-TooManyEmotesAddonFix", "x753-More_Suits", "Verity-TooManySuits",
+            "Davesco-TooManyEmotesAddonFix",
             "MintyMods-HDLCPatch", "EladNLG-EladsHUD", "TheFluff-FairAI", "TestAccount666-ShipWindows", "TestAccount666-TestAccountCore",
             "WhiteSpike-Interactive_Terminal_API", "darmuh-darmuhsTerminalStuff", "darmuh-OpenLib", "KawaiiBone-Remnants",
         };

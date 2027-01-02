@@ -61,7 +61,8 @@ namespace LethalFlow.Modules.Story
         private static float HostStage()
         {
             var f = GameNetworkManager.Instance?.currentSaveFileName;
-            if (f != loadedFor) { loadedFor = f; stage = 0; try { if (!string.IsNullOrEmpty(f)) stage = ES3.Load(SaveKey, f, 0); } catch { } }
+            var session = SaveSlot.Session;
+            if (session != loadedFor) { loadedFor = session; stage = 0; try { if (!string.IsNullOrEmpty(f)) stage = ES3.Load(SaveKey, f, 0); } catch { } }
             return stage;
         }
         private static void SetStage(int s)

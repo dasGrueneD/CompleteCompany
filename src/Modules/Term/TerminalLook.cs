@@ -186,7 +186,7 @@ namespace LethalFlow.Modules.Term
                 var lvl = sor.currentLevel;
                 if (lvl != null)
                 {
-                    string weather = !Ship.AntennaWeather.Known ? L.T("Wetter: kein Signal", "weather: no signal") : lvl.currentWeather == LevelWeatherType.None ? L.T("klar", "clear") : Ship.AntennaWeather.Tag(lvl.currentWeather);   // 0.71 SCH-4, 0.77.9 mit Bonus
+                    string weather = !Ship.AntennaWeather.Known ? L.T("Wetter: kein Signal", "weather: no signal") : lvl.currentWeather == LevelWeatherType.None ? L.T("klar", "clear") : Ship.AntennaWeather.Tag(lvl.currentWeather);   // 0.71 Antenne, 0.77.9 mit Bonus
                     sb.Append($"  {Dim(L.T("MOND", "MOON"))}   {lvl.PlanetName}  ({weather})\n");
                 }
                 if (t.numberOfItemsInDropship > 0)

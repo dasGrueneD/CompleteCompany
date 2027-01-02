@@ -5,6 +5,7 @@
 //  - Verbindung: im Orbit wird "Spiel läuft schon" für die Prüfung ignoriert, gelandet bleibt die Absage.
 //  - "Freunde einladen" im Pausenmenü geht im Orbit wieder.
 //  - Nachzügler: übernimmt "Spiel läuft schon" vom Host (HostSync "game.started"), damit Hebel/Anzeigen wie bei allen sind.
+//  - Abgleich beim Beitritt (JoinSync.cs): Ein einziges kaputtes Netzwerk-Objekt beim Host lässt ihn sonst ganz ausfallen.
 // Nur der HOST braucht die Einstellung an; alle anderen Daten (Geld, Quote, Mond, Möbel) schickt Vanilla beim Verbinden.
 
 using HarmonyLib;
@@ -35,6 +36,7 @@ namespace LethalFlow.Modules.Ship
                 prefix: new HarmonyMethod(t, nameof(ApprovalPre)) { priority = Priority.First },
                 postfix: new HarmonyMethod(t, nameof(ApprovalPost)) { priority = Priority.First });
             h.Patch(AccessTools.Method(typeof(QuickMenuManager), "InviteFriendsButton"), prefix: new HarmonyMethod(t, nameof(Invite)));
+            JoinSync.Install(h);
             var go = new GameObject("LethalFlow.LateJoin") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
             go.AddComponent<Runner>();
@@ -85,6 +87,7 @@ namespace LethalFlow.Modules.Ship
 
             private void Update()
             {
+                JoinSync.Tick();
                 if (Time.unscaledTime < next) return;
                 next = Time.unscaledTime + 1f;
                 var g = GameNetworkManager.Instance;

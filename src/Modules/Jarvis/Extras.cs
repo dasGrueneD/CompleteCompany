@@ -118,7 +118,7 @@ namespace LethalFlow.Modules.Jarvis
                 var exits = all.Where(e => !e.isEntranceToBuilding).Select(e => (e, d: PathLength(p, e.transform.position))).OrderBy(x => x.d).ToList();
                 if (exits.Count == 0) return L.J("Ich finde keinen Ausgang. Das ist kein gutes Zeichen.", "I can't find an exit. That's not a good sign.");
                 var x0 = exits[0];
-                string what = x0.e.entranceId == 0 ? L.J("Der Haupteingang", "The main entrance") : L.J("Ein Notausgang", "A fire exit");
+                string what = x0.e.entranceId == 0 || x0.e.entranceId == Gameplay.Green.GreenBuilding.MainId ? L.J("Der Haupteingang", "The main entrance") : L.J("Ein Notausgang", "A fire exit");
                 return L.J($"{what} ist {Bearing(me, x0.e.transform.position)}{Height(me, x0.e.transform.position)}, {Meters(x0.d)}.", $"{what} is {Bearing(me, x0.e.transform.position)}{Height(me, x0.e.transform.position)}, {Meters(x0.d)}.");
             }
             var ins = all.Where(e => e.isEntranceToBuilding).OrderBy(e => Vector3.Distance(p, e.transform.position)).ToList();

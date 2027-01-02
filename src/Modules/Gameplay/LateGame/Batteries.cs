@@ -32,7 +32,6 @@ namespace LethalFlow.Modules.Gameplay.LateGame
                     case "Walkie-Talkie": return Skills.Skills.Has("AUS-5.1") ? 1500f : 820f;
                     case "Jetpack": return Skills.Skills.Level("AUS-5.2") >= 1 ? 140f : 60f;
                     case "Zap-Gun": return Skills.Skills.Level("AUS-5.2") >= 2 ? 66f : 22f;
-                    case "Laserpointer": return Skills.Skills.Has("AUS-11.1") ? 450f : 300f;
                 }
             }
             return HostSync.Get("akku." + key);

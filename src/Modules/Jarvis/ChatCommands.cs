@@ -33,6 +33,8 @@ namespace LethalFlow.Modules.Jarvis
             { "abheben", "abheben" }, { "start", "abheben" }, { "takeoff", "abheben" }, { "launch", "abheben" },
             { "hupe", "hupe" }, { "horn", "hupe" },
             { "rückweg", "zeig mir den rückweg" }, { "rueckweg", "zeig mir den rückweg" }, { "weg", "zeig mir den rückweg" }, { "wayback", "zeig mir den rückweg" },
+            { "leuchtfackel", "leuchtfackel" }, { "fackel", "leuchtfackel" }, { "flare", "leuchtfackel" },
+            { "sonar", "drohne sonar" },
             { "drohne", "drohne hol die beute" }, { "drone", "drohne hol die beute" },
             { "mannschaft", "mannschaft" }, { "crew", "mannschaft" }, { "info", "info" },
             { "musik", "musik" }, { "music", "musik" }, { "witz", "erzähl einen witz" }, { "joke", "erzähl einen witz" },

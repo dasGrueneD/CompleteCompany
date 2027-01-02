@@ -4,7 +4,7 @@
 //
 // Repariert gegenüber dem Original (eigene Korrekturen):
 // 1. Max-HP wurde beim Hebelziehen aus der AKTUELLEN Gesundheit genommen: Wer verletzt abflog, konnte
-//    die ganze Runde nicht mehr voll heilen. Jetzt: Vanilla-Maximum 100.
+//    die ganze Runde nicht mehr voll heilen. Jetzt: Vanilla-Maximum 100 (mit Dickem Fell das eigene Maximum).
 // 2. Das Original rief als Client eine ClientRpc auf (macht nichts) bzw. ließ als Host den Spieler bei
 //    jedem Heil-Tick bei allen anderen "zucken". Jetzt: lokal heilen wie die Vanilla-Regeneration.
 // 3. "Kritisch verletzt" wird wie im Vanilla-Spiel ab 20 HP aufgehoben (Original: 10).
@@ -19,7 +19,6 @@ namespace LethalFlow.Modules.Gameplay
 {
     internal static class Regeneration
     {
-        private const int MaxHealth = 100;
         private static int ticksInside, ticksOutside, healedThisRound;
 
         private static void Reg(string key, float def, float neutral, string desc)
@@ -83,9 +82,10 @@ namespace LethalFlow.Modules.Gameplay
             int limit = Mathf.RoundToInt(V("Limit pro Runde"));
             if (Skills.Skills.Active && inShip) limit = -1;   // Schiffsruhe St.3: das Limit gilt nur draußen
             if (limit >= 0) power = Mathf.Min(power, limit - healedThisRound);
-            if (power <= 0 || p.health >= MaxHealth) return;
+            int max = Skills.ThickSkin.Max(p);
+            if (power <= 0 || p.health >= max) return;
 
-            int newHealth = Mathf.Min(MaxHealth, p.health + power);
+            int newHealth = Mathf.Min(max, p.health + power);
             healedThisRound += newHealth - p.health;
             p.health = newHealth;
             HUDManager.Instance.UpdateHealthUI(p.health, false);

@@ -17,6 +17,8 @@
 //    Ob es an ist, bestimmt der Host (HostSync "orbit.out").
 //  - Hebel: sobald inShipPhase false ist (alle PCs), ist alles aus, die Tür geht lokal zu und der Vanilla-Teleport holt
 //    jeden rein, der noch draußen ist.
+//  - 1.7.4: Dachleiter und Lampenmast sind im Orbit IMMER da, für alle und ohne Skill (Skill "Dachleiter" gibt es nicht mehr).
+//    Dieser Teil ("decor") läuft auch, wenn man noch nicht nach draußen darf (orbit.out aus).
 //  - Draußen kann man nichts ablegen oder werfen – sonst bliebe Beute bei der Landung im All zurück.
 
 using System;
@@ -39,7 +41,8 @@ namespace LethalFlow.Modules.Ship
         private static readonly Vector3 E = new Vector3(1.27f, 0.28f, -7.50f);
         private const float WallBottom = 0.13f, WallTop = 9.58f;   // Laufsteg-Boden bis gut über Dach (7,2) + Spielergröße
 
-        private static bool active, doorOpen, built, warnedLadder, closeUntilLanded;
+        private static bool active, decor, doorOpen, built, warnedLadder, closeUntilLanded;
+        private static StartOfRound owner;   // zu welchem Schiff der gemerkte Zustand gehört (neue Lobby = neues Schiff)
         private static StartMatchLever lever;
         private static Transform ladderOldParent;
         private static int ladderOldIndex;
@@ -55,7 +58,6 @@ namespace LethalFlow.Modules.Ship
             var on = LethalFlowPlugin.Cfg.Bind("Im All nach draußen", "An", true,
                 "Im Orbit durch die Tür auf den Laufsteg und über die Leiter aufs Dach. Unsichtbare Wände am Geländer. HOST-Einstellung, gilt für alle.");
             HostSync.Register(Key, () => on.Value ? 1f : 0f, 0f);
-            HostSync.Register("orbit.roof", () => 1f, 1f);   // 0.69: Skill-Tree Dachleiter (SCH-4) schaltet sie über HostSync.Override
 
             var t = typeof(OrbitOutside);
             var h = LethalFlowPlugin.H;
@@ -68,17 +70,27 @@ namespace LethalFlow.Modules.Ship
             Messages.On(MsgTip, r => { r.ReadValueSafe(out string who); ShowStillOutside(who); });
             Messages.OnHost(MsgDoorReq, (sender, r) => { r.ReadValueSafe(out bool open); HostRequest(open, sender); });
             Messages.OnHost(MsgDoorGet, (sender, r) => { if (active) Messages.SendToClient(sender, MsgDoor, 8, w => w.WriteValueSafe(doorOpen)); });
-            Messages.OnReset += () => { active = false; doorOpen = false; built = false; closeUntilLanded = false; wallsRoot = null; roofLadder = null; lever = null; ladderOldParent = null; shortLadders.Clear(); };
+            Messages.OnReset += ResetState;
         }
 
         // ---------- Zustand ----------
+        // 1.7.4: Alles vergessen, was am alten Schiff hing. Nur beim Trennen reicht nicht: bis die Szene weg ist, läuft LateUpdate
+        // am alten Schiff noch weiter und baut es wieder auf – in der zweiten Lobby fehlte dann der Mast. Darum auch bei neuem StartOfRound.
+        private static void ResetState()
+        {
+            active = false; decor = false; decorShown = false; doorOpen = false; built = false; closeUntilLanded = false; warnedLadder = false;
+            roofLadderWasActive = false; doorClosedAt = -100f; BlockedDiscard = false;
+            wallsRoot = null; roofLadder = null; lever = null; ladderOldParent = null; loggedMast = false;
+            shortLadders.Clear(); posts.Clear(); postClones.Clear(); renderers.Clear();
+        }
+
         // 0.38.1: Hebel zählt sofort (leverHasBeenPulled kommt per RPC bei allen an). inShipPhase wird erst nach dem Laden
         // des Mondes falsch (openingDoorsSequence) – so lange wären Spieler sonst noch draußen und die Tür offen.
-        private static bool ShouldBeActive(StartOfRound sor)
+        private static bool InOrbit(StartOfRound sor)
         {
             if (lever == null) lever = Object.FindObjectOfType<StartMatchLever>();
-            return HostSync.GetBool(Key) && sor.inShipPhase && !sor.shipDoorsEnabled && !sor.shipIsLeaving && !sor.suckingPlayersOutOfShip
-                   && !sor.firingPlayersCutsceneRunning && !sor.travellingToNewLevel && sor.localPlayerController != null
+            return sor.inShipPhase && !sor.shipDoorsEnabled && !sor.shipIsLeaving && !sor.suckingPlayersOutOfShip
+                   && !sor.firingPlayersCutsceneRunning && sor.localPlayerController != null
                    && (lever == null || !lever.leverHasBeenPulled);
         }
 
@@ -86,25 +98,70 @@ namespace LethalFlow.Modules.Ship
         {
             try
             {
+                // Beim Verlassen läuft LateUpdate am alten Schiff noch kurz weiter: dann nichts mehr bauen
+                var nm = NetworkManager.Singleton;
+                if (nm == null || !nm.IsListening || nm.ShutdownInProgress) return;
+                if (owner != __instance) { ResetState(); owner = __instance; }
                 // Nach dem Hebel bis zum Aufsetzen Tür zu halten (Landung öffnet sie dann wie Vanilla nach shipDoorsEnabled)
                 if (closeUntilLanded)
                 {
                     if (__instance.shipDoorsEnabled || __instance.suckingPlayersOutOfShip || __instance.firingPlayersCutsceneRunning) closeUntilLanded = false;
                     else if (__instance.shipDoorsAnimator != null && !__instance.shipDoorsAnimator.GetBool("Closed")) __instance.shipDoorsAnimator.SetBool("Closed", true);
                 }
-                bool want = ShouldBeActive(__instance);
+                bool orbit = InOrbit(__instance);
+                if (orbit != decor)
+                {
+                    decor = orbit;
+                    if (orbit) DecorOn(__instance);
+                }
+                if (decor) { KeepLadder(); PostsOn(); }
+                bool want = orbit && !__instance.travellingToNewLevel && HostSync.GetBool(Key);
                 if (want && active)
                 {
-                    KeepLadder(); PostsOn();
                     // 0.40.2: Tür-Bild immer = Tür-Zustand (nichts anderes darf sie im All heimlich schließen/öffnen)
                     var an = __instance.shipDoorsAnimator;
                     if (an != null && an.GetBool("Closed") == doorOpen) an.SetBool("Closed", !doorOpen);
                 }
-                if (want == active) return;
-                active = want;
-                if (want) Activate(__instance); else Deactivate(__instance);
+                if (want != active)
+                {
+                    active = want;
+                    if (want) Activate(__instance); else Deactivate(__instance);
+                }
+                if (!decor && decorShown) DecorOff();
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogError("Im All nach draußen: " + e); active = false; }
+        }
+
+        // ---------- Dachleiter + Lampenmast (immer im Orbit) ----------
+        private static bool decorShown;
+
+        private static void DecorOn(StartOfRound sor)
+        {
+            decorShown = true;
+            if (!built) Build(sor);
+            if (roofLadder == null) return;
+            roofLadderWasActive = roofLadder.activeSelf;
+            // 0.38.1: im Orbit ist ein Eltern-Objekt (OutsideShipRoom) aus → Leiter für die Zeit an das nächste aktive
+            // Eltern-Objekt hängen (gleiche Weltposition), danach zurück.
+            // 0.38.3: IMMER umhängen (an OutsideShipRooms Eltern = HangarShip). OutsideShipRoom ist beim ersten Orbit nach
+            // dem Laden noch an und wird erst kurz danach vom Spiel abgeschaltet – dann war die Leiter weg (Test orbit-0382).
+            var tr = roofLadder.transform;
+            if (ladderOldParent == null && tr.parent != null && tr.parent.parent != null)
+            {
+                ladderOldParent = tr.parent; ladderOldIndex = tr.GetSiblingIndex();
+                tr.SetParent(tr.parent.parent, true);
+            }
+            roofLadder.SetActive(true);
+            if (!roofLadder.activeInHierarchy) LethalFlowPlugin.Log.LogWarning("Im All nach draußen: Dachleiter bleibt unsichtbar/inaktiv.");
+        }
+
+        private static void DecorOff()
+        {
+            decorShown = false;
+            PostsRestore();
+            if (roofLadder == null) return;
+            if (!roofLadderWasActive) roofLadder.SetActive(false);
+            if (ladderOldParent != null) { roofLadder.transform.SetParent(ladderOldParent, true); roofLadder.transform.SetSiblingIndex(ladderOldIndex); ladderOldParent = null; }
         }
 
         private static void Activate(StartOfRound sor)
@@ -116,23 +173,6 @@ namespace LethalFlow.Modules.Ship
                 if (s.trig != null) s.trig.interactable = false;
                 if (s.col != null) s.col.enabled = false;
             }
-            if (roofLadder != null && !HostSync.GetBool("orbit.roof")) roofLadderWasActive = roofLadder.activeSelf;   // 0.69: ohne Dachleiter (SCH-4) bleibt sie zu
-            else if (roofLadder != null)
-            {
-                roofLadderWasActive = roofLadder.activeSelf;
-                // 0.38.1: im Orbit ist ein Eltern-Objekt (OutsideShipRoom) aus → Leiter für die Zeit an das nächste aktive
-                // Eltern-Objekt hängen (gleiche Weltposition), danach zurück.
-                // 0.38.3: IMMER umhängen (an OutsideShipRooms Eltern = HangarShip). OutsideShipRoom ist beim ersten Orbit nach
-                // dem Laden noch an und wird erst kurz danach vom Spiel abgeschaltet – dann war die Leiter weg (Test orbit-0382).
-                var tr = roofLadder.transform;
-                if (ladderOldParent == null && tr.parent != null && tr.parent.parent != null)
-                {
-                    ladderOldParent = tr.parent; ladderOldIndex = tr.GetSiblingIndex();
-                    tr.SetParent(tr.parent.parent, true);
-                }
-                roofLadder.SetActive(true);
-                if (!roofLadder.activeInHierarchy) LethalFlowPlugin.Log.LogWarning("Im All nach draußen: Dachleiter bleibt unsichtbar/inaktiv.");
-            }
             doorOpen = false;
             closeUntilLanded = false;   // 0.40.2: nach Flug zu einem anderen Mond nicht mehr "zu bis zur Landung"
             // Nachzügler / Clients: aktuellen Tür-Zustand beim Host abfragen
@@ -142,19 +182,11 @@ namespace LethalFlow.Modules.Ship
 
         private static void Deactivate(StartOfRound sor)
         {
-            PostsRestore();
             if (wallsRoot != null) wallsRoot.SetActive(false);
             foreach (var s in shortLadders)
             {
                 if (s.trig != null) s.trig.interactable = s.interactable;
                 if (s.col != null) s.col.enabled = s.colEnabled;
-            }
-            if (roofLadder != null)
-            {
-                if (!roofLadderWasActive) roofLadder.SetActive(false);
-                else if (ladderHiddenByUs) roofLadder.SetActive(true);
-                ladderHiddenByUs = false;
-                if (ladderOldParent != null) { roofLadder.transform.SetParent(ladderOldParent, true); roofLadder.transform.SetSiblingIndex(ladderOldIndex); ladderOldParent = null; }
             }
             // Tür wieder zu, wenn wir sie im Orbit geöffnet haben (Landung öffnet sie dann wie gewohnt).
             // 0.42.0: auch bei der Gefeuert-Szene – dann ist alles wie Vanilla (Tür zu, Alarm, die Szene öffnet sie selbst per
@@ -285,11 +317,14 @@ namespace LethalFlow.Modules.Ship
 
         private static void PostsOn()
         {
-            if (postClones.Count == 0)
+            postClones.RemoveAll(c => c == null);
+            bool origOn = false;
+            foreach (var p in posts) if (Shown(p)) origOn = true;
+            if (postClones.Count == 0 && !origOn)
             {
                 foreach (var p in posts)
                 {
-                    if (p == null || p.activeInHierarchy) continue;
+                    if (p == null) continue;
                     var tr = p.transform;
                     var c = UnityEngine.Object.Instantiate(p, tr.parent, false);
                     c.name = "LF_OrbitLightsPost";
@@ -299,15 +334,43 @@ namespace LethalFlow.Modules.Ship
                     foreach (var an in c.GetComponentsInChildren<Animator>(true)) UnityEngine.Object.DestroyImmediate(an);
                     foreach (var mb in c.GetComponentsInChildren<MonoBehaviour>(true))
                         if (!(mb is UnityEngine.Rendering.HighDefinition.HDAdditionalLightData)) mb.enabled = false;
+                    // Kopie eines gerade ausgeblendeten Masts: ist kein Modell an, alle einschalten (sonst wäre die Kopie unsichtbar)
+                    var rs = c.GetComponentsInChildren<Renderer>(true);
+                    if (!Array.Exists(rs, x => x.enabled)) foreach (var x in rs) x.enabled = true;
+                    c.SetActive(true);
+                    if (rs.Length > 0 && !Array.Exists(rs, x => x.gameObject.activeInHierarchy))
+                        foreach (var x in rs) for (var a = x.transform; a != null && a != c.transform; a = a.parent) a.gameObject.SetActive(true);
                     postClones.Add(c);
                     LethalFlowPlugin.Log.LogInfo($"Im All nach draußen: Lampenmast-Kopie gebaut bei {c.transform.position}, {c.GetComponentsInChildren<Renderer>(true).Length} Modelle, {c.GetComponentsInChildren<Light>(true).Length} Lampen.");
                 }
             }
             // Kopie nur zeigen, solange das Original aus ist (kein doppelter Mast)
-            bool origOn = false;
-            foreach (var p in posts) if (p != null && p.activeInHierarchy) origOn = true;
             foreach (var c in postClones)
                 if (c != null && c.activeSelf == origOn) c.SetActive(!origOn);
+            if (!loggedMast)
+            {
+                loggedMast = true;
+                LethalFlowPlugin.Log.LogInfo($"Im All nach draußen: Mast im Orbit: Original {(origOn ? "sichtbar" : "aus")}, Kopien {postClones.Count}, sichtbar={(origOn || MastShown())}, Dachleiter an={(roofLadder != null && roofLadder.activeInHierarchy)}.");
+            }
+        }
+
+        private static bool loggedMast;
+        private static readonly Dictionary<GameObject, Renderer[]> renderers = new Dictionary<GameObject, Renderer[]>();
+
+        /// <summary>Ist wirklich etwas zu sehen? (an allein reicht nicht, mindestens ein Modell muss eingeschaltet sein)</summary>
+        internal static bool Shown(GameObject go)
+        {
+            if (go == null || !go.activeInHierarchy) return false;
+            if (!renderers.TryGetValue(go, out var rs)) renderers[go] = rs = go.GetComponentsInChildren<Renderer>(true);
+            foreach (var x in rs) if (x != null && x.enabled && x.gameObject.activeInHierarchy) return true;
+            return false;
+        }
+
+        /// <summary>Steht im Orbit eine sichtbare Mast-Kopie?</summary>
+        internal static bool MastShown()
+        {
+            foreach (var c in postClones) if (Shown(c)) return true;
+            return false;
         }
 
         private static void PostsRestore()
@@ -315,16 +378,9 @@ namespace LethalFlow.Modules.Ship
             foreach (var c in postClones) if (c != null) c.SetActive(false);
         }
 
-        private static bool ladderHiddenByUs;
         private static void KeepLadder()
         {
             if (roofLadder == null) return;
-            // 0.72.2: Dachleiter (SCH-4) live – Kauf im Orbit wirkt sofort, ohne Skill bleibt sie zu (vorher hielt KeepLadder sie immer an)
-            if (!HostSync.GetBool("orbit.roof"))
-            {
-                if (roofLadder.activeInHierarchy) { roofLadder.SetActive(false); ladderHiddenByUs = true; }
-                return;
-            }
             if (roofLadder.activeInHierarchy) return;
             var tr = roofLadder.transform;
             if (!roofLadder.activeSelf) roofLadder.SetActive(true);

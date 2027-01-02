@@ -1,0 +1,10 @@
+{
+ "papier": {
+  "farbe": "#d9cc96",
+  "glanz": 0.1,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "papier_farbe.png",
+  "maske": "papier_maske.png"
+ }
+}

@@ -26,7 +26,7 @@ namespace LethalFlow.Ext.Piggy
 
         private int ammoSlotToUse = -1;
         private PlayerControllerB previousPlayerHeldBy;
-        private RaycastHit[] enemyColliders, playerColliders;
+        private RaycastHit[] playerColliders;
         private EnemyAI heldByEnemy;
         private static readonly Dictionary<ulong, M4Item> all = new Dictionary<ulong, M4Item>();
 
@@ -133,17 +133,8 @@ namespace LethalFlow.Ext.Piggy
             }
             if (playerHeldBy == local)
             {
-                if (enemyColliders == null) enemyColliders = new RaycastHit[35];
-                int n = Physics.SphereCastNonAlloc(ray, 0.25f, enemyColliders, Rifle.Range, 524288, QueryTriggerInteraction.Collide);
-                var done = Rifle.HitOnce; done.Clear();
-                for (int k = 0; k < n; k++)
-                {
-                    var det = enemyColliders[k].transform.GetComponent<EnemyAICollisionDetect>();
-                    if (det == null || det.mainScript == null || det.mainScript == heldByEnemy || !done.Add(det.mainScript)) continue;
-                    if (enemyColliders[k].distance == 0f) continue;
-                    if (Physics.Linecast(camT.position, enemyColliders[k].point, out _, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore)) continue;
-                    if (enemyColliders[k].transform.TryGetComponent<IHittable>(out var h)) h.Hit(Mathf.Max(1, Mathf.RoundToInt(Rifle.MonsterDamage * LethalFlow.Modules.Skills.WeaponSkills.Mult("NEU-7"))), camT.forward, playerHeldBy, true);   // 0.69 Das ist ne Knarre!
-                }
+                int force = Mathf.Max(1, Mathf.RoundToInt(Rifle.MonsterDamage * LethalFlow.Modules.Skills.WeaponSkills.Mult("NEU-7")));   // 0.69 Das ist ne Knarre!
+                Rifle.HitEnemies(camT, playerHeldBy, heldByEnemy, d => force);
             }
             // Spieler: DamagePlayer wirkt nur beim Besitzer, deshalb rechnet jeder PC für sich selbst
             // (0.58: der Schütze selbst und Tote brauchen den Cast nicht)

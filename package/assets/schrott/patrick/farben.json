@@ -1,0 +1,42 @@
+{
+ "augen": {
+  "farbe": "#0d0d10",
+  "glanz": 0.9,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "augen_farbe.png",
+  "maske": "augen_maske.png"
+ },
+ "bauch": {
+  "farbe": "#faf8f4",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "bauch_farbe.png",
+  "maske": "bauch_maske.png"
+ },
+ "fell": {
+  "farbe": "#eeebe6",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "fell_farbe.png",
+  "maske": "fell_maske.png"
+ },
+ "nase": {
+  "farbe": "#d9707c",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "nase_farbe.png",
+  "maske": "nase_maske.png"
+ },
+ "ohr_innen": {
+  "farbe": "#eaa8ae",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "ohr_innen_farbe.png",
+  "maske": "ohr_innen_maske.png"
+ }
+}

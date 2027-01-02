@@ -1,0 +1,18 @@
+{
+ "muster": {
+  "farbe": "#2e4f8f",
+  "glanz": 0.7,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "muster_farbe.png",
+  "maske": "muster_maske.png"
+ },
+ "porzellan": {
+  "farbe": "#e8e6df",
+  "glanz": 0.7,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "porzellan_farbe.png",
+  "maske": "porzellan_maske.png"
+ }
+}

@@ -21,7 +21,7 @@ namespace LethalFlow.Modules.Gameplay.Feel
         private static ConfigEntry<float> holdTime;
         private static InputAction action;
         private static float pressedAt = -1f;
-        private static bool fired;
+        private static bool fired, blockedLogged;
 
         private static PlayerControllerB Me => GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
 
@@ -61,13 +61,26 @@ namespace LethalFlow.Modules.Gameplay.Feel
         }
 
         /// <summary>Wie Drop, aber Plätze ab keepFrom bleiben. Ein Teil dort darf nicht in der Hand sein (vorher einstecken).</summary>
+        /// <summary>1.5.6: keepFrom + KeepGloves = zusätzlich bleiben die Boxhandschuhe (Fäuste hoch), auf allen PCs gleich.</summary>
+        internal const int KeepGloves = 1000;
         internal static void DropKeep(PlayerControllerB p, int keepFrom)
         {
             if (p == null || p.isPlayerDead) return;
+            bool gloves = keepFrom >= KeepGloves;
+            if (gloves) keepFrom -= KeepGloves;
             int n = p.ItemSlots.Length;
-            if (keepFrom >= n) { Drop(p); return; }
+            if (keepFrom >= n && !gloves) { Drop(p); return; }
             var kept = new GrabbableObject[n];
-            for (int i = Mathf.Max(0, keepFrom); i < n; i++) { kept[i] = p.ItemSlots[i]; p.ItemSlots[i] = null; }
+            var inHand = p.currentlyHeldObjectServer;
+            for (int i = 0; i < n; i++)
+            {
+                var g = p.ItemSlots[i];
+                if (g == null) continue;
+                if (i < keepFrom && !(gloves && Scrap.ScrapEffects.IsGloves(g))) continue;
+                // 1.7.4: bleibt gerade das Teil in der Hand, erst einstecken – sonst hängt es sichtbar an der leeren Hand
+                if (g == inHand) Ideas.Fists.Hold(p, true);
+                kept[i] = g; p.ItemSlots[i] = null;
+            }
             try { Drop(p); }
             finally
             {
@@ -87,13 +100,24 @@ namespace LethalFlow.Modules.Gameplay.Feel
         {
             if (action == null || __instance != Me) return;
             var p = __instance;
-            if (!action.IsPressed()) { pressedAt = -1f; fired = false; return; }
+            if (!action.IsPressed()) { pressedAt = -1f; fired = false; blockedLogged = false; return; }
             if (Skills.Skills.Active && !Skills.Skills.Has("AUS-00")) return;
+            if (Green.GreenJump.Locked) return;   // 1.7.0: grüne Pyramide springt gleich
             if (Ship.DronePilot.Piloting) return;   // 0.69.6: Q = aussteigen   // 0.69: Handgriffe Stufe 1 = Schnell ablegen
             if (pressedAt < 0f) pressedAt = Time.time;
             if (fired) return;
             if (!p.isPlayerControlled || p.isPlayerDead || p.isTypingChat || p.inTerminalMenu || p.inSpecialInteractAnimation || p.isGrabbingObjectAnimation
-                || p.throwingObject || p.activatingItem || (p.quickMenuManager != null && p.quickMenuManager.isMenuOpen)) return;
+                || p.throwingObject || p.activatingItem || (p.quickMenuManager != null && p.quickMenuManager.isMenuOpen))
+            {
+                // Im Test blieb die Taste einmal ohne Wirkung (volle Plätze, Revolver in der Hand), Ursache offen: Grund einmal je Druck festhalten
+                if (!blockedLogged && Time.time - pressedAt > 0.6f && !p.isTypingChat && !p.inTerminalMenu && (p.quickMenuManager == null || !p.quickMenuManager.isMenuOpen))
+                {
+                    blockedLogged = true;
+                    LethalFlowPlugin.Log.LogInfo($"Alles fallen lassen: gesperrt (benutzt gerade={p.activatingItem}, hebt auf={p.isGrabbingObjectAnimation}, wirft={p.throwingObject}, Animation={p.inSpecialInteractAnimation}, "
+                        + $"in der Hand={(p.currentlyHeldObjectServer != null ? p.currentlyHeldObjectServer.name : "nichts")}, Platz={p.currentItemSlot}).");
+                }
+                return;
+            }
             // Tab-Teil in der Hand bleibt ohnehin, also gleich ablegen (Test 0.61.1: Walkie verlangte Halten)
             bool usesKey = p.isHoldingObject && p.currentlyHeldObjectServer != null && p.currentItemSlot != 50 && (p.equippedUsableItemQE || UsesQ(p.currentlyHeldObjectServer));
             if (usesKey && Time.time - pressedAt < holdTime.Value) return;

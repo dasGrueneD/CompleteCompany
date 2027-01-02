@@ -91,12 +91,12 @@ namespace LethalFlow.Modules.Menu
             listed = true;
             var N = LiveKind.Now; var R = LiveKind.NextRound;
             Mark(N, "HD-Grafik"); keys["HD-Grafik/Steam-Profilbilder scharf"] = R;
-            Mark(N, "HUD", "Ausblenden nach (Sekunden)", "Ausdauer-Text", "Lebensbalken automatisch ausblenden", "Restzeit anzeigen", "Taschenlampen-Akku");
+            Mark(N, "HUD", "Ausblenden nach (Sekunden)", "Ausdauer-Text", "Gewicht in kg", "Leben anzeigen", "Restzeit anzeigen", "Taschenlampen-Akku");
             Mark(N, "Monstern zuschauen", "Geschütze", "Minen", "Tagsüber-Monster", "Tasten anzeigen");
             Mark(N, "Leuchtspuren", "Eigene Farbe", "Eigene Spuren (s)", "Immer sichtbar", "Mitspieler-Spuren (s)", "Mitspieler-Spuren", "Sichtweite (m)");
             Mark(N, "Trefferanzeige");
             Mark(N, "Inventar-Plus", "Akku-Balken", "Ausblend-Deckkraft", "Blitz-Warnung", "Schnell ablegen");
-            Mark(N, "Namensschilder");
+            Mark(N, "Namensschilder"); Mark(N, "Leuchtfackel");
             Mark(N, "Sprühdose", "Lautstärke", "Max. Farbflecken", "Sichtweite (m)");
             Mark(N, "Sounds"); Mark(N, "Bunkerspinne");
             Mark(R, "Masked-Crew", "Auch draußen", "Eigene Häufigkeit", "Häufigkeit", "Höchstzahl", "Lebenspunkte", "Mond-Budget erhöhen",

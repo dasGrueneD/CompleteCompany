@@ -1,0 +1,27 @@
+{
+ "zweige": {
+  "farbe": "#ffffff",
+  "glanz": 0.1,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "tanne.png"
+ },
+ "draht": {
+  "farbe": "#1c2a17",
+  "glanz": 0.1,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "fassung": {
+  "farbe": "#12331c",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "band": {
+  "farbe": "#c4121c",
+  "glanz": 0.45,
+  "metall": 0.0,
+  "leuchten": false
+ }
+}

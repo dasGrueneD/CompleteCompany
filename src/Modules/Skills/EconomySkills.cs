@@ -55,21 +55,8 @@ namespace LethalFlow.Modules.Skills
             savedMult = -1f;
         }
 
-        // Bezahl-Mond = die Route kostet im Terminal Credits
-        internal static bool PaidMoon(SelectableLevel lvl)
-        {
-            if (lvl == null) return false;
-            var t = Object.FindObjectOfType<Terminal>();
-            var route = t?.terminalNodes?.allKeywords?.FirstOrDefault(k => k != null && k.word == "route");
-            if (route?.compatibleNouns == null) return false;
-            foreach (var cn in route.compatibleNouns)
-            {
-                var n = cn?.result;
-                if (n == null || n.itemCost <= 0 || n.terminalOptions == null) continue;
-                if (n.terminalOptions.Any(o => o?.result != null && o.result.buyRerouteToMoon == lvl.levelID)) return true;
-            }
-            return false;
-        }
+        // Bezahl-Mond = die Route kostet normal Credits. Auch gekaufte Monde (Preis jetzt 0) zählen dazu.
+        internal static bool PaidMoon(SelectableLevel lvl) => lvl != null && Gameplay.Info.MoonVisits.OriginalCost(lvl.levelID) > 0;
 
         // ---------- Ankaufskurs ----------
         public static void Rate(TimeOfDay __instance)

@@ -1,0 +1,50 @@
+{
+ "beschlag": {
+  "farbe": "#c9a24e",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "beschlag_farbe.png",
+  "maske": "beschlag_maske.png"
+ },
+ "deckel": {
+  "farbe": "#6e4226",
+  "glanz": 0.35,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "deckel_farbe.png",
+  "maske": "deckel_maske.png"
+ },
+ "figur": {
+  "farbe": "#e9a9b8",
+  "glanz": 0.7,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "figur_farbe.png",
+  "maske": "figur_maske.png"
+ },
+ "kasten": {
+  "farbe": "#7a4a2a",
+  "glanz": 0.35,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "kasten_farbe.png",
+  "maske": "kasten_maske.png"
+ },
+ "samt": {
+  "farbe": "#7a1626",
+  "glanz": 0.15,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "samt_farbe.png",
+  "maske": "samt_maske.png"
+ },
+ "walze": {
+  "farbe": "#b8bcc0",
+  "glanz": 0.8,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "walze_farbe.png",
+  "maske": "walze_maske.png"
+ }
+}

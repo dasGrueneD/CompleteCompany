@@ -1,0 +1,7 @@
+{
+  "kiste": { "farbe": "#5C3D24", "glanz": 0.1 },
+  "stamm": { "farbe": "#472E1C", "glanz": 0.1 },
+  "schnee": { "farbe": "#EEF3FA", "glanz": 0.15 },
+  "stern": { "farbe": "#FFC54F", "glanz": 0.3, "leuchten": true, "leuchten_staerke": 0.3 },
+  "draht": { "farbe": "#0D0F0D", "glanz": 0.4 }
+}

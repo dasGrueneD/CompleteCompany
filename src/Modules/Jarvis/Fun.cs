@@ -43,6 +43,11 @@ namespace LethalFlow.Modules.Jarvis
             L.J("Danke der Nachfrage. Das hat mich in diesem Job noch nie jemand gefragt.", "Thanks for asking. Nobody has ever asked me that in this job."),
         };
 
+        private static readonly HashSet<string> HowOnly = new HashSet<string> { "jarvis", Jarvis.Hotword, "hey", "hallo", "na", "und", "wie", "geht", "gehts", "geht's", "läuft", "läufts", "läuft's", "es", "so", "denn", "heute" };
+
+        /// <summary>"Wie geht es mir?" = Frage nach dem eigenen Leben.</summary>
+        internal static bool WantsOwnHealth(List<string> w) => w.Contains("wie") && w.Contains("mir") && (w.Contains("geht") || w.Contains("gehts") || w.Contains("geht's"));
+
         private static readonly System.Random rnd = new System.Random();
         private static int last = -1, lastMood = -1;
 
@@ -58,7 +63,9 @@ namespace LethalFlow.Modules.Jarvis
         {
             if (w.Contains("weihnachten") || w.Contains("weihnacht"))
                 return L.J($"Frohe Weihnachten, {Names.SpokenName(me)}! Möge die Quote dieses Jahr gnädig sein.", $"Merry Christmas, {Names.SpokenName(me)}! May the quota be merciful this year.");
-            if ((w.Contains("geht") || w.Contains("gehts") || w.Contains("läuft") || w.Contains("läufts") || w.Contains("befinden")) && (w.Contains("dir") || w.Contains("du")))
+            bool how = w.Contains("geht") || w.Contains("gehts") || w.Contains("geht's") || w.Contains("läuft") || w.Contains("läufts") || w.Contains("läuft's") || w.Contains("befinden");
+            // "Wie geht's?" ohne "dir" zählt nur, wenn sonst nichts im Satz steht ("Wie geht das?" ist etwas anderes)
+            if (how && (w.Contains("dir") || w.Contains("du") || (w.Contains("wie") && w.All(x => HowOnly.Contains(x)))))
                 return Pick(Moods, ref lastMood);
             if (w.Contains("witz") || w.Contains("witze") || w.Contains("joke") || ((w.Contains("lustiges") || w.Contains("lustig")) && (w.Contains("erzähl") || w.Contains("erzähle") || w.Contains("sag"))))
             {

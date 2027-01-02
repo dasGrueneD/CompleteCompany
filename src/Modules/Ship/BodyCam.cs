@@ -6,11 +6,12 @@
 //   Drohne        -> Drohnenbild wie bisher,
 //   tot / weg     -> "KEIN SIGNAL" (Geheimnis-Regel).
 // Kein Netzwerk: Jeder PC rechnet das Bild selbst aus der Kartenauswahl, die das Spiel für alle gleich hält.
-// Freischaltung über Skills.Unlocks ("bodycam"): Host-Einstellung Frei/SkillTree. Kein Kauf mehr für 200 Credits.
+// Freischaltung: Team-Skill NEU-8 „Bodycams“, im Klassik-Modus immer an. Kein Kauf mehr für 200 Credits.
 
 using System.Collections.Generic;
 using BepInEx.Configuration;
 using GameNetcodeStuff;
+using LethalFlow.Net;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -18,7 +19,7 @@ namespace LethalFlow.Modules.Ship
 {
     internal static class BodyCam
     {
-        internal const string UnlockKey = "bodycam";
+        internal const string Skill = "NEU-8";
         internal static bool Installed;
         internal static ConfigEntry<bool> on, lampOn;
         internal static ConfigEntry<float> fps;
@@ -30,11 +31,31 @@ namespace LethalFlow.Modules.Ship
             on = c.Bind(S, "Bodycam an", true, "Gelandet zeigt der rechte Schiffsmonitor die Kopf-Kamera des Spielers, der auf der Radarkarte gewählt ist. Aus = Vanilla-Außenkamera.");
             fps = c.Bind(S, "Bilder pro Sekunde", 15f, new ConfigDescription("Wie oft das Bodycam-Bild neu gezeichnet wird. Weniger = mehr FPS im Spiel.", new AcceptableValueRange<float>(2f, 30f)));
             lampOn = c.Bind(S, "Nachtsicht im Gebäude", true, "Im Gebäude bekommt das Bodycam-Bild dieselbe Nachtsicht wie der Spieler selbst (nur im Bodycam-Bild).");
-            Skills.Unlocks.Register(UnlockKey, "Bodycam", "Rechter Monitor zeigt die Kopf-Kamera des gewählten Spielers.");
+            // Die Kartenauswahl schickt das Spiel nur beim Umschalten. Wer später beitritt, sah sonst ein anderes Ziel als alle anderen.
+            HostSync.Register("karte.ziel", () => StartOfRound.Instance != null && StartOfRound.Instance.mapScreen != null ? StartOfRound.Instance.mapScreen.targetTransformIndex : -1f, -1f);
+            Messages.OnReset += () => caughtUp = false;
             Installed = true;
         }
 
-        internal static bool Active => Installed && on.Value && Skills.Unlocks.Has(UnlockKey);
+        internal static bool Active => Installed && on.Value && (!Skills.Skills.Active || Skills.Skills.Has(Skill));
+
+        private static bool caughtUp;
+        private static float waitUntil;
+        /// <summary>Nur Gast, einmal nach dem Beitreten: das Kartenziel des Hosts übernehmen.</summary>
+        internal static void CatchUp(StartOfRound sor)
+        {
+            if (caughtUp || HostSync.IsHost || !HostSync.Synced || sor.mapScreen == null) { waitUntil = 0f; return; }
+            if (waitUntil == 0f) waitUntil = Time.unscaledTime + 15f;
+            int i = Mathf.RoundToInt(HostSync.Get("karte.ziel"));
+            var m = sor.mapScreen;
+            // Drohne und Radar-Booster stehen erst kurz nach dem Beitreten in der Liste
+            if (i >= m.radarTargets.Count && Time.unscaledTime < waitUntil) return;
+            caughtUp = true;
+            if (i < 0 || i >= m.radarTargets.Count || i == m.targetTransformIndex) return;
+            if (m.updateMapCameraCoroutine != null) m.StopCoroutine(m.updateMapCameraCoroutine);
+            m.updateMapCameraCoroutine = m.StartCoroutine(m.updateMapTarget(i));
+            LethalFlowPlugin.Log.LogInfo($"Bodycam: Kartenziel {i} vom Host übernommen.");
+        }
 
         internal enum Kind { None, Player, Booster, NoSignal }
 
@@ -51,7 +72,8 @@ namespace LethalFlow.Modules.Ship
             if (p != null)
             {
                 player = p;
-                if (p.isPlayerDead || !p.isPlayerControlled || p.disconnectedMidGame) return Kind.NoSignal;
+                // disconnectedMidGame nicht prüfen: Das Spiel setzt es nie zurück, wer neu beitritt bliebe für immer ohne Signal
+                if (p.isPlayerDead || !p.isPlayerControlled) return Kind.NoSignal;
                 return Kind.Player;
             }
             if (t.GetComponent<RadarBoosterItem>() != null) { booster = t; return Kind.Booster; }
@@ -74,6 +96,9 @@ namespace LethalFlow.Modules.Ship
             if (target != null)
                 foreach (var r in new Renderer[] { target.thisPlayerModel, target.thisPlayerModelLOD1, target.thisPlayerModelLOD2 })
                     if (r != null) { saved.Add((r, r.shadowCastingMode, r.enabled)); r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; }
+            if (target != null)
+                foreach (var r in OnHead(target))
+                    if (r != null && !r.forceRenderingOff) { r.forceRenderingOff = true; hats.Add(r); }
             if (local != null && local != target)
             {
                 if (local.thisPlayerModel != null) { var r = local.thisPlayerModel; saved.Add((r, r.shadowCastingMode, r.enabled)); r.shadowCastingMode = ShadowCastingMode.On; }
@@ -85,6 +110,21 @@ namespace LethalFlow.Modules.Ship
         {
             foreach (var (r, mode, en) in saved) if (r != null) { r.shadowCastingMode = mode; r.enabled = en; }
             saved.Clear();
+            foreach (var r in hats) if (r != null) r.forceRenderingOff = false;
+            hats.Clear();
+        }
+
+        // Mützen, Masken und andere Kosmetik am Kopf sitzen genau vor der Kamera
+        private static readonly List<Renderer> hats = new List<Renderer>(), onHead = new List<Renderer>();
+        private static PlayerControllerB headOf;
+        private static float headAt;
+        private static List<Renderer> OnHead(PlayerControllerB p)
+        {
+            if (headOf == p && Time.unscaledTime - headAt < 1f) return onHead;
+            headOf = p; headAt = Time.unscaledTime;
+            onHead.Clear();
+            if (p.playerGlobalHead != null) p.playerGlobalHead.GetComponentsInChildren(true, onHead);
+            return onHead;
         }
 
         // ---------- "KEIN SIGNAL" ----------

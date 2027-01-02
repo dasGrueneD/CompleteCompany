@@ -83,14 +83,14 @@ namespace LethalFlow.Modules.Skills
         private static readonly Dictionary<string, Dictionary<string, int>> personal = new Dictionary<string, Dictionary<string, int>>();
         private static bool haveState;          // Client: Stand vom Host erhalten
         private static string loadedFile;       // Host: aus welcher Speicherdatei
+        private static string loadedSession;    // Host: für welche Lobby (SaveSlot.Session)
+        private static bool closing;            // Host: Lobby wird beendet, das Spiel speichert aber noch
         internal static event Action Changed;   // Anzeige neu zeichnen
         /// <summary>0.71: Host – ein Spieler (Client-Id) hat Skill id auf Stufe lv gekauft.</summary>
         internal static event Action<ulong, string, int> Bought;
         internal static string LastNote = "";   // letzte Antwort des Hosts (z. B. „Zu wenig Punkte“)
         private static bool installed;
 
-        // Team-Skills, die eine bestehende Freischaltung (Unlocks) steuern
-        private static readonly Dictionary<string, string> unlockOf = new Dictionary<string, string> { { "NEU-8", "bodycam" } };
 
         internal static void Install()
         {
@@ -114,11 +114,18 @@ namespace LethalFlow.Modules.Skills
                 Fire();
             });
             Messages.On("skill.note", r => { r.ReadValueSafe(out string s); Note(s); });
+            Messages.On("skill.sold", r => BuySound());
             Messages.On("skill.tip", r => { r.ReadValueSafe(out string s); Tip(L.T("Skill-Tree", "Skill tree"), s); });
             Messages.OnHost("skill.hello", (sender, r) => SendState(sender));
             Messages.OnHost("skill.buy", (sender, r) => { r.ReadValueSafe(out string id); HostBuy(sender, id); });
             Messages.OnHost("skill.reset", (sender, r) => { r.ReadValueSafe(out bool tm); HostReset(sender, tm); });
-            Messages.OnReset += () => { Clear(); haveState = false; loadedFile = null; modeLoaded = false; };
+            Messages.OnReset += () =>
+            {
+                haveState = false;
+                // Beim Host speichert das Spiel erst nach diesem Aufruf: Stand behalten, SaveHook räumt danach auf
+                if (HostSync.IsHost && loadedFile != null) closing = true;
+                else Unload();
+            };
 
             var h = LethalFlowPlugin.H;
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "ConnectClientToPlayerObject"), postfix: new HarmonyMethod(typeof(Skills), nameof(Joined)));
@@ -126,6 +133,7 @@ namespace LethalFlow.Modules.Skills
             h.Patch(AccessTools.Method(typeof(GameNetworkManager), "ResetSavedGameValues"), postfix: new HarmonyMethod(typeof(Skills), nameof(Fired)));
             h.Patch(AccessTools.Method(typeof(DepositItemsDesk), "SellAndDisplayItemProfits"), postfix: new HarmonyMethod(typeof(Skills), nameof(Sold)));
             try { BodySkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Körper: " + e); }
+            try { ThickSkin.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Dickes Fell: " + e); }
             try { WeaponSkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Waffen: " + e); }
             try { GearSkills.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Ausrüstung: " + e); }
             try { TeleportKeep.Install(); } catch (Exception e) { LethalFlowPlugin.Log.LogError("Skill-Tree Teleporter: " + e); }
@@ -285,15 +293,43 @@ namespace LethalFlow.Modules.Skills
             var d = SkillTreeData.Get(id);
             if (err != null) { Reply(sender, err); return; }
             int lv = RawLevel(d, who);
+            if (sender == NetworkManager.ServerClientId) BuySound();
+            else Messages.SendToClient(sender, "skill.sold", 8, w => w.WriteValueSafe((byte)0));
             Reply(sender, L.T($"Freigeschaltet: {d.Name}", $"Unlocked: {SkillEn.Name(d)}") + (d.Max > 1 ? L.T($" (Stufe {lv})", $" (level {lv})") : ""));
             if (d.Team)
             {
-                if (unlockOf.TryGetValue(d.Id, out var uk)) Unlocks.Grant(uk);
                 Announce(L.T($"{(p != null ? p.playerUsername : "Jemand")} hat für das Team „{d.Name}“ freigeschaltet.", $"{(p != null ? p.playerUsername : "Someone")} unlocked \"{SkillEn.Name(d)}\" for the team."), sender);
             }
             LethalFlowPlugin.Log.LogInfo($"Skill-Tree: {(p != null ? p.playerUsername : who)} kauft {d.Id} {d.Name} → Stufe {lv}.");
             Broadcast();
             try { Bought?.Invoke(sender, d.Id, lv); } catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree Kauf-Folge: " + e.Message); }
+        }
+
+        /// <summary>Kauf-Ton des Terminal-Shops, nur beim Käufer.</summary>
+        private static void BuySound()
+        {
+            try
+            {
+                var t = UnityEngine.Object.FindObjectOfType<Terminal>();
+                var ui = HUDManager.Instance != null ? HUDManager.Instance.UIAudio : null;
+                if (t == null || ui == null || t.syncedAudios == null || t.syncedAudios.Length == 0) return;
+                int i = BuyClip(t);
+                ui.PlayOneShot(t.syncedAudios[i >= 0 && i < t.syncedAudios.Length ? i : 0]);
+            }
+            catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree Kauf-Ton: " + e.Message); }
+        }
+
+        /// <summary>Welchen Ton der Shop beim bestätigten Kauf spielt (steht am Terminal-Knoten).</summary>
+        private static int BuyClip(Terminal t)
+        {
+            foreach (var kw in t.terminalNodes.allKeywords)
+            {
+                if (kw == null || kw.word != "buy" || kw.compatibleNouns == null) continue;
+                foreach (var cn in kw.compatibleNouns)
+                    foreach (var o in cn?.result?.terminalOptions ?? new CompatibleNoun[0])
+                        if (o?.result != null && o.result.buyItemIndex >= 0 && o.result.playSyncedClip >= 0) return o.result.playSyncedClip;
+            }
+            return 0;
         }
 
         private static string TryBuy(string id, string who, bool isHost)
@@ -383,7 +419,6 @@ namespace LethalFlow.Modules.Skills
             if (teamTree)
             {
                 int spent = Spent(team), back = Mathf.RoundToInt(spent * pct / 100f);
-                foreach (var k in team.Keys.ToList()) if (unlockOf.TryGetValue(k, out var uk)) Unlocks.Revoke(uk);
                 team.Clear();
                 tpEarned -= spent - back;   // TP = Start + verdient - ausgegeben; nicht zurückgegebener Teil verfällt
                 Reply(sender, L.T($"Team-Baum zurückgesetzt: {back} TP zurück.", $"Team tree reset: {back} TP back."));
@@ -435,7 +470,6 @@ namespace LethalFlow.Modules.Skills
                 EnsureLoaded();
                 int spent = Spent(team), avail = TP;
                 int back = Mathf.RoundToInt(spent * Mathf.Clamp(CfgFiredBack.Value, 0, 100) / 100f);
-                foreach (var k in team.Keys.ToList()) if (unlockOf.TryGetValue(k, out var uk)) Unlocks.Revoke(uk);
                 team.Clear();
                 tpEarned = avail + back - SkillTreeData.StartTP;
                 awardedQuota = -1;
@@ -506,8 +540,11 @@ namespace LethalFlow.Modules.Skills
         {
             if (!HostSync.IsHost) return;
             var f = File;
-            if (string.IsNullOrEmpty(f) || f == loadedFile) return;
+            var session = SaveSlot.Session;
+            if (string.IsNullOrEmpty(f) || (f == loadedFile && session == loadedSession)) return;
             loadedFile = f;
+            loadedSession = session;
+            closing = false;
             Clear();
             try
             {
@@ -520,14 +557,20 @@ namespace LethalFlow.Modules.Skills
             try
             {
                 Parse(ES3.Load(SaveKey, f, ""));
-                // Bodycam usw.: gespeicherte Team-Skills auch als Freischaltung setzen
-                foreach (var kv in team) if (kv.Value > 0 && unlockOf.TryGetValue(kv.Key, out var uk)) Unlocks.Grant(uk);
                 LethalFlowPlugin.Log.LogInfo($"Skill-Tree geladen ({f}): {team.Count} Team-Skills, {personal.Count} Spieler, TP {TP}.");
             }
             catch (Exception e) { LethalFlowPlugin.Log.LogWarning("Skill-Tree laden: " + e.Message); }
         }
 
-        public static void SaveHook() { try { if (HostSync.IsHost && GameNetworkManager.Instance.isHostingGame) Save(); } catch { } }
+        /// <summary>Skills zusammen mit Credits und Quote speichern, auch beim Beenden im Orbit.</summary>
+        public static void SaveHook()
+        {
+            if (!HostSync.IsHost) return;
+            if (SaveSlot.ProgressSaved && loadedSession == SaveSlot.Session) Save();
+            if (closing) Unload();
+        }
+
+        private static void Unload() { Clear(); loadedFile = loadedSession = null; modeLoaded = closing = false; }
 
         private static void Save()
         {

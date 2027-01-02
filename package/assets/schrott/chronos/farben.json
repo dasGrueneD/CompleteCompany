@@ -1,0 +1,60 @@
+{
+ "gehaeuse": {
+  "farbe": "#3a3d42",
+  "glanz": 0.55,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "glas": {
+  "farbe": "#e4f0f5",
+  "glanz": 0.95,
+  "metall": 0.0,
+  "leuchten": false,
+  "alpha": 0.1,
+  "glas": true,
+  "textur": "glas_farbe.png",
+  "maske": "glas_maske.png"
+ },
+ "kabel": {
+  "farbe": "#1c1c1e",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "kabel_farbe.png",
+  "maske": "kabel_maske.png"
+ },
+ "kern": {
+  "farbe": "#4fe3ff",
+  "glanz": 0.7,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "kern_farbe.png",
+  "maske": "kern_maske.png"
+ },
+ "kupfer": {
+  "farbe": "#b8693a",
+  "glanz": 0.7,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "kupfer_farbe.png",
+  "maske": "kupfer_maske.png"
+ },
+ "zeiger": {
+  "farbe": "#141416",
+  "glanz": 0.4,
+  "metall": 0.6,
+  "leuchten": false,
+  "textur": "zeiger_farbe.png",
+  "maske": "zeiger_maske.png"
+ },
+ "ziffernblatt": {
+  "farbe": "#ebe3cc",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "ziffernblatt_farbe.png",
+  "maske": "ziffernblatt_maske.png"
+ }
+}

@@ -22,6 +22,27 @@ public static class LethalLibProxy
 		}
 	}
 
+	/// <summary>1.2.1: Ist der Gegenstand (oder ein Klon mit gleichem Namen) bei LethalLib registriert?</summary>
+	[MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
+	public static bool TryGetModName(Item item, out string modName)
+	{
+		foreach (Items.ScrapItem scrapItem in Items.scrapItems)
+		{
+			if (Same(scrapItem.item, item)) { modName = scrapItem.modName; return true; }
+		}
+		foreach (Items.PlainItem plainItem in Items.plainItems)
+		{
+			if (Same(plainItem.item, item)) { modName = plainItem.modName; return true; }
+		}
+		foreach (Items.ShopItem shopItem in Items.shopItems)
+		{
+			if (Same(shopItem.item, item)) { modName = shopItem.modName; return true; }
+		}
+		modName = null;
+		return false;
+		static bool Same(Item a, Item b) => a == b || (a != null && b != null && a.itemName != null && a.itemName == b.itemName);
+	}
+
 	[MethodImpl(MethodImplOptions.NoInlining | MethodImplOptions.NoOptimization)]
 	public static void PopulateModdedItems()
 	{

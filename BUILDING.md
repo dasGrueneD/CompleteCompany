@@ -6,7 +6,7 @@ This repository holds the source code of LethalFlow and the text and asset files
 
 - `src/`: the C# source of the plugin (`LethalFlow.csproj`, output `LethalFlow.Core.dll`, shipped as `LethalFlow.dll`)
 - `tools/Publicizer/`: small helper that makes a game assembly public for compiling
-- `package/`: files that go into the `LethalFlow/` folder of the package (`assets/`, `moresuits/`, Jarvis license files) plus `manifest.json` and `icon.png` for Thunderstore
+- `package/`: files that go into the `LethalFlow/` folder of the package (`assets/`, Jarvis license files) plus `manifest.json` and `icon.png` for Thunderstore
 - `LICENSE`, `THIRD-PARTY-NOTICES.md`, `licenses/`: license texts
 
 ## Requirements
@@ -20,7 +20,7 @@ Game and library DLLs are not part of this repository. Create a folder `refs/` i
 
 - From `Lethal Company_Data/Managed/` of the game: `Assembly-CSharp.dll`, `Assembly-CSharp-firstpass.dll`, all `UnityEngine.*.dll`, `Unity.*.dll`, `DissonanceVoip.dll`, `DunGen.dll`, `Facepunch.Steamworks.Win64.dll`, `ClientNetworkTransform.dll`, `Newtonsoft.Json.dll`
 - From BepInEx (`BepInEx/core/`): `BepInEx.dll`, `BepInEx.Harmony.dll`, `0Harmony.dll` (HarmonyX 2.9.0, netstandard2.0), `Mono.Cecil.dll`, `MonoMod.RuntimeDetour.dll`, `MonoMod.Utils.dll`
-- From the dependency mods: `LethalLib.dll`, `MoreCompany.dll`, `TooManyEmotes.dll`, `com.github.teamxiaolan.dawnlib.dll`, `com.github.teamxiaolan.dawnlib.interfaces.dll`
+- From the dependency mods: `LethalLib.dll`, `MoreCompany.dll`, `TooManyEmotes.dll`
 
 `Assembly-CSharp.dll` has to be publicized, because some modules use private game code:
 
@@ -51,7 +51,6 @@ LethalFlow/
   THIRD-PARTY-NOTICES.md
   licenses/
   assets/
-  moresuits/
   jarvis/
 ```
 

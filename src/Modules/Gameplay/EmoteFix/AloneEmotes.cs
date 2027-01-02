@@ -28,18 +28,12 @@ namespace LethalFlow.Modules.Gameplay.EmoteFix
             Load(path);
         }
 
-        // Eigene Idee: Das 75-MB-Bundle muss nicht doppelt auf der Platte liegen. Gesucht wird zuerst in LethalFlow/assets,
-        // sonst im (deaktivierten) Original-Paket – der Mod-Manager benennt es beim Deaktivieren in "aloneemotes.old" um,
-        // Unity lädt es trotzdem. So reicht der Profil-Code, und die LethalFlow-ZIP bleibt klein.
+        // 1.2.0 (Wunsch 23.11.): nur noch aus einem eingeschalteten Original-Paket (Datei "aloneemotes").
+        // Ein abgeschaltetes Paket ("aloneemotes.old") und eine Kopie in LethalFlow/assets werden nicht mehr benutzt.
         private static string FindBundle()
         {
-            string own = Path.Combine(Path.GetDirectoryName(LethalFlowPlugin.Instance.Info.Location), "assets", "aloneemotes");
-            if (File.Exists(own)) return own;
-            foreach (var f in Directory.GetFiles(BepInEx.Paths.PluginPath, "aloneemotes*", SearchOption.AllDirectories))
-            {
-                string n = Path.GetFileName(f);
-                if (n == "aloneemotes" || n == "aloneemotes.old") return f;
-            }
+            foreach (var f in Directory.GetFiles(BepInEx.Paths.PluginPath, "aloneemotes", SearchOption.AllDirectories))
+                if (Path.GetFileName(f) == "aloneemotes") return f;
             return null;
         }
 

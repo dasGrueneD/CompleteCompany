@@ -21,6 +21,7 @@ using Object = UnityEngine.Object;
 namespace LethalFlow.Modules.Jarvis
 {
     internal enum Trigger { Hotword, Taste, Beides }
+    internal enum JarvisOutput { NurStimme, StimmeUndChat, NurChat }
 
     internal static class Jarvis
     {
@@ -29,9 +30,11 @@ namespace LethalFlow.Modules.Jarvis
         internal static ConfigEntry<string> CfgHotword, CfgKey, CfgNick, CfgAliases;
         internal static Menu.FlowKey KeyTalk;
         internal static ConfigEntry<float> CfgVolume, CfgSpeed, CfgHotwordConf, CfgListenSeconds;
-        internal static ConfigEntry<bool> CfgMonsterWarn, CfgIndicator;
+        internal static ConfigEntry<bool> CfgMonsterWarn;
+        internal static ConfigEntry<HudModel> CfgIndicator;
         internal static ConfigEntry<float> CfgChatHide, CfgSaleChance;
         internal static ConfigEntry<bool> CfgRadio, CfgWarnings, CfgLogHeard, CfgWalkieOnly, CfgBuyConfirm, CfgShipCmds, CfgLeverCmd;
+        internal static ConfigEntry<JarvisOutput> CfgOutput;
         internal enum Address { Sir, Mam, Rufname }
         internal static ConfigEntry<Address> CfgAddress;
         internal static ConfigEntry<float> CfgShipRange;
@@ -72,6 +75,18 @@ namespace LethalFlow.Modules.Jarvis
             }
         }
 
+        /// <summary>„Anzeige“ war bis 1.10 ein Schalter (true/false) und ist jetzt eine Auswahl. Der alte Wert wird übernommen: true = Oszilloskop, false = Aus.</summary>
+        private static ConfigEntry<HudModel> BindModel(ConfigFile c)
+        {
+            var raw = c.Bind(Section, "Anzeige", "", "");   // Rohtext aus der Datei, leer = noch kein Eintrag
+            string old = raw.Value.Trim();
+            c.Remove(raw.Definition);
+            var e = c.Bind(Section, "Anzeige", HudModel.Oszilloskop, "Jarvis-Anzeige oben links: zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet. Aus = keine Anzeige, der Chat sitzt dann unten links wie im Spiel. Oszilloskop = Linie unter der Ausdauer mit dem Chat darunter. Linse = Kameraauge mit Leben und Ausdauer als Ring, beim Sprechen erscheint ein Pixel-Gesicht. Visierrand = Leben und Ausdauer als Linien in der Bildschirmecke.");
+            if (old.Equals("false", StringComparison.OrdinalIgnoreCase)) e.Value = HudModel.Aus;
+            else if (Enum.TryParse(old, true, out HudModel m) && Enum.IsDefined(typeof(HudModel), m)) e.Value = m;
+            return e;
+        }
+
         public static void Install()
         {
             var c = LethalFlowPlugin.Cfg;
@@ -89,8 +104,10 @@ namespace LethalFlow.Modules.Jarvis
             CfgVolume = c.Bind(Section, "Lautstärke", 0.9f, new ConfigDescription("Lautstärke der Stimme.", new AcceptableValueRange<float>(0f, 1f)));
             CfgSpeed = c.Bind(Section, "Sprechtempo", 1.1f, new ConfigDescription("1 = normal, größer = schneller.", new AcceptableValueRange<float>(0.5f, 2f)));
             CfgRadio = c.Bind(Section, "Funk-Klang", true, "Stimme klingt wie über Funk (etwas blechern).");
+            CfgOutput = c.Bind(Section, "Ausgabe", JarvisOutput.NurStimme, "Nur Stimme: wie bisher. StimmeUndChat: jeder Satz steht auch in deinem Chat. NurChat: nur Chat, keine Sprachausgabe auf diesem PC. Nur du siehst die Zeilen.");
             CfgWarnings = c.Bind(Section, "Warnungen", true, "Jarvis meldet sich von selbst (wenig Leben, schwache Batterie, spät, zu schwer, Quote voll).");
-            CfgIndicator = c.Bind(Section, "Anzeige", true, "Jarvis-Anzeige (Oszilloskop-Linie): zeigt, ob Jarvis still ist, zuhört, spricht oder auf Ja/Nein wartet.");
+            CfgIndicator = BindModel(c);
+            Sonar.Install(c, Section);
             CfgChatHide = c.Bind(Section, "Chat ausblenden nach (Sekunden)", 10f, new ConfigDescription("So lange bleibt der Chat nach einer neuen Nachricht sichtbar, dann blendet er ganz aus (nur mit Anzeige an).", new AcceptableValueRange<float>(2f, 60f)));
             CfgSaleChance = c.Bind(Section, "Sale von allein ansagen (%)", 33f, new ConfigDescription("Beim Landen sagt Jarvis mit dieser Wahrscheinlichkeit von selbst die Shop-Angebote an (nur wenn es welche gibt; 0 = nie, 100 = immer).", new AcceptableValueRange<float>(0f, 100f)));
             CfgMonsterWarn = c.Bind(Section, "Monster-Warnungen", true, "Jarvis warnt von selbst, wenn ein Monster nah ist (gescannte beim Namen).");
@@ -141,7 +158,7 @@ namespace LethalFlow.Modules.Jarvis
             var go = new GameObject("LethalFlow.Jarvis") { hideFlags = HideFlags.HideAndDontSave };
             Object.DontDestroyOnLoad(go);
             go.AddComponent<JarvisBehaviour>().Init(modelDir, piperDir, voicePath);
-            JarvisHud.Create(); // 0.25: Oszilloskop-Linie
+            JarvisHud.Create();
         }
 
         // ---------- Grammatik ----------
@@ -207,10 +224,17 @@ namespace LethalFlow.Modules.Jarvis
                 enabled = false;
                 return;
             }
-            try { Jarvis.Voice = new Speaker(piperDir, voicePath, Jarvis.CfgSpeed.Value); }
-            catch (Exception e) { LethalFlowPlugin.Log.LogError("[Jarvis] Stimme startet nicht: " + e.Message); }
-            // 0.49: Überbrückungssätze schon jetzt erzeugen, damit sie ohne Wartezeit loslaufen
-            if (Jarvis.Voice != null) foreach (var group in KiBrain.Fillers) foreach (var f in group) Jarvis.Voice.Say(f, false, Speaker.Cache);
+            // „Nur Chat“: Piper gar nicht starten; wird später umgestellt, startet die Stimme dann
+            void StartVoice()
+            {
+                if (Jarvis.Voice != null || Jarvis.CfgOutput.Value == JarvisOutput.NurChat) return;
+                try { Jarvis.Voice = new Speaker(piperDir, voicePath, Jarvis.CfgSpeed.Value); }
+                catch (Exception e) { LethalFlowPlugin.Log.LogError("[Jarvis] Stimme startet nicht: " + e.Message); }
+                // 0.49: Überbrückungssätze schon jetzt erzeugen, damit sie ohne Wartezeit loslaufen
+                if (Jarvis.Voice != null) foreach (var group in KiBrain.Fillers) foreach (var f in group) Jarvis.Voice.Say(f, false, Speaker.Cache);
+            }
+            StartVoice();
+            Jarvis.CfgOutput.SettingChanged += (s, e) => StartVoice();
 
             source = gameObject.AddComponent<AudioSource>();
             source.spatialBlend = 0f;
@@ -241,13 +265,23 @@ namespace LethalFlow.Modules.Jarvis
         private void OnDestroy() => Shutdown();
 
         // ---------- Ausgabe ----------
+        private static bool Mute => Jarvis.CfgOutput.Value == JarvisOutput.NurChat;
+
+        /// <summary>Jarvis-Satz als Chatzeile nur für mich (wird nicht gesendet).</summary>
+        private static void ToChat(string text)
+        {
+            if (Jarvis.CfgOutput.Value == JarvisOutput.NurStimme || string.IsNullOrWhiteSpace(text)) return;
+            Chat.Add($"<color=#FF8000>{Jarvis.Name}:</color> <color=#FFFFFF>{text}</color>", "");
+        }
+
         internal void Say(string text, bool radio = false)
         {
             if (!Jarvis.Unlocked) return;   // 0.71: ohne Funk-Grundmodul kein Jarvis
             if (!radio) text = Stutter(text);
             if (Jarvis.CfgLogHeard.Value) LethalFlowPlugin.Log.LogInfo("[Jarvis] sagt: " + text);
             if (!radio) JarvisNet.ShareSay(text); // Nachrichten von anderen (radio) werden nicht weitergegeben
-            if (Jarvis.Voice == null || Jarvis.Voice.Broken) return;
+            if (!radio) ToChat(text);              // empfangene Nachrichten stehen schon im Chat
+            if (Mute || Jarvis.Voice == null || Jarvis.Voice.Broken) return;
             Jarvis.Voice.Say(text, radio);
         }
 
@@ -268,6 +302,7 @@ namespace LethalFlow.Modules.Jarvis
             if (key != greetBase) { greetBase = key; greetHad = has; return; }
             if (has && !greetHad)
                 Say(L.J($"Hallo, ich bin dein Sprachassistent {Jarvis.Name}. Ich helfe dir, deine Quote zu erfüllen. Wenn du mich brauchst, sag einfach meinen Namen!", $"Hello, I'm your voice assistant {Jarvis.Name}. I help you meet your quota. When you need me, just say my name!"));
+            else if (me != null && (!sk || has) && Winter.WinterLook.DailyGreeting() is string xmas) Say(xmas);
             greetHad = has;
         }
 
@@ -859,7 +894,7 @@ namespace LethalFlow.Modules.Jarvis
 
         internal void PlayFiller(int kind)
         {
-            if (kind < 0 || kind >= KiBrain.Fillers.Length) return;
+            if (Mute || kind < 0 || kind >= KiBrain.Fillers.Length) return;   // Füllsätze gehören nur zur Stimme
             if (Speaking(Time.unscaledTime)) { LethalFlowPlugin.Log.LogInfo("[Jarvis] Überbrückung übersprungen (Jarvis spricht gerade)."); return; }
             var group = KiBrain.Fillers[kind];
             int i = UnityEngine.Random.Range(0, group.Length);
@@ -940,7 +975,8 @@ namespace LethalFlow.Modules.Jarvis
             lastSpeech = Time.unscaledTime;
             if (Jarvis.CfgLogHeard.Value) LethalFlowPlugin.Log.LogInfo("[Jarvis] sagt: " + text);
             JarvisNet.ShareSay(text);
-            if (Jarvis.Voice == null || Jarvis.Voice.Broken) return;
+            ToChat(text);
+            if (Mute || Jarvis.Voice == null || Jarvis.Voice.Broken) return;
             Jarvis.Voice.Say(text, false, Speaker.Self, true);
         }
 
@@ -994,7 +1030,8 @@ namespace LethalFlow.Modules.Jarvis
             lastSpeech = Time.unscaledTime;
             if (!Jarvis.Unlocked) return;   // 0.71
             if (Jarvis.CfgLogHeard.Value) LethalFlowPlugin.Log.LogInfo("[Jarvis] sagt (für alle): " + text);
-            if (Jarvis.Voice == null || Jarvis.Voice.Broken) return;
+            ToChat(text);
+            if (Mute || Jarvis.Voice == null || Jarvis.Voice.Broken) return;
             Jarvis.Voice.Say(text, false);
         }
 

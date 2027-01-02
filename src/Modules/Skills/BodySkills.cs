@@ -35,6 +35,7 @@ namespace LethalFlow.Modules.Skills
         {
             if (causeOfDeath != CauseOfDeath.Gravity || !Skills.Active || !Mine(__instance)) return;
             int lv = Skills.Level("KOE-9");
+            if (lv < 3 && damageNumber >= 100) { damageNumber = Mathf.Max(damageNumber, __instance.health); return; }   // Todessturz bleibt tödlich, auch mit Dickem Fell
             if (lv <= 0) return;
             if (lv >= 3 && damageNumber >= 100) { damageNumber = 90; return; }
             damageNumber = Mathf.Max(1, Mathf.RoundToInt(damageNumber * (1f - 0.15f * lv)));
@@ -66,13 +67,14 @@ namespace LethalFlow.Modules.Skills
             sor.drowningTimer += Time.deltaTime / 12f - Time.deltaTime / secs;
         }
 
-        // Wundversorgung: Vanilla heilt kritisch Verletzte bis 20 HP. St.1-3 heilt weiter bis 30/35/40 HP (1 HP pro Sekunde).
+        // Wundversorgung: Vanilla heilt kritisch Verletzte bis 20 HP. St.1-3 heilt weiter bis 30/35/40 HP (1 HP pro Sekunde), mit Dickem Fell (KOE-15) bis zum vollen Maximum.
         public static void SelfHeal(PlayerControllerB __instance)
         {
             if (!Mine(__instance) || __instance.isPlayerDead) { if (__instance == GameNetworkManager.Instance?.localPlayerController) wounded = false; return; }
             if (__instance.health < 20) { wounded = true; return; }
             if (!wounded || !Skills.Active) return;
             int cap = Mathf.RoundToInt(Skills.Value("KOE-8", 20f, 30f, 35f, 40f));
+            if (cap > 20 && Skills.Has(ThickSkin.Id)) cap = ThickSkin.Max(__instance);   // Dickes Fell: bis zum vollen Maximum (Entscheidung 10.12.)
             if (__instance.health >= cap) { wounded = false; return; }
             healTimer -= Time.deltaTime;
             if (healTimer > 0f) return;

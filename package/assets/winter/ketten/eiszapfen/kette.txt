@@ -1,0 +1,11 @@
+# Meter, Beschreibung in ../FORMAT.md
+abstand = 0.15
+bogen = 1.5
+durchhang = 0.04
+kabel = 0.006 #C9D3DA
+kippen = 2
+teile = strang_mittel, strang_kurz, strang_lang, strang_kurz, strang_mittel, strang_lang, strang_kurz
+licht = #CFE6FF 1 0
+licht = #CFE6FF 1 1
+licht = #CFE6FF 1 0
+licht = #CFE6FF 1 2

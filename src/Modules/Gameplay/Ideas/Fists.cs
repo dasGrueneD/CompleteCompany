@@ -29,7 +29,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static ConfigEntry<int> playerDamage, clingers, drain, requirement;
         private static ConfigEntry<bool> haltRegen, allowItems;
 
-        private const int Marker = -22;              // Kennzahl für "Faustschlag" im Hit-Aufruf (wie im Original)
+        internal const int Marker = -22;              // Kennzahl für "Faustschlag" im Hit-Aufruf (wie im Original)
         private const int ShovelMask = 11012424;
         private static readonly string[] Tips = { "Linker Schlag : [Linksklick]", "Rechter Schlag : [Rechtsklick]" };
         private static readonly List<AudioClip> hits = new List<AudioClip>(), swings = new List<AudioClip>();
@@ -40,13 +40,14 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool punching, freezeRegen;
         private static float recordedStamina = 1f;
         private static Coroutine unfreeze;
+        private static float heldSince = -1f;   // seit wann trotz Deckung etwas in der Hand ist
 
         // Host-Regeln
         // 0.69 Skill-Tree: Flinke Fäuste (KOE-12) = Pause/Reichweite, Harte Rechte (KOE-11) = Schaden an Monstern
-        private static float Range => Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1.2f, 1.35f, 1.5f, 1.65f) : HostSync.Get("fist.range");
-        private static float Cooldown => Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1f, 0.8f, 0.6f, 0.5f) : HostSync.Get("fist.cd");
-        private static float EnemyDamage => Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg");
-        private static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("fist.pdmg"));
+        private static float Range => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1.2f, 1.35f, 1.5f, 1.65f) : HostSync.Get("fist.range")) * Scrap.ScrapEffects.GloveRange;   // 1.3.0 Boxhandschuhe
+        private static float Cooldown => (Skills.Skills.Active ? Skills.Skills.Value("KOE-12", 1f, 0.8f, 0.6f, 0.5f) : HostSync.Get("fist.cd")) * Scrap.ScrapEffects.GloveCooldown;
+        internal static float EnemyDamage => (Skills.Skills.Active ? Skills.Skills.Value("KOE-11", 0.5f, 0.75f, 1f, 1.25f) : HostSync.Get("fist.edmg")) * Scrap.ScrapEffects.GloveDamage;
+        private static int PlayerDamage => Mathf.RoundToInt(HostSync.Get("fist.pdmg") * Scrap.ScrapEffects.GlovePlayerDamage);
         private static int Clingers => Mathf.RoundToInt(HostSync.Get("fist.cling"));
         private static float Drain => HostSync.Get("fist.drain") * 0.01f;
         private static float Requirement => HostSync.Get("fist.req") * 0.01f;
@@ -185,16 +186,20 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static void SquareUp(PlayerControllerB p)
         {
             if (Up || p.inSpecialInteractAnimation) return;
+            if (Scrap.Stage3.NoFists(p)) return;   // 1.5.0: blaue Pyramide (Geist) / Bracken-Herz: keine Fäuste
             if (p.isGrabbingObjectAnimation || p.throwingObject || p.activatingItem) return;
             var held = p.isHoldingObject ? p.currentlyHeldObjectServer : null;
+            // 1.5.6: Boxhandschuhe fallen nie, die Fäuste SIND dann die Handschuhe. In der Hand: einstecken.
+            int keepG = Scrap.ScrapEffects.HasGloves(p) ? Gameplay.Feel.DropAll.KeepGloves : 0;
+            // 1.7.4: Tab-Teil (Taschenlampe) ebenso, bei jeder Griffbereit-Stufe. Es fällt nicht mit, blieb ohne "Griffbereit 2" aber in
+            // der Hand – während die Arme in die Deckung gingen, schwebte die Lampe vor der Figur.
+            if (held != null && (p.currentItemSlot == 50 || Scrap.ScrapEffects.IsGloves(held))) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); held = null; }
             // 0.69.6: Fäuste lassen standardmäßig alles fallen (Tab-Platz bleibt). Griffbereit (KOE-13):
             // Stufe 1 = nur Plätze 1-4 fallen, Stufe 2 = nur das Teil in der Hand. Klassik = Stufe 2.
             int grip = Skills.Skills.Level("KOE-13");
             if (grip >= 2)
             {
-                // Tab-Platz bleibt immer (wie bei "Alles fallen lassen"): das Tab-Teil nur einstecken
-                if (held != null && p.currentItemSlot == 50) { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); }
-                else if (held != null) p.DiscardHeldObject();
+                if (held != null) p.DiscardHeldObject();
             }
             else if (grip == 1)
             {
@@ -203,9 +208,9 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                     if (held.itemProperties.twoHanded) p.DiscardHeldObject();
                     else { Hold(p, true); Send("fist.hold", (int)p.playerClientId, 1, 0); }
                 }
-                Gameplay.Feel.DropAll.DropSynced(p, 4);
+                Gameplay.Feel.DropAll.DropSynced(p, 4 + keepG);
             }
-            else Gameplay.Feel.DropAll.DropSynced(p, 99);
+            else Gameplay.Feel.DropAll.DropSynced(p, 99 + keepG);
             Dim(p, true);
             p.performingEmote = false;
             p.StopPerformingEmoteServerRpc();
@@ -304,8 +309,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                         if (StartOfRound.Instance.footstepSurfaces[i].surfaceTag == tag) { terrain = i; break; }
                     continue;
                 }
+                if (Scrap.ScrapEffects.PunchVase(h.transform)) { hit = true; break; }   // 1.3.0: liegende Vase zerbricht
                 if (!h.transform.TryGetComponent<IHittable>(out var target) || h.transform == p.transform) continue;
                 if (h.point != Vector3.zero && Physics.Linecast(cam.position, h.point, out _, StartOfRound.Instance.collidersAndRoomMaskAndDefault, QueryTriggerInteraction.Ignore)) continue;
+                if (target is EnemyAICollisionDetect other && Shadow.ShadowEnemies.Apart(other.mainScript, p)) continue;   // Monster der anderen Welt: hindurchschlagen
                 hit = true;
                 bool clingHit = Clingers > 0 && Random.Range(0, 100) < Clingers;
                 if (!clingHit && target is BushWolfTongueCollider t && t.bushWolfScript.draggingPlayer == p) continue;
@@ -391,9 +398,12 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool NoUtility(PlayerControllerB __instance) => !(Up && __instance == Me);
 
         // ---------- Schaden ----------
+        private static bool Immune(EnemyAI e) => e is NutcrackerEnemyAI n && !n.isInspecting && n.currentBehaviourStateIndex != 2;
+        /// <summary>Ganze HP, die der nächste Faustschlag abziehen wird (halbe Schläge werden je Monster gesammelt).</summary>
+        internal static int NextDamage(EnemyAI e) { partial.TryGetValue(e, out var v); return Immune(e) ? 0 : (int)(v + EnemyDamage); }
         private static int Damage(EnemyAI e)
         {
-            if (e is NutcrackerEnemyAI n && !n.isInspecting && n.currentBehaviourStateIndex != 2) return 0;
+            if (Immune(e)) return 0;
             partial.TryGetValue(e, out var v);
             v += EnemyDamage;
             int dmg = 0;
@@ -406,6 +416,7 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static bool HitLocal(EnemyAI __instance, int force, PlayerControllerB playerWhoHit, bool playHitSFX, int hitID)
         {
             if (force != Marker) return true;
+            if (Shadow.ShadowEnemies.Apart(__instance, playerWhoHit)) return false;   // 1.6.5: HarmonyX führt diesen Prefix auch aus, wenn die Schattenwelt den Schlag schon gesperrt hat
             __instance.HitEnemy(Damage(__instance), playerWhoHit, playHitSFX, hitID);
             __instance.HitEnemyServerRpc(force, (int)playerWhoHit.playerClientId, playHitSFX, hitID);
             return false;
@@ -452,6 +463,23 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         [HarmonyPatch(typeof(PlayerControllerB), "LateUpdate"), HarmonyPostfix]
         private static void Regen(PlayerControllerB __instance)
         {
+            // 1.5.7: Fäuste oben, aber Handschuhe sind (z. B. nach dem Ablegen eines anderen Items) in die Hand gerutscht -> einstecken
+            if (Up && __instance == Me && __instance.isHoldingObject && !__instance.isGrabbingObjectAnimation
+                && Scrap.ScrapEffects.IsGloves(__instance.currentlyHeldObjectServer))
+            { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
+            // 1.7.4: dasselbe für jedes andere Teil, das trotz Deckung in der Hand bleibt (z. B. draußen im All, da fällt nichts)
+            else if (Up && __instance == Me && !AllowItems && __instance.isHoldingObject && __instance.currentlyHeldObjectServer != null
+                && !__instance.isGrabbingObjectAnimation && !__instance.throwingObject)
+            {
+                if (heldSince < 0f) heldSince = Time.time;
+                else if (Time.time - heldSince > 0.5f)
+                {
+                    heldSince = -1f;
+                    if (__instance.currentlyHeldObjectServer.itemProperties.twoHanded) Down();
+                    else { Hold(__instance, true); Send("fist.hold", (int)__instance.playerClientId, 1, 0); }
+                }
+            }
+            else if (__instance == Me) heldSince = -1f;
             if (__instance != Me || !HaltRegen || !freezeRegen) return;
             __instance.sprintMeter = Mathf.Clamp(__instance.sprintMeter, 0f, recordedStamina);
             if (__instance.sprintMeterUI != null) __instance.sprintMeterUI.fillAmount = __instance.sprintMeter;
@@ -487,8 +515,8 @@ namespace LethalFlow.Modules.Gameplay.Ideas
     // Faust. Achsen-unabhängig über FromToRotation in Weltkoordinaten, gilt für die Ego-Arme und den ganzen Körper.
     internal static class FistPose
     {
-        private sealed class Arm { public Transform upper, lower, hand; public bool ego; public Quaternion handLocal; }
-        private sealed class State
+        internal sealed class Arm { public Transform upper, lower, hand, thumb; public bool ego; public Vector3 upperRest; public Quaternion handLocal; public GameObject glove; public Vector3 fistLocal, handScale; public bool shrunk, noGlove; public Renderer skin; }
+        internal sealed class State
         {
             public readonly List<Arm[]> sets = new List<Arm[]>();   // je Satz: [0] links, [1] rechts
             public bool guard; public float guardW;
@@ -497,9 +525,9 @@ namespace LethalFlow.Modules.Gameplay.Ideas
         private static readonly Dictionary<PlayerControllerB, State> states = new Dictionary<PlayerControllerB, State>();
         private const float JabTime = 0.38f;
 
-        internal static void Clear() => states.Clear();
+        internal static void Clear() { foreach (var s in states.Values) HideGloves(s); states.Clear(); }
 
-        private static State Get(PlayerControllerB p, bool create)
+        internal static State Get(PlayerControllerB p, bool create)
         {
             if (p == null) return null;
             if (states.TryGetValue(p, out var s) && s.sets.Count > 0) return s;
@@ -535,7 +563,26 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (upper == null) return null;
             var lower = Find(upper, "arm." + side + "_lower");
             var hand = lower != null ? Find(lower, "hand." + side) : null;
-            return lower != null && hand != null ? new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation } : null;
+            if (lower == null || hand == null) return null;
+            // 1.5.7: Mitte der Faust (alle Finger-Knochen) im Raum der Hand, solange die Hand noch normal groß ist
+            Vector3 c = Vector3.zero; int n = 0;
+            foreach (var t in hand.GetComponentsInChildren<Transform>(true)) { if (t == hand || t.name.StartsWith("LF_") || t.name.IndexOf("Holder", System.StringComparison.OrdinalIgnoreCase) >= 0 || t.GetComponentInParent<GrabbableObject>() != null) continue; c += t.position; n++; }
+            Vector3 fl = n > 0 ? hand.InverseTransformPoint(c / n) : hand.InverseTransformPoint(hand.position + (hand.position - lower.position));
+            return new Arm { upper = upper, lower = lower, hand = hand, handLocal = hand.localRotation, upperRest = upper.localPosition, thumb = Thumb(hand), fistLocal = fl, handScale = hand.localScale };
+        }
+
+        /// <summary>Daumen = der Finger, dessen Ansatz am nächsten am Handgelenk sitzt.</summary>
+        private static Transform Thumb(Transform hand)
+        {
+            Transform best = null; float min = float.MaxValue;
+            for (int i = 0; i < hand.childCount; i++)
+            {
+                var c = hand.GetChild(i);
+                if (!c.name.StartsWith("finger", System.StringComparison.OrdinalIgnoreCase)) continue;
+                float d = (c.position - hand.position).sqrMagnitude;
+                if (d < min) { min = d; best = c; }
+            }
+            return best;
         }
 
         internal static void SetGuard(PlayerControllerB p, bool on) { var s = Get(p, on); if (s != null) s.guard = on; }
@@ -565,8 +612,10 @@ namespace LethalFlow.Modules.Gameplay.Ideas
             if (!states.TryGetValue(p, out var s) || s.sets.Count == 0) return;
             s.guardW = Mathf.MoveTowards(s.guardW, s.guard ? 1f : 0f, Time.deltaTime * 6f);
             float jl = JabW(s.jabStart[0]), jr = JabW(s.jabStart[1]);
-            if (s.guardW <= 0f && jl <= 0f && jr <= 0f) return;
-            if (p.isPlayerDead || p.inSpecialInteractAnimation || p.isClimbingLadder || p.inVehicleAnimation) return;
+            bool show = !(s.guardW <= 0f && jl <= 0f && jr <= 0f) && !(p.isPlayerDead || p.inSpecialInteractAnimation || p.isClimbingLadder || p.inVehicleAnimation);
+            bool gloves = show && s.guard && Scrap.ScrapEffects.HasGloves(p);   // nur solange die Fäuste oben sind (beim Runternehmen sofort weg)
+            if (!gloves) HideGloves(s);
+            if (!show) return;
             var cam = p.gameplayCamera != null ? p.gameplayCamera.transform : p.transform;
             foreach (var set in s.sets)
             {
@@ -608,11 +657,95 @@ namespace LethalFlow.Modules.Gameplay.Ideas
                     Aim(a.upper, a.lower.position, elbow, w);
                     Aim(a.lower, a.hand.position, fist, w);
                     a.hand.localRotation = Quaternion.Slerp(a.hand.localRotation, a.handLocal, w);
+                    if (gloves) PlaceGlove(p, a, i, u);
                 }
             }
         }
 
-        private static void Aim(Transform bone, Vector3 childPos, Vector3 target, float w)
+        // ---------- 1.5.6: Fäuste aus Boxhandschuhen ----------
+        // Modelle assets/schrott/faust_links|faust_rechts: Ursprung = Handgelenk, +Z = Schlagrichtung, +Y = Handrücken.
+        private static readonly Scrap.LoadedModel[] gloveModels = new Scrap.LoadedModel[2];
+        private static bool glovesLoaded;
+        internal static float GloveSize = 1f;
+
+        private static void HideGloves(State s)
+        {
+            foreach (var set in s.sets) foreach (var a in set)
+            {
+                if (a == null) continue;
+                if (a.glove != null && a.glove.activeSelf) a.glove.SetActive(false);
+                if (a.shrunk && a.hand != null) { a.hand.localScale = a.handScale; a.shrunk = false; }
+            }
+        }
+
+        private static void PlaceGlove(PlayerControllerB p, Arm a, int side, Vector3 up)
+        {
+            if (a.noGlove) return;
+            if (a.glove == null)
+            {
+                a.glove = MakeGlove(p, a, side);
+                if (a.glove == null) { a.noGlove = true; return; }
+            }
+            // 1.5.8: nur wenn das Modell, das diese Knochen benutzt, gerade gezeichnet wird (sonst lag z. B. ein
+            // Handschuh einer ungenutzten Detailstufe am Boden)
+            bool drawn = a.skin != null && a.skin.enabled && a.skin.gameObject.activeInHierarchy;
+            if (!drawn)
+            {
+                if (a.glove.activeSelf) a.glove.SetActive(false);
+                if (a.shrunk) { a.hand.localScale = a.handScale; a.shrunk = false; }
+                return;
+            }
+            var mr0 = a.glove.GetComponent<MeshRenderer>();
+            if (mr0 != null && mr0.shadowCastingMode != a.skin.shadowCastingMode) mr0.shadowCastingMode = a.skin.shadowCastingMode;
+            if (a.glove.layer != a.skin.gameObject.layer) a.glove.layer = a.skin.gameObject.layer;
+            if (!a.glove.activeSelf) a.glove.SetActive(true);
+            // 1.5.7: Richtung = vom Handgelenk zur Faust-Mitte (Drehung der Hand, Größe egal), die eigene Hand verschwindet im Handschuh
+            Vector3 dir = a.hand.rotation * Vector3.Scale(a.fistLocal, a.handScale);
+            if (dir.sqrMagnitude < 1e-8f) dir = a.hand.position - a.lower.position;
+            if (dir.sqrMagnitude < 1e-8f) return;
+            dir.Normalize();
+            Vector3 upv = Vector3.ProjectOnPlane(up, dir);
+            if (upv.sqrMagnitude < 1e-6f) upv = Vector3.ProjectOnPlane(Vector3.up, dir);
+            a.glove.transform.SetPositionAndRotation(a.hand.position, Quaternion.LookRotation(dir, upv));
+            var ps = a.glove.transform.parent != null ? a.glove.transform.parent.lossyScale.x : 1f;
+            a.glove.transform.localScale = Vector3.one * (GloveSize / Mathf.Max(1e-4f, ps));   // Weltgröße = Modell in Metern x GloveSize
+            if (!a.shrunk) { a.hand.localScale = a.handScale * 0.01f; a.shrunk = true; }
+            else if (a.hand.localScale != a.handScale * 0.01f) a.hand.localScale = a.handScale * 0.01f;   // falls der Animator die Größe zurücksetzt
+        }
+
+        private static GameObject MakeGlove(PlayerControllerB p, Arm a, int side)
+        {
+            if (!glovesLoaded)
+            {
+                glovesLoaded = true;
+                gloveModels[0] = Scrap.ScrapModel.LoadRaw("faust_links");
+                gloveModels[1] = Scrap.ScrapModel.LoadRaw("faust_rechts");
+                if (gloveModels[0] == null || gloveModels[1] == null) LethalFlowPlugin.Log.LogWarning("Faustkampf: Handschuh-Modelle (faust_links/faust_rechts) fehlen, Fäuste ohne Handschuhe.");
+            }
+            var m = gloveModels[side];
+            if (m == null || m.Main == null || Scrap.OwnScrap.Template == null) return null;
+            // das Modell, das genau diese Hand benutzt
+            foreach (var smr in p.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (smr != null && smr.bones != null && System.Array.IndexOf(smr.bones, a.hand) >= 0) { a.skin = smr; break; }
+            if (a.skin == null) return null;
+            var go = new GameObject(side == 0 ? "LF_Handschuh_L" : "LF_Handschuh_R");
+            go.transform.SetParent(a.lower, false);   // nicht an die Hand: die wird verkleinert
+            go.AddComponent<MeshFilter>().sharedMesh = m.Main;
+            var mr = go.AddComponent<MeshRenderer>();
+            mr.sharedMaterials = Scrap.ScrapModel.Materials(Scrap.OwnScrap.Template, m.MainStyles);
+            // gleiche Sichtbarkeit wie das Modell, an dessen Knochen der Handschuh hängt (Ego-Arme nur für einen selbst,
+            // eigener Körper nur als Schatten)
+            Renderer skin = a.skin;
+            if (skin != null)
+            {
+                go.layer = skin.gameObject.layer;
+                mr.shadowCastingMode = skin.shadowCastingMode;
+                mr.renderingLayerMask = skin.renderingLayerMask;
+            }
+            return go;
+        }
+
+        internal static void Aim(Transform bone, Vector3 childPos, Vector3 target, float w)
         {
             Vector3 cur = childPos - bone.position, want = target - bone.position;
             if (cur.sqrMagnitude < 1e-6f || want.sqrMagnitude < 1e-6f) return;

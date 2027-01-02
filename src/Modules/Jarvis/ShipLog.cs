@@ -43,7 +43,7 @@ namespace LethalFlow.Modules.Jarvis
 
         /// <summary>Darf Nachrichten senden und empfangen.</summary>
         internal static bool Has(PlayerControllerB p) =>
-            p != null && !p.isPlayerDead && (!Rule || AtShip(p) || Walkie(p));
+            p != null && !p.isPlayerDead && !Gameplay.Shadow.ShadowWorld.InShadow(p) && (!Rule || AtShip(p) || Walkie(p));   // 1.6.0: Schattenwelt = kein Funk
 
         private sealed class Out { public Action Send; public bool Voice; }
         private static readonly List<Out> outbox = new List<Out>();

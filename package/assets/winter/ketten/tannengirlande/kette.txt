@@ -1,0 +1,12 @@
+# Meter, Beschreibung in ../FORMAT.md
+abstand = 0.25
+bogen = 1.5
+durchhang = 0.1
+kabel = 0
+kippen = 0
+teile = zweig_a, zweig_b, zweig_a, zweig_b, zweig_a, zweig_schleife
+licht = #FF2418 0.6 0
+licht = #1FE04A 0.4 1
+licht = #2A5BFF 0.9 0
+licht = #FFB01F 0.5 2
+licht = #FF3D9A 0.6 0

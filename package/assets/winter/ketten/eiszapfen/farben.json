@@ -1,0 +1,15 @@
+{
+ "kabel": {
+  "farbe": "#c9d3da",
+  "glanz": 0.3,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "zapfen": {
+  "farbe": "#9fd0ff",
+  "glanz": 0.9,
+  "metall": 0,
+  "leuchten": true,
+  "leuchten_staerke": 0.25
+ }
+}

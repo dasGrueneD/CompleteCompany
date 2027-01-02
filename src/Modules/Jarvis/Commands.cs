@@ -37,8 +37,9 @@ namespace LethalFlow.Modules.Jarvis
             "wetter", "mond", "verbindung", "verbindungen", "mannschaft", "nachricht", "an", "alle", "sei", "still", "ruhe",
             "rede", "wieder", "ich", "bin", "zum", "du", "blackbox", "aufnahme", "signal", "abspielen", "hören", "letzte", "todesnachricht", "log", "logs", "erneut", "nochmal", "wiederholen", "spiele", "befehle", "befehl", "sale", "sales", "angebot", "angebote", "rabatt", "rabatte", "lebt", "lebendig", "spieler", "mitspieler", "leute", "andere", "anderen", "team", "crew", "stopp", "sofort", "kannst", "monster", "gefährlich", "gefahr", "geister", "geist", "gegner", "feinde", "feind", "nachrichten", "sende", "senden", "schick", "schicke", "schicken", "schreib", "schreibe", "schreiben", "sag", "sage",
             "info", "infos", "information", "informationen", "selbst", "speichern", "später",
-            "drohne", "drone", "loot", "holen", "sammle", "sammel", "sammeln", "einsammeln", "items", "sachen", "teile",
+            "sonar", "kamera", "sieht", "siehts", "zeigen", "drohne", "drone", "loot", "holen", "sammle", "sammel", "sammeln", "einsammeln", "items", "sachen", "teile",
             "belebe", "beleben", "wiederbeleben", "wiederbelebung", "wiederbelebt", "bett", "betten", "etagenbett", "ladestand", "hand", "zeig", "terminal", "radar", "karte", "bildschirm", "schirm", "verfolge", "folge", "mich",
+            "leuchtfackel", "leucht", "leuchte", "fackel", "fackeln", "leuchtrakete", "rakete", "flair", "aufmerksam", "aufmerksamkeit",
             "rückweg", "zurück", "verloren", "raus", "heraus", "ausgang", "spuren", "spur", "leuchten", "verlaufen",
             "auftrag", "aufträge", "jagd", "ziel", "mission", "zielperson",
             // 0.48: Wörter aus einer Testrunde (Nachrichten, Schiffsstatus, Tipps)
@@ -68,6 +69,10 @@ namespace LethalFlow.Modules.Jarvis
             Has(w, "rückweg", "verloren", "verlaufen", "ausgang", "spuren", "spur") ||
             ((w.Contains("raus") || w.Contains("heraus")) && Has(w, "hier", "müssen", "muss", "wir", "wie")) ||
             (Has(w, "zurück", "rück") && w.Contains("weg") && Names.Find(w, JarvisBehaviour.Local) == null);
+
+        // Leuchtfackel (AUS-11): Vosk kennt nur "leucht" + "fackel", Whisper schreibt es zusammen. "Flare" klingt für das deutsche Modell wie "Flair"
+        private static bool WantsFlare(List<string> w) =>
+            w.Any(x => x.Contains("fackel")) || Has(w, "leuchtrakete", "signalrakete", "flare", "flares", "flair", "aufmerksam", "aufmerksamkeit") || (Has(w, "leucht", "leuchte") && w.Contains("rakete"));
 
         private static string WayBack(List<string> w, PlayerControllerB me)
         {
@@ -104,6 +109,7 @@ namespace LethalFlow.Modules.Jarvis
             if (TellsSomeone(w, me)) return Message(w, me);
             // 0.56: "Hilfe"/"Befehle" = Kategorien mit Rückfrage, "Befehle Schiff" direkt (vor Drohne/Schiff, sonst löst "Befehle Drohne" die Drohne aus)
             if (Help.Wants(w)) return Help.Run(w);
+            if (WantsFlare(w)) return Gameplay.Feel.Flare.Command(me);
             // 0.51.1 (vor Bestellen/Drohne, sonst öffnet "brauchen" den Kaufdialog): "Wie viele Credits brauchen wir noch?" / "Haben wir genug Beute?" / "Wie viel Geld brauchen wir noch?"
             if (Has(w, "credits", "geld", "beute", "quote") && Has(w, "brauchen", "brauche", "fehlt", "fehlen", "genug")) return Lock("JAR-5") ?? ShipPa.LootLine();
             // 0.59: "Schick eine Nachricht über den Übersetzer" (vor "Nachricht")
@@ -119,6 +125,7 @@ namespace LethalFlow.Modules.Jarvis
                 if (Has(w, "aus", "stopp", "beenden", "halt", "ende")) return Music.StopOwn() ? L.J("Musik ist aus.", "Music is off.") : L.J("Es läuft gerade keine Musik.", "No music is playing right now.");
                 return Music.Start(me);
             }
+            if (Sonar.Wants(w)) return Sonar.Command(me);   // vor „Drohne“, sonst holt sie Beute
             // 0.43: "Drohne, hol die Beute" (Modul Drohne) – nur in Schiffsnähe oder mit eingeschaltetem Walkie
             if (Has(w, "drohne", "drone")) return Drone(w, me);
             if (w.Contains("nachricht")) return Message(w, me);
@@ -164,7 +171,7 @@ namespace LethalFlow.Modules.Jarvis
             // "Wie viele Spieler leben noch?" / "Lebt Sam noch?" → Schiffsverbindung (Mystery-Regel: keine direkten Todesmeldungen)
             if (Has(w, "leben", "lebt", "lebendig") && (Has(w, "spieler", "mitspieler", "leute", "alle", "wer", "andere", "anderen", "team", "crew") || Names.Find(w, me) != null))
                 return Lock("JAR-10") ?? Connection(Names.Find(w, me) != null ? w : new List<string> { "mannschaft" }, me);
-            if (Has(w, "leben", "gesundheit")) return Lock("JAR-2") ?? Health(me);
+            if (Has(w, "leben", "gesundheit") || Fun.WantsOwnHealth(w)) return Lock("JAR-2") ?? Health(me);
             if (w.Contains("gewicht") && Lock("JAR-2") != null) return Lock("JAR-2");
             if (w.Contains("inventar") && Lock("JAR-2") != null) return Lock("JAR-2");
             if (w.Contains("gewicht")) return L.J($"Du trägst {Weight(me)} Pfund{(Weight(me) > 60 ? ", das bremst dich" : "")}.", $"You are carrying {Weight(me)} pounds{(Weight(me) > 60 ? ", that slows you down" : "")}.");
@@ -208,12 +215,7 @@ namespace LethalFlow.Modules.Jarvis
             var lk = Lock("SCH-6"); if (lk != null) return lk;   // 0.71 Lastendrohne
             if (InOrbit) return L.J("Wir sind im All.", "We are in space.");
             if (!(Link.AtShip(me) || Link.Walkie(me))) return NoLinkHint(me);
-            if (!Has(w, "loot", "beute", "hol", "holen", "sammle", "sammel", "sammeln", "einsammeln", "schrott", "items", "sachen", "teile"))
-            {
-                // 0.48: "Drohne" allein reicht, Jarvis fragt nach
-                Dialog.Ask(a => Ship.IsYes(a) || Has(a, "drohne", "drone", "beute", "hol", "holen", "sammeln") ? global::LethalFlow.Modules.Ship.DroneLoot.JarvisCmd() : null);
-                return L.J("Soll die Drohne die Beute holen?", "Should the drone fetch the loot?");
-            }
+            // Drohnen-Befehle laufen ohne Rückfrage, auch „Drohne“ allein
             return global::LethalFlow.Modules.Ship.DroneLoot.JarvisCmd();
         }
 
@@ -228,7 +230,9 @@ namespace LethalFlow.Modules.Jarvis
         private static string Health(PlayerControllerB me)
         {
             if (me.criticallyInjured || me.bleedingHeavily) return L.J($"Du hast {me.health} Leben und blutest. Ab ins Schiff!", $"You have {me.health} health and you're bleeding. Get to the ship!");
-            if (me.health >= 100) return L.J("Du bist kerngesund.", "You are perfectly healthy.");
+            if (me.health >= Skills.ThickSkin.Max(me)) return L.J("Du bist kerngesund.", "You are perfectly healthy.");
+            int max = Skills.ThickSkin.Max(me);
+            if (max > 100) return L.J($"Du hast {me.health} von {max} Leben.", $"You have {me.health} of {max} health.");
             return L.J($"Du hast {me.health} Leben.", $"You have {me.health} health.");
         }
 

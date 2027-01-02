@@ -13,10 +13,10 @@ namespace LethalFlow.Modules.Menu
 {
     internal sealed partial class FlowMenuUI
     {
-        private static string LookInfo => L.En ? "Look of the skill tree and menu: white mode, dark mode, terminal overlay and font weight. Switch directly with the LIGHT MODE / DARK MODE button at the top right. Open the skill tree itself with the SKILL TREE > button at the top right. Everything here takes effect now and only on your PC." : "Aussehen von Skill-Tree und Menü: White Mode, Dark Mode, Terminal-Overlay und Schriftdicke. " +
+        private static string LookInfo => L.En ? "Look of the skill tree and menu: white mode, dark mode, terminal overlay, font size and font weight. Switch directly with the LIGHT MODE / DARK MODE button at the top right. Open the skill tree itself with the SKILL TREE > button at the top right. Everything here takes effect now and only on your PC." : "Aussehen von Skill-Tree und Menü: White Mode, Dark Mode, Terminal-Overlay, Schriftgröße und Schriftdicke. " +
             "Oben rechts schaltest du mit dem Knopf LIGHT MODE / DARK MODE direkt um. Den Skill-Tree selbst öffnest du mit dem Knopf SKILL TREE > oben rechts. " +
             "Alles hier wirkt sofort und gilt nur auf deinem PC.";
-        private const string LookWords = "Skill-Tree White Mode Dark Mode Farben Aussehen Vorlage Papier Karteikarte Tinte Stempel Terminal-Overlay Scanlines Phosphor Röhrenmonitor Lochmaske Radar Abtaststrahl Leuchtfarbe Schrift Schriftdicke dick dünn Font weight";
+        private const string LookWords = "Skill-Tree White Mode Dark Mode Farben Aussehen Vorlage Papier Karteikarte Tinte Stempel Terminal-Overlay Scanlines Phosphor Röhrenmonitor Lochmaske Radar Abtaststrahl Leuchtfarbe Schrift Schriftgröße Schriftdicke groß klein lesbar dick dünn Font size weight";
 
         private bool LookMatches() => Has(LookWords, filter) || Theme.PresetNames.Any(n => Has(n, filter));
 
@@ -28,17 +28,36 @@ namespace LethalFlow.Modules.Menu
             FontSection();
         }
 
-        // 0.79.9 (Wunsch 21.11.): Schriftdicke des ganzen Menüs einstellbar, wirkt sofort.
+        // Schriftgröße und Schriftdicke des ganzen Menüs, wirkt sofort.
         private void FontSection()
         {
             var P = Theme.C;
             LookHead(L.T("SCHRIFT", "FONT"), false);
             var b = LookBody();
-            W.Para(b, L.T("Wie dick die Schrift im ganzen Modify-Flow-Menü ist. 0 % = dünn wie früher. Standard: 50 %.", "How thick the text in the whole Modify Flow menu is. 0 % = thin like before. Default: 50 %."), 20, P.Ink2, "Desc");
+            W.Para(b, L.T($"Gilt für das ganze Modify-Flow-Menü mit Skill-Tree. Standard: Größe {Theme.DefFontScale} %, Dicke {Theme.DefFontWeight} %. Bei Dicke 0 % sieht die Schrift aus wie in den Spiel-Einstellungen.", $"Applies to the whole Modify Flow menu including the skill tree. Default: size {Theme.DefFontScale} %, weight {Theme.DefFontWeight} %. At weight 0 % the text looks like the game's own settings."), 20, P.Ink2, "Desc");
+            var sz = W.Rect("FontScale", b); W.HRow(sz, 14).childForceExpandHeight = false;
+            W.Size(sz, minH: 44, prefH: 44);
+            var zl = W.Text(sz, L.T("Schriftgröße", "Font size"), 20, P.Ink, TextAlignmentOptions.MidlineLeft, "FontScaleLabel");
+            W.Size(zl, minW: 170, prefW: 170, minH: 30, prefH: 30);
+            var zs = W.Slider(sz, Theme.MinFontScale, Theme.MaxFontScale, Theme.FontScale, true);
+            W.Size(zs, minW: 400, prefW: 560, minH: 40, prefH: 40);
+            var zv = ValueBox(sz, Theme.FontScale + " %", 96, false);
+            ((RectTransform)zv.transform.parent).GetComponent<LayoutElement>().minHeight = 40;
+            int Snap(float v) => Mathf.Clamp(Mathf.RoundToInt(v / 5f) * 5, Theme.MinFontScale, Theme.MaxFontScale);
+            zs.onValueChanged.AddListener(v => zv.text = Snap(v) + " %");
+            // erst beim Loslassen: sonst wandert der Regler unter der Maus weg
+            zs.gameObject.AddComponent<SliderRelease>().Released = () =>
+            {
+                int v = Snap(zs.value);
+                if (v == Theme.FontScale) return;
+                Theme.FontScale = v; Look(L.T("Schriftgröße ", "Font size ") + v + " %.");
+            };
+            W.Size(W.Rect("Spacer", sz), flexW: 1);
+
             var rr = W.Rect("FontWeight", b); var rh = W.HRow(rr, 14); rh.childForceExpandHeight = false;
             W.Size(rr, minH: 44, prefH: 44);
             var rl = W.Text(rr, L.T("Schriftdicke", "Font weight"), 20, P.Ink, TextAlignmentOptions.MidlineLeft, "FontWeightLabel");
-            W.Size(rl, minW: rl.GetPreferredValues(rl.text).x + 8, prefW: rl.GetPreferredValues(rl.text).x + 8, minH: 30, prefH: 30);
+            W.Size(rl, minW: 170, prefW: 170, minH: 30, prefH: 30);
             var s = W.Slider(rr, 0, 100, Theme.FontWeight, true);
             W.Size(s, minW: 400, prefW: 560, minH: 40, prefH: 40);
             var val = ValueBox(rr, Theme.FontWeight + " %", 96, false);
@@ -54,7 +73,7 @@ namespace LethalFlow.Modules.Menu
 
             var acts = W.Rect("Actions", b); var ah = W.HRow(acts, 10); ah.childForceExpandHeight = false;
             W.Size(acts, minH: 44, prefH: 44);
-            var rs = W.Btn(acts, L.T("AUF 50 % ZURÜCKSETZEN", "RESET TO 50 %"), 16, () => { Theme.FontWeight = 50; W.ApplyDilate(); Look(L.T("Schriftdicke zurückgesetzt.", "Font weight reset.")); }, out var rt, BtnStyle.Normal);
+            var rs = W.Btn(acts, L.T("SCHRIFT ZURÜCKSETZEN", "RESET FONT"), 16, () => { Theme.FontWeight = Theme.DefFontWeight; Theme.FontScale = Theme.DefFontScale; W.ApplyDilate(); Look(L.T("Schrift zurückgesetzt.", "Font reset.")); }, out var rt, BtnStyle.Normal);
             rs.name = "ResetFont";
             W.Size(rs, minW: rt.GetPreferredValues(rt.text).x + 40, prefW: rt.GetPreferredValues(rt.text).x + 40, minH: 44, prefH: 44);
             SectionEnd(true);
@@ -98,6 +117,8 @@ namespace LethalFlow.Modules.Menu
             W.Size(t, minH: 22, prefH: 22);
         }
 
+        private static int ChipCols => Mathf.Clamp(Mathf.FloorToInt((ContentW - 40f + 8f) / 294f), 1, 4);
+
         private static GridLayoutGroup Grid(RectTransform parent, float cw, float ch, int cols, string name = "Grid")
         {
             var g = W.Rect(name, parent);
@@ -120,7 +141,7 @@ namespace LethalFlow.Modules.Menu
             var d = W.Para(b, desc, 20, P.Ink2, "Desc");
 
             Label(b, L.T("VORLAGE", "PRESET"));
-            var chips = Grid(b, 286, 42, 4, "Presets");
+            var chips = Grid(b, 286, 42, ChipCols, "Presets");
             foreach (var name in Theme.PresetNames)
             {
                 var n = name;
@@ -136,7 +157,7 @@ namespace LethalFlow.Modules.Menu
             }
 
             Label(b, L.T("EIGENE FARBEN", "CUSTOM COLOURS"));
-            var grid = Grid(b, 560, 56, 2, "Colors");
+            var grid = Grid(b, Mathf.Min(560f, (ContentW - 40f - 28f) / 2f), 56, 2, "Colors");
             grid.spacing = new Vector2(28, 10);
             (string k, string n, string d)[] cols4 =
             {
@@ -192,7 +213,7 @@ namespace LethalFlow.Modules.Menu
             W.Para(b, L.T("Effekt über dem ganzen Menü, wie ein alter Terminal-Bildschirm. Gilt für White und Dark Mode. Standard: „Aus“.", "Effect over the whole menu, like an old terminal screen. Applies to white and dark mode. Default: \"Off\"."), 20, P.Ink2, "Desc");
 
             Label(b, L.T("EFFEKT", "EFFECT"));
-            var chips = Grid(b, 286, 42, 4, "Overlays");
+            var chips = Grid(b, 286, 42, ChipCols, "Overlays");
             foreach (var (id, name) in Theme.Overlays)
             {
                 var oid = id; var on = name;
@@ -261,8 +282,10 @@ namespace LethalFlow.Modules.Menu
             if (strength > 0) Theme.OvStrength = strength;
             Theme.Save();
         }
+        /// <summary>Für AutoTest: Schriftgröße 100..140 % setzen.</summary>
+        internal void TestFontScale(int scale) { Theme.FontScale = Mathf.Clamp(scale, Theme.MinFontScale, Theme.MaxFontScale); Theme.Save(); }
         /// <summary>Für AutoTest (0.79.9): Schriftdicke 0..100 % setzen.</summary>
         internal void TestFont(int weight) { Theme.FontWeight = Mathf.Clamp(weight, 0, 100); W.ApplyDilate(); Theme.Save(); }
-        internal string TestLookInfo => $"mode={Theme.Mode} white={Theme.WhiteT.Base}({Theme.WhiteT.Paper}) dark={Theme.DarkT.Base}({Theme.DarkT.Paper}) ov={Theme.Ov} {Theme.OvStrength}% {Theme.OvGlow} font={Theme.FontWeight}% inSkill={inSkill} page={current?.Id}";
+        internal string TestLookInfo => $"mode={Theme.Mode} white={Theme.WhiteT.Base}({Theme.WhiteT.Paper}) dark={Theme.DarkT.Base}({Theme.DarkT.Paper}) ov={Theme.Ov} {Theme.OvStrength}% {Theme.OvGlow} font={Theme.FontWeight}% size={Theme.FontScale}% inSkill={inSkill} page={current?.Id}";
     }
 }

@@ -1,0 +1,59 @@
+{
+ "etikett": {
+  "farbe": "#ece6d2",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "etikett_farbe.png",
+  "maske": "etikett_maske.png"
+ },
+ "flasche": {
+  "farbe": "#c4231b",
+  "glanz": 0.55,
+  "metall": 0.3,
+  "leuchten": false,
+  "textur": "flasche_farbe.png",
+  "maske": "flasche_maske.png"
+ },
+ "hebel": {
+  "farbe": "#9aa0a6",
+  "glanz": 0.7,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "hebel_farbe.png",
+  "maske": "hebel_maske.png"
+ },
+ "kopf": {
+  "farbe": "#2b2b2e",
+  "glanz": 0.5,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "kopf_farbe.png",
+  "maske": "kopf_maske.png"
+ },
+ "manometer": {
+  "farbe": "#f2f0ea",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": false,
+  "leuchten_staerke": 0.1,
+  "textur": "manometer_farbe.png",
+  "maske": "manometer_maske.png"
+ },
+ "schlauch": {
+  "farbe": "#1b1b1d",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "schlauch_farbe.png",
+  "maske": "schlauch_maske.png"
+ },
+ "stift": {
+  "farbe": "#e6c229",
+  "glanz": 0.5,
+  "metall": 0.6,
+  "leuchten": false,
+  "textur": "stift_farbe.png",
+  "maske": "stift_maske.png"
+ }
+}

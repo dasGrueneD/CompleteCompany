@@ -56,7 +56,9 @@ namespace LethalFlow.Modules.Ship
             Object.DontDestroyOnLoad(go);
             go.hideFlags = HideFlags.HideAndDontSave;
             go.AddComponent<DroneBodyRunner>();
+            Holder = go.transform;
         }
+        internal static Transform Holder;   // 1.6.2: Schattenwelt blendet die Drohne lokal aus
 
         // Gemeinsame Uhr: auf allen PCs gleich, solange man in einer Lobby ist.
         internal static float SharedTime

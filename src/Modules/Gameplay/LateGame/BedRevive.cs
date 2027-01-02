@@ -220,7 +220,7 @@ namespace LethalFlow.Modules.Gameplay.LateGame
             p.disableMoveInput = false;
             p.ResetZAndXRotation();
             p.thisController.enabled = true;
-            p.health = 100;
+            p.health = Skills.ThickSkin.Max(p);
             p.hasBeenCriticallyInjured = false;
             p.disableLookInput = false;
             p.disableInteract = false;
@@ -280,7 +280,7 @@ namespace LethalFlow.Modules.Gameplay.LateGame
                 SoundManager.Instance.alternateEarsRinging = false;
                 hud.cadaverFilter = 0f;
                 p.spectatedPlayerScript = null;
-                hud.UpdateHealthUI(100, false);
+                hud.UpdateHealthUI(p.health, false);
                 hud.audioListenerLowPass.enabled = false;
                 sor.SetSpectateCameraToGameOverMode(false, p);
                 TimeOfDay.Instance.DisableAllWeather(false);

@@ -57,6 +57,8 @@ namespace LethalFlow.Modules.Ship
         private static AssetBundle windowBundle, switchBundle;
         private static readonly Dictionary<string, WindowInfo> infos = new Dictionary<string, WindowInfo>();
         private static readonly List<AbstractWindow> spawned = new List<AbstractWindow>();
+        /// <summary>Anzahl der eingebauten Fenster.</summary>
+        internal static int Count => spawned.Count;
         private static readonly Dictionary<GlassMaterial, Material> materials = new Dictionary<GlassMaterial, Material>();
         private static GameObject decapitatedShip, switchObject;
         private static ShutterSwitchBehavior shutterSwitch;

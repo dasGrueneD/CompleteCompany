@@ -20,11 +20,16 @@ namespace LethalFlow.Modules.Gameplay.Info
         internal static bool Active { get; private set; }
 
         private static readonly Dictionary<int, int> counts = new Dictionary<int, int>();
-        // 0.42.8: Monde, die einmal bezahlt und angeflogen wurden, kosten danach nichts mehr (bis zur Kündigung)
+        // 1.16.7: Ein bezahlter Mond ist sofort nach dem Kauf frei, immer und ohne Skill, bis zur Kündigung.
+        // Ein Mond aus "route random" wird erst mit der Landung frei (dort zahlt man nicht den Mondpreis).
         private static readonly HashSet<int> free = new HashSet<int>();
+        // Stand der freien Monde beim letzten Speichern der Credits: Mond und Geld gehören im Spielstand zusammen,
+        // sonst brächte "kaufen, auf dem Mond beenden, neu laden" den Mond geschenkt.
+        private static readonly HashSet<int> savedFree = new HashSet<int>();
+        private static string pending, pendingFile; // Stand beim Trennen: das Spiel speichert erst NACH StartDisconnect
         private static readonly Dictionary<TerminalNode, int> origCost = new Dictionary<TerminalNode, int>();
-        private static BepInEx.Configuration.ConfigEntry<bool> keepBought;
         private static string loadedFile; // Host: aus welcher Speicherdatei counts stammt
+        private static string loadedSession; // Host: für welche Lobby (SaveSlot.Session)
         private static bool fromHost;     // Client: Zahlen vom Host erhalten
 
         internal static void Install()
@@ -34,14 +39,20 @@ namespace LethalFlow.Modules.Gameplay.Info
             h.Patch(AccessTools.Method(typeof(PlayerControllerB), "ConnectClientToPlayerObject"), postfix: new HarmonyMethod(typeof(MoonVisits), nameof(Joined)));
             h.Patch(AccessTools.Method(typeof(Terminal), "TextPostProcess"), prefix: new HarmonyMethod(typeof(MoonVisits), nameof(TerminalText)) { priority = Priority.Last });
 
-            keepBought = LethalFlowPlugin.Cfg.Bind("Mond-Besuche", "Gekaufte Monde bleiben frei", true, "Ein Mond, der einmal bezahlt und angeflogen wurde, kostet danach nichts mehr. Nach einer Kündigung wieder voller Preis. Der Host entscheidet.");
-            HostSync.Register("mond.frei", () => keepBought.Value ? 1f : 0f, 1f);
+            h.Patch(AccessTools.Method(typeof(StartOfRound), "ChangeLevelServerRpc"), prefix: new HarmonyMethod(typeof(MoonVisits), nameof(BuyPre)), postfix: new HarmonyMethod(typeof(MoonVisits), nameof(BuyPost)));
+            h.Patch(AccessTools.Method(typeof(GameNetworkManager), "SaveGameValues"), postfix: new HarmonyMethod(typeof(MoonVisits), nameof(SaveHook)));
             h.Patch(AccessTools.Method(typeof(Terminal), "OnSubmit"), prefix: new HarmonyMethod(typeof(MoonVisits), nameof(ApplyCosts)));
             h.Patch(AccessTools.Method(typeof(Terminal), "BeginUsingTerminal"), postfix: new HarmonyMethod(typeof(MoonVisits), nameof(ApplyCosts)));
             h.Patch(AccessTools.Method(typeof(StartOfRound), "ResetShip"), postfix: new HarmonyMethod(typeof(MoonVisits), nameof(Fired)));
             Messages.OnHost("mond.req", (sender, r) => SendTo(sender));
-            Messages.On("mond.data", r => { r.ReadValueSafe(out string s); Parse(s); fromHost = true; });
-            Messages.OnReset += () => { counts.Clear(); free.Clear(); loadedFile = null; fromHost = false; };
+            Messages.On("mond.data", r => { r.ReadValueSafe(out string s); Parse(s); fromHost = true; ApplyCosts(); });
+            Messages.OnReset += () =>
+            {
+                pendingFile = loadedFile;
+                pending = loadedFile != null ? Serialize(free) : null;
+                counts.Clear(); free.Clear(); savedFree.Clear(); loadedFile = null; fromHost = false;
+                hostBuying = false; RoutePrice = null;
+            };
             Active = true;
             LethalFlowPlugin.Log.LogInfo("Mond-Besuche: aktiv.");
         }
@@ -61,14 +72,47 @@ namespace LethalFlow.Modules.Gameplay.Info
         private static void EnsureLoaded()
         {
             var file = SaveFile;
-            if (string.IsNullOrEmpty(file) || file == loadedFile) return;
+            var session = SaveSlot.Session;
+            if (string.IsNullOrEmpty(file) || (file == loadedFile && session == loadedSession)) return;
             loadedFile = file;
+            loadedSession = session;
+            pending = pendingFile = null;
             counts.Clear();
             try { Parse(ES3.Load(Key, file, "")); }
             catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Mond-Besuche: konnte nicht laden: " + e.Message); }
+            savedFree.Clear();
+            savedFree.UnionWith(free);
         }
 
-        private static string Serialize() => string.Join(";", counts.Select(kv => kv.Key + ":" + kv.Value).Concat(free.Select(id => "f:" + id)));
+        private static string Serialize(HashSet<int> f) => string.Join(";", counts.Select(kv => kv.Key + ":" + kv.Value).Concat(f.Select(id => "f:" + id)));
+
+        private static void Write(string file, string data)
+        {
+            try { if (!string.IsNullOrEmpty(file)) ES3.Save(Key, data, file); }
+            catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Mond-Besuche: konnte nicht speichern: " + e.Message); }
+        }
+
+        /// <summary>Freie Monde genau dann speichern, wenn das Spiel auch die Credits speichert (nur im Orbit).</summary>
+        public static void SaveHook()
+        {
+            string p = pending, pf = pendingFile;
+            pending = pendingFile = null;
+            if (!SaveSlot.ProgressSaved) return;
+            var file = SaveFile;
+            if (loadedFile != null && loadedFile == file)
+            {
+                savedFree.Clear();
+                savedFree.UnionWith(free);
+                Write(file, Serialize(free));
+            }
+            else if (p != null && pf == file) Write(file, p);
+        }
+
+        private static void SendAll()
+        {
+            var s = Serialize(free);
+            Messages.SendToClients("mond.data", 64 + s.Length * 2, w => w.WriteValueSafe(s));
+        }
 
         private static void Parse(string s)
         {
@@ -91,17 +135,53 @@ namespace LethalFlow.Modules.Gameplay.Info
             int id = __instance.currentLevel.levelID;
             counts[id] = (counts.TryGetValue(id, out int n) ? n : 0) + 1;
             if (OriginalCost(id) > 0 && free.Add(id)) LethalFlowPlugin.Log.LogInfo($"Mond-Besuche: {__instance.currentLevel.PlanetName} ist ab jetzt frei.");
-            try { if (!string.IsNullOrEmpty(loadedFile)) ES3.Save(Key, Serialize(), loadedFile); }
-            catch (System.Exception e) { LethalFlowPlugin.Log.LogWarning("Mond-Besuche: konnte nicht speichern: " + e.Message); }
-            var s = Serialize();
-            Messages.SendToClients("mond.data", 64 + s.Length * 2, w => w.WriteValueSafe(s));
+            Write(loadedFile, Serialize(savedFree));
+            SendAll();
             LethalFlowPlugin.Log.LogInfo($"Mond-Besuche: {__instance.currentLevel.PlanetName} jetzt {counts[id]}x.");
+        }
+
+        // ---------- Kauf (Host): Terminal, Jarvis und Mitspieler laufen alle über ChangeLevelServerRpc ----------
+        /// <summary>Preis des laufenden ShipActions.Route-Aufrufs; null = Kauf am Terminal zum normalen Preis.</summary>
+        internal static int? RoutePrice;
+        private static bool hostBuying;
+        private static int hostPaid;
+
+        // __state: bezahlte Credits, -1 = nichts zu prüfen
+        public static void BuyPre(StartOfRound __instance, int newGroupCreditsAmount, out int __state)
+        {
+            __state = -1;
+            if (!IsHost) return;
+            if (__instance.__rpc_exec_stage != NetworkBehaviour.__RpcExecStage.Execute)
+            {
+                // Der Host kauft selbst: seine Credits sind hier schon abgezogen, also den Preis merken
+                hostBuying = true;
+                hostPaid = RoutePrice ?? int.MaxValue;
+                return;
+            }
+            int paid = hostPaid;
+            if (!hostBuying)
+            {
+                var t = UnityEngine.Object.FindObjectOfType<Terminal>();
+                paid = t != null ? t.groupCredits - newGroupCreditsAmount : 0;
+            }
+            hostBuying = false;
+            if (!__instance.travellingToNewLevel) __state = System.Math.Max(0, paid);
+        }
+
+        public static void BuyPost(StartOfRound __instance, int levelID, int __state)
+        {
+            if (__state < 0 || !__instance.travellingToNewLevel) return; // abgelehnt
+            EnsureLoaded();
+            int price = OriginalCost(levelID);
+            if (price <= 0 || __state < price || !free.Add(levelID)) return;
+            ApplyCosts();
+            SendAll();
+            LethalFlowPlugin.Log.LogInfo($"Mond-Besuche: {__instance.levels[levelID].PlanetName} gekauft ({price} Credits), ab jetzt frei.");
         }
 
         // ---------- Gekaufte Monde bleiben frei ----------
         private static void CollectNodes()
         {
-            if (origCost.Count > 0) return;
             var t = UnityEngine.Object.FindObjectOfType<Terminal>();
             if (t == null || t.terminalNodes == null || t.terminalNodes.allKeywords == null) return;
             foreach (var kw in t.terminalNodes.allKeywords)
@@ -121,7 +201,8 @@ namespace LethalFlow.Modules.Gameplay.Info
 
         private static int NodeLevel(TerminalNode n) => n.buyRerouteToMoon >= 0 ? n.buyRerouteToMoon : n.displayPlanetInfo;
 
-        private static int OriginalCost(int levelId)
+        /// <summary>Normaler Preis des Mondes, auch wenn er schon gekauft ist.</summary>
+        internal static int OriginalCost(int levelId)
         {
             CollectNodes();
             int c = 0;
@@ -132,20 +213,20 @@ namespace LethalFlow.Modules.Gameplay.Info
         public static void ApplyCosts()
         {
             CollectNodes();
-            bool on = HostSync.GetBool("mond.frei");
             if (IsHost) EnsureLoaded();
             foreach (var kv in origCost)
-                if (kv.Key != null) kv.Key.itemCost = on && free.Contains(NodeLevel(kv.Key)) ? 0 : kv.Value;
+                if (kv.Key != null) kv.Key.itemCost = free.Contains(NodeLevel(kv.Key)) ? 0 : kv.Value;
         }
 
         private static void Fired()
         {
-            if (!IsHost || free.Count == 0) return;
+            if (!IsHost) return;
             EnsureLoaded();
+            if (free.Count == 0) return;
             free.Clear();
-            try { if (!string.IsNullOrEmpty(loadedFile)) ES3.Save(Key, Serialize(), loadedFile); } catch { }
-            var s = Serialize();
-            Messages.SendToClients("mond.data", 64 + s.Length * 2, w => w.WriteValueSafe(s));
+            savedFree.Clear();
+            Write(loadedFile, Serialize(free));
+            SendAll();
             ApplyCosts();
             LethalFlowPlugin.Log.LogInfo("Mond-Besuche: Kündigung, gekaufte Monde kosten wieder.");
         }
@@ -160,16 +241,32 @@ namespace LethalFlow.Modules.Gameplay.Info
         private static void SendTo(ulong client)
         {
             EnsureLoaded();
-            var s = Serialize();
+            var s = Serialize(free);
             Messages.SendToClient(client, "mond.data", 64 + s.Length * 2, w => w.WriteValueSafe(s));
         }
 
-        // ---------- Terminal: "* Titan [Regen]  (3x)" ----------
-        private static void TerminalText(ref string modifiedDisplayText)
+        // ---------- Terminal: "* Titan [Regen]  (3x)  (gekauft)" ----------
+        internal static bool Bought(int levelId)
         {
-            if (modifiedDisplayText == null || !modifiedDisplayText.Contains("Welcome to the exomoons catalogue")) return;
+            if (IsHost) EnsureLoaded();
+            return free.Contains(levelId);
+        }
+
+        private static void TerminalText(ref string modifiedDisplayText, TerminalNode node)
+        {
+            if (modifiedDisplayText == null) return;
             var sor = StartOfRound.Instance;
             if (sor == null || sor.levels == null) return;
+            if (IsHost) EnsureLoaded();
+            // Bestätigungsseite beim Routen: unter dem Preis (0) steht, warum er nichts kostet
+            if (node != null && node.buyRerouteToMoon == -2 && Bought(NodeLevel(node)))
+            {
+                string note = L.T("Gekauft - kostenlos", "purchased - free of charge");
+                int at = modifiedDisplayText.IndexOf("Please CONFIRM", System.StringComparison.OrdinalIgnoreCase);
+                modifiedDisplayText = at >= 0 ? modifiedDisplayText.Insert(at, note + "\n\n") : modifiedDisplayText.TrimEnd() + "\n" + note + "\n\n";
+                return;
+            }
+            if (!modifiedDisplayText.Contains("Welcome to the exomoons catalogue")) return;
             var lines = modifiedDisplayText.Split('\n');
             var sb = new StringBuilder(modifiedDisplayText.Length + 64);
             for (int i = 0; i < lines.Length; i++)
@@ -182,7 +279,7 @@ namespace LethalFlow.Modules.Gameplay.Info
                 if (line.StartsWith("* ") && line.IndexOf("company building", System.StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     var lvl = Find(sor.levels, line);
-                    if (lvl != null) sb.Append($"  ({Count(lvl.levelID)}x)");
+                    if (lvl != null) sb.Append($"  ({Count(lvl.levelID)}x)" + (Bought(lvl.levelID) ? L.T("  (gekauft)", "  (purchased)") : ""));
                 }
                 if (cr) sb.Append('\r');
                 if (i < lines.Length - 1) sb.Append('\n');

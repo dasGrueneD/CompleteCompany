@@ -11,7 +11,8 @@
 //  - Eigene Kamera rendert in die VORHANDENE Bild-Textur des Monitors (kein neuer Bildschirm, kein neuer Speicher).
 //  - Nur im Orbit, nur wenn der Monitor eingeschaltet ist und gerade irgendwo im Bild ist (wie Vanilla).
 //  - Nur wenige Bilder pro Sekunde (Kamera wird wie bei Vanilla nur jedes n-te Frame eingeschaltet).
-//  - Gelandet aus (sonst würde die Drohne Monster am Schiff verraten).
+//  - Auf dem Mond (Drohne auf der Karte gewählt oder Bodycam) gelten die Einstellungen der Spielerkamera: Die Außenkamera
+//    zeichnet weder Himmel, Nebel, Wasser und Regen noch aufgelegten Schnee. Im Orbit bleibt es bei ihren Einstellungen.
 // Rein lokal, kein Netzwerk.
 
 using BepInEx.Configuration;
@@ -57,6 +58,9 @@ namespace LethalFlow.Modules.Ship
     {
         private Camera cam;
         internal static Camera Cam;
+        /// <summary>Bild der Drohnenkamera im Orbit für die Jarvis-Anzeige. Sie meldet über HudUntil, dass sie es gerade zeigt.</summary>
+        internal static Texture Picture;
+        internal static float HudUntil;
         private HDAdditionalCameraData hd;
         private HDAdditionalCameraData.ClearColorMode skyClear;
         private ManualCameraRenderer screen;
@@ -83,6 +87,7 @@ namespace LethalFlow.Modules.Ship
             bool orbit = drone && sor.inShipPhase && !sor.shipHasLanded && !sor.shipDoorsEnabled && sor.currentPlanetPrefab != null;
             bool moonPick = drone && !sor.inShipPhase && DroneBody.HasPose && DroneRadar.Selected(sor);
             // 0.67: Bodycam – sonst gewähltes Kartenziel (Spieler/Booster) auf demselben Monitor
+            BodyCam.CatchUp(sor);
             bodyKind = BodyCam.Kind.None; bodyPlayer = null; bodyBooster = null;
             if (!orbit && !moonPick && !sor.inShipPhase && BodyCam.Active)
                 bodyKind = BodyCam.Resolve(sor, out bodyPlayer, out bodyBooster);
@@ -101,25 +106,38 @@ namespace LethalFlow.Modules.Ship
             {
                 bool doorSeen = doorScreen != null ? doorScreen.isVisible : doorRawRef != null && DoorMeshVisible(scr);
                 bool want = (doorScreen != null || doorRawRef != null) && doorSeen && !scr.currentCameraDisabled;
+                doorElapsed += Time.deltaTime;
+                if (want && doorElapsed < 1f / DoorFps) want = false;   // das Bild bleibt in der Textur stehen
+                if (want) doorElapsed = 0f;
                 if (scr.cam.enabled != want) scr.cam.enabled = want;
             }
-            SetMode(body, sor);
-            if (body && bodyKind == BodyCam.Kind.NoSignal) { ShowTex(BodyCam.NoSignal(rt.width, rt.height)); cam.enabled = false; return; }
+            SetMode(body);
+            if (!orbit && !SetMoon(true)) { cam.enabled = false; return; }
+            if (orbit) SetMoon(false);
+            if (body && bodyKind == BodyCam.Kind.NoSignal) { ShowTex(BodyCam.NoSignal(rt.width, rt.height)); MoonCam.WeatherOff(cam); cam.enabled = false; return; }
             // 0.69.6: Gewitter -> Drohne im Standby auf dem Dach, Bild "KEIN SIGNAL"
-            if (moonPick && DronePilot.Installed && DronePilot.Storm(sor)) { var ns = BodyCam.NoSignal(rt.width, rt.height); if (shown != ns) Graphics.Blit(ns, rt); ShowTex(ns); cam.enabled = false; return; }
+            if (moonPick && DronePilot.Installed && DronePilot.Storm(sor)) { var ns = BodyCam.NoSignal(rt.width, rt.height); if (shown != ns) Graphics.Blit(ns, rt); ShowTex(ns); MoonCam.WeatherOff(cam); cam.enabled = false; return; }
             Show(true);
             // 0.64: im Orbit ohne Sterne -> Hintergrund schwarz statt Weltraum-Himmel (die Funkel-Sterne blendet SpaceSky aus)
-            var clear = orbit && !DroneView.stars.Value ? HDAdditionalCameraData.ClearColorMode.Color : skyClear;
+            // Auf dem Mond Himmel wie beim Spieler, im Gebäude schwarz
+            indoors = body && (bodyKind == BodyCam.Kind.Player ? bodyPlayer.isInsideFactory : bodyBooster.position.y < -80f);
+            var clear = !orbit ? (indoors ? HDAdditionalCameraData.ClearColorMode.Color : HDAdditionalCameraData.ClearColorMode.Sky)
+                : !DroneView.stars.Value ? HDAdditionalCameraData.ClearColorMode.Color : skyClear;
             if (hd != null && hd.clearColorMode != clear) { hd.clearColorMode = clear; hd.backgroundColorHDR = Color.black; }
             if (!active) { active = true; LethalFlowPlugin.Log.LogInfo(orbit ? "Drohnen-Ansicht: an (Orbit)." : body ? "Bodycam: an." : "Drohnen-Ansicht: an (Mond, Drohne auf der Karte gewählt)."); }
 
             // Monitor aus (Knopf) oder gerade nicht im Bild → nichts rendern.
             bool visible = scr.mesh == null || scr.mesh.isVisible || (scr.mesh2 != null && scr.mesh2.isVisible);
-            if (scr.currentCameraDisabled || !visible) { cam.enabled = false; return; }
+            // Zeigt nur die Jarvis-Anzeige das Bild (Skill Sonar-Karte), reichen 8 Bilder pro Sekunde.
+            bool monitor = visible && !scr.currentCameraDisabled, hudOnly = !monitor && orbit && Time.unscaledTime < HudUntil;
+            Picture = orbit ? cam.targetTexture : null;
+            if (!monitor && !hudOnly) { MoonCam.WeatherOff(cam); cam.enabled = false; return; }
+
+            if (!orbit && !DronePilot.Piloting) MoonCam.Weather(cam, sor, !indoors && !(body && bodyKind == BodyCam.Kind.Player && bodyPlayer.isInHangarShipRoom));
 
             elapsed += Time.deltaTime;
-            float f = body ? BodyCam.fps.Value : DroneView.fps.Value;
-            if (elapsed >= 1f / f) { elapsed = 0f; if (body) PlaceBody(); else Place(sor); cam.enabled = true; wasShown = true; }
+            float f = body ? BodyCam.fps.Value : hudOnly ? Mathf.Min(8f, DroneView.fps.Value) : DroneView.fps.Value;
+            if (elapsed >= 1f / f) { elapsed = 0f; if (body) PlaceBody(); else Place(sor); if (!orbit) MoonCam.Settings(hd, sor, indoors); cam.enabled = true; wasShown = true; }
             else cam.enabled = false;
         }
 
@@ -192,7 +210,8 @@ namespace LethalFlow.Modules.Ship
             var planet = StartOfRound.Instance.currentPlanetPrefab;
             if (planet != null) cam.cullingMask |= 1 << planet.layer;
             cam.enabled = false;
-            droneMask = cam.cullingMask; droneNear = cam.nearClipPlane; droneFov = cam.fieldOfView;
+            droneMask = cam.cullingMask; droneNear = cam.nearClipPlane; droneFov = cam.fieldOfView; droneFar = cam.farClipPlane;
+            moon = false;
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += BodyBegin;
             UnityEngine.Rendering.RenderPipelineManager.endCameraRendering += BodyEnd;
             // 0.67.1: Licht wie die Nachtsicht des Spiels (Kopie von localPlayer.nightVision), nur im Gebäude.
@@ -255,7 +274,7 @@ namespace LethalFlow.Modules.Ship
         // 0.13.1: Test 06.11.: mit Drohne Ruckler bis 83 ms (nur bei offenen Rollläden). Vermutung: die Zusatzkamera
         // rendert Schatten der Schiffslampen, Volumen-Nebel, Spiegelungen usw. komplett neu. Für ein kleines Monitorbild
         // braucht es das alles nicht.
-        private static void Lean(HDAdditionalCameraData d)
+        internal static void Lean(HDAdditionalCameraData d)
         {
             d.customRenderingSettings = true;
             void Off(FrameSettingsField f)
@@ -305,7 +324,41 @@ namespace LethalFlow.Modules.Ship
         private int droneMask; private float droneNear, droneFov;
         private Light bodyLamp;
 
-        private void SetMode(bool body, StartOfRound sor)
+        // ---------- Mond: Einstellungen der Spielerkamera ----------
+        private bool moon, indoors;
+        private float droneFar, doorElapsed;
+        private const float DoorFps = 15f;
+        private Light sun, sunFill;   // für dieses Kamerabild abgeschaltet
+
+        /// <summary>Kamera zwischen Orbit (Vorlage Außenkamera) und Mond (Vorlage Spielerkamera) umstellen. false = Spielerkamera noch nicht da.</summary>
+        private bool SetMoon(bool on)
+        {
+            if (moon == on) return true;
+            if (on)
+            {
+                var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
+                var src = me != null && me.gameplayCamera != null ? me.gameplayCamera.GetComponent<HDAdditionalCameraData>() : null;
+                if (src == null) return false;
+                src.CopyTo(hd);
+                cam.cullingMask = BodyCam.CullingMask(me) | 1 << MoonCam.Layer;
+                MoonCam.Far(cam, true);
+            }
+            else
+            {
+                var src = screen.cam.GetComponent<HDAdditionalCameraData>();
+                if (src != null) src.CopyTo(hd);
+                Lean(hd);
+                cam.cullingMask = droneMask;
+                MoonCam.Far(cam, false);
+                cam.farClipPlane = droneFar;
+                MoonCam.WeatherOff(cam);
+            }
+            hd.hasPersistentHistory = true;
+            moon = on;
+            return true;
+        }
+
+        private void SetMode(bool body)
         {
             if (body && bodyPlayer != lastPlayer) { lastPlayer = bodyPlayer; LethalFlowPlugin.Log.LogInfo("Bodycam: Ziel " + (bodyPlayer != null ? bodyPlayer.playerUsername : bodyBooster != null ? "Radar-Booster" : "?") + $" ({bodyKind})."); }
             if (body == bodyMode) return;
@@ -313,11 +366,9 @@ namespace LethalFlow.Modules.Ship
             if (body)
             {
                 LethalFlowPlugin.Log.LogInfo("Bodycam: an.");
-                var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
-                if (me != null) cam.cullingMask = BodyCam.CullingMask(me);
                 cam.nearClipPlane = 0.01f; cam.fieldOfView = 65f;
             }
-            else { cam.cullingMask = droneMask; cam.nearClipPlane = droneNear; cam.fieldOfView = droneFov; lastPlayer = null; }
+            else { cam.nearClipPlane = droneNear; cam.fieldOfView = droneFov; lastPlayer = null; }
         }
 
         private void PlaceBody()
@@ -333,23 +384,40 @@ namespace LethalFlow.Modules.Ship
 
         private void BodyBegin(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera c)
         {
-            if (c != cam || !bodyMode) return;
+            // HDRP bereitet erst alle Kameras vor und zeichnet dann. Kommt nach unserer noch eine, muss für sie wieder alles normal sein.
+            if (c != cam) { if (bodyRendering) BodyDone(); return; }
+            if (!bodyMode) return;
             try
             {
                 var me = GameNetworkManager.Instance != null ? GameNetworkManager.Instance.localPlayerController : null;
                 BodyCam.Hide(bodyKind == BodyCam.Kind.Player ? bodyPlayer : null, me);
                 bodyRendering = true;
+                // Die Sonne richtet sich im Spiel nach dem eigenen Spieler. Ohne Schatten schiene sie sonst durch Wände und Schiffsdach.
+                bool inShip = bodyKind == BodyCam.Kind.Player && bodyPlayer != null && bodyPlayer.isInHangarShipRoom;
+                var tod = TimeOfDay.Instance;
+                if (tod != null && (indoors || inShip))
+                {
+                    if (tod.sunDirect != null && tod.sunDirect.enabled) { sun = tod.sunDirect; sun.enabled = false; }
+                    if (indoors && tod.sunIndirect != null && tod.sunIndirect.enabled) { sunFill = tod.sunIndirect; sunFill.enabled = false; }
+                }
                 if (bodyLamp != null) bodyLamp.enabled = bodyKind == BodyCam.Kind.Player && bodyPlayer != null && bodyPlayer.isInsideFactory;
             }
-            catch { }
+            catch (System.Exception e) { if (!bodyError) { bodyError = true; LethalFlowPlugin.Log.LogWarning("Bodycam: " + e); } }
         }
+        private bool bodyError;
 
         private void BodyEnd(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera c)
         {
-            if (c != cam || !bodyRendering) return;
+            if (c == cam && bodyRendering) BodyDone();
+        }
+
+        private void BodyDone()
+        {
             bodyRendering = false;
             BodyCam.Restore();
             if (bodyLamp != null) bodyLamp.enabled = false;
+            if (sun != null) { sun.enabled = true; sun = null; }
+            if (sunFill != null) { sunFill.enabled = true; sunFill = null; }
         }
 
         private Texture shown;
@@ -378,11 +446,19 @@ namespace LethalFlow.Modules.Ship
 
         private void Off()
         {
+            Picture = null;
             if (active) { active = false; LethalFlowPlugin.Log.LogInfo("Drohnen-Ansicht: aus."); }
             if (cam != null) cam.enabled = false;
-            if (bodyRendering) { bodyRendering = false; BodyCam.Restore(); }
+            if (bodyRendering) BodyDone();
+            MoonCam.WeatherOff(cam);
             Show(false);
-            if (tookOver) { tookOver = false; if (screen != null) screen.overrideCameraForOtherUse = false; }
+            if (tookOver)
+            {
+                tookOver = false;
+                // Im Orbit nicht freigeben: Dort hat das Spiel die Außenkamera selbst abgeschaltet, sonst liefe sie ohne Skill weiter
+                var sor = StartOfRound.Instance;
+                if (screen != null && (sor == null || !sor.inShipPhase)) screen.overrideCameraForOtherUse = false;
+            }
             // Altes Bild löschen, damit beim nächsten Orbit nicht kurz eine alte Szene aufblitzt
             if (rt != null && wasShown) { wasShown = false; var prev = RenderTexture.active; RenderTexture.active = rt; GL.Clear(true, true, Color.black); RenderTexture.active = prev; }
         }
@@ -404,6 +480,9 @@ namespace LethalFlow.Modules.Ship
 
         private void DropCam()
         {
+            Picture = null;
+            if (bodyRendering) BodyDone();
+            MoonCam.WeatherOff(cam);
             Show(false);
             onScreen = false; shown = null; bodyMode = false; bodyLamp = null;
             UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= BodyBegin;

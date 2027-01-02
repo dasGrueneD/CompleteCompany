@@ -56,8 +56,8 @@ namespace LethalFlow.Modules.Menu
             var hl = W.Text(head, L.T("Aktion", "Action"), 17, W.Dim, name: "HeadLabel"); W.Size(hl, minW: 200, prefW: 200, flexW: 1);
             var ha = W.Text(head, L.T("Taste", "Key"), 17, W.Dim, TextAlignmentOptions.Center, "HeadA"); W.Size(ha, minW: 220, prefW: 220);
             var hb = W.Text(head, L.T("Alternativ", "Alternative"), 17, W.Dim, TextAlignmentOptions.Center, "HeadB"); W.Size(hb, minW: 264, prefW: 264);
-            var all = W.Btn(head, "Alle Std.", 15, AskResetAll); all.name = "ResetAllKeys";
-            W.Size(all, minW: 96, prefW: 96);
+            var all = W.Btn(head, L.T("Alle Std.", "All def."), 16, AskResetAll); all.name = "ResetAllKeys";
+            W.Size(all, minW: 108, prefW: 108);
 
             int clashes = 0;
             foreach (var grp in shown.GroupBy(r => r.Group).OrderBy(g => FlowKeys.Names.Rank(g.Key)).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
@@ -77,7 +77,7 @@ namespace LethalFlow.Modules.Menu
                 W.Size(none, minH: 60, prefH: 60);
             }
             if (clashes > 0 && statusText != null && keyPending.Count == 0)
-                statusText.text = L.T($"<color=#FF3B30>{clashes} Taste(n) doppelt belegt (rot).</color> Feld anklicken und neu belegen.", $"<color=#FF3B30>{clashes} key(s) used twice (red).</color> Click the field and assign again.");
+                SetPageStatus(L.T($"<color=#FF3B30>{clashes} Taste(n) doppelt belegt (rot).</color> Feld anklicken und neu belegen.", $"<color=#FF3B30>{clashes} key(s) used twice (red).</color> Click the field and assign again."));
             if (statusText != null) statusText.richText = true;
         }
 
@@ -120,8 +120,8 @@ namespace LethalFlow.Modules.Menu
                 var na = W.Text(rt, "–", 19, W.Faint, TextAlignmentOptions.Center, "NoAlt");
                 W.Size(na, minW: 264, prefW: 264);
             }
-            var std = W.Btn(rt, L.T("Std.", "Def."), 15, () => { SetKey(r, 0, r.Def(0)); if (r.AltPossible) SetKey(r, 1, r.Def(1)); });
-            W.Size(std, minW: 96, prefW: 96);
+            var std = W.Btn(rt, L.T("Std.", "Def."), 16, () => { SetKey(r, 0, r.Def(0)); if (r.AltPossible) SetKey(r, 1, r.Def(1)); });
+            W.Size(std, minW: 108, prefW: 108);
             if (bad > 0) label.color = RedCol;
             return bad;
         }
@@ -149,9 +149,9 @@ namespace LethalFlow.Modules.Menu
 
         private static string KeyDescribe(KeyRow r)
         {
-            var s = r.Desc ?? "";
-            s += (s.Length > 0 ? "\n" : "") + L.T("Standard: ", "Default: ") + FlowKeys.Display(r.Def(0)) + (r.AltPossible ? " / " + FlowKeys.Display(r.Def(1)) : "");
+            var s = L.T("Standard: ", "Default: ") + FlowKeys.Display(r.Def(0)) + (r.AltPossible ? " / " + FlowKeys.Display(r.Def(1)) : "");
             if (r.Ctx != "Spieler") s += L.T("   ·   Gilt nur: ", "   ·   Only: ") + Ctx(r.Ctx);
+            if (!string.IsNullOrEmpty(r.Desc)) s += "   ·   " + r.Desc.Replace("\n", " ");   // eine Zeile, das Wichtige zuerst
             return s;
         }
 

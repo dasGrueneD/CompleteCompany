@@ -1,6 +1,6 @@
 // Modify Flow – kleine UI-Bausteine aus Code (uGUI + TextMeshPro), ohne eigenes AssetBundle.
 // 0.73: Aussehen „Firmen-Formular“ (Entwurf 08): Farben aus Theme (MenuTheme.cs), harte Rahmen, Ankreuzfelder.
-// Schrift wird vom Spielmenü übernommen (FlowMenu.Inject).
+// Schrift wird vom Spielmenü übernommen (FlowMenu.Inject), Größe über Theme.FontScale (ganzes Menü).
 
 using System;
 using System.Collections.Generic;
@@ -18,7 +18,7 @@ namespace LethalFlow.Modules.Menu
         internal static TMP_FontAsset Font;
 
         // 0.79.8: ganze Menü-Schrift etwas kräftiger (Face Dilate auf einer Kopie des Font-Materials, Breite bleibt gleich)
-        // 0.79.9: einstellbar unter Modify Flow > Skill-Tree > D · Schrift (0..100 %, 50 % = 0.25 Dilate)
+        // 0.79.9: einstellbar unter Modify Flow > Skill-Tree > D · Schrift (0..100 %, 20 % = 0.1 Dilate)
         // 0.85 (Wunsch 22.11.: „lässt sich nicht spürbar verändern“): Face Dilate allein bringt bei der Spielschrift (kleiner SDF-Rand)
         // kaum Unterschied. Darum zusätzlich eine zweite, leicht versetzte Kopie jedes Menütexts (FauxBold) – deutlich sichtbar.
         internal static float Dilate => Mathf.Clamp(Theme.FontWeight, 0, 100) / 200f;
@@ -138,6 +138,7 @@ namespace LethalFlow.Modules.Menu
             var r = Rect(name, parent);
             var t = r.gameObject.AddComponent<TextMeshProUGUI>();
             if (Font != null) t.font = Font;
+            t.textPreprocessor = MenuGlyphs.Instance;
             Thick(t);
             r.gameObject.AddComponent<FauxBold>().Src = t;   // 0.85
             t.text = s; t.fontSize = size; t.color = col; t.alignment = al;
@@ -258,6 +259,7 @@ namespace LethalFlow.Modules.Menu
             f.textViewport = area; f.textComponent = txt; f.placeholder = ph; f.targetGraphic = bg;
             f.transition = Selectable.Transition.None;
             if (Font != null) f.fontAsset = Font;
+            txt.textPreprocessor = null;   // Textfeld: Zeichen nicht ersetzen, sonst stimmt der Cursor nicht
             Thick(txt); Thick(ph);
             f.pointSize = size; f.lineType = TMP_InputField.LineType.SingleLine; f.richText = false;
             f.customCaretColor = true; f.caretColor = P.Ink; f.caretWidth = 2;
@@ -363,6 +365,18 @@ namespace LethalFlow.Modules.Menu
             UnityEngine.Object.DontDestroyOnLoad(t);
             texCache[key] = t;
             return t;
+        }
+    }
+
+    /// <summary>Zeichen, die in der Spielschrift fehlen (sonst leere Kästchen), beim Zeichnen durch vorhandene ersetzen.</summary>
+    internal sealed class MenuGlyphs : ITextPreprocessor
+    {
+        internal static readonly MenuGlyphs Instance = new MenuGlyphs();
+        private static readonly char[] Missing = { '→', '←', '↑', '↓', '✓', '✗' };
+        public string PreprocessText(string text)
+        {
+            if (string.IsNullOrEmpty(text) || text.IndexOfAny(Missing) < 0) return text;
+            return text.Replace("→", "->").Replace("←", "<-").Replace("↑", "^").Replace("↓", "v").Replace("✓", "x").Replace("✗", "-");
         }
     }
 
@@ -509,7 +523,7 @@ namespace LethalFlow.Modules.Menu
                 dr.anchorMin = Vector2.zero; dr.anchorMax = Vector2.one; dr.pivot = Src.rectTransform.pivot;
                 var le = go.AddComponent<LayoutElement>(); le.ignoreLayout = true;
                 dst = go.AddComponent<TextMeshProUGUI>();
-                dst.raycastTarget = false;
+                dst.raycastTarget = false; dst.textPreprocessor = Src.textPreprocessor;
                 lastText = null;
             }
             if (!dst.enabled) dst.enabled = true;

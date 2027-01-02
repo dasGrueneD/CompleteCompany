@@ -1,0 +1,104 @@
+{
+ "gehaeuse": {
+  "farbe": "#7a4a26",
+  "glanz": 0.45,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gehaeuse_farbe.png",
+  "maske": "gehaeuse_maske.png"
+ },
+ "rueckwand": {
+  "farbe": "#2b2622",
+  "glanz": 0.25,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "rueckwand_farbe.png",
+  "maske": "rueckwand_maske.png"
+ },
+ "gitter": {
+  "farbe": "#141312",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "gitter_farbe.png",
+  "maske": "gitter_maske.png"
+ },
+ "front": {
+  "farbe": "#26221f",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "front_farbe.png",
+  "maske": "front_maske.png"
+ },
+ "rahmen": {
+  "farbe": "#cfc3a4",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "rahmen_farbe.png",
+  "maske": "rahmen_maske.png"
+ },
+ "bildschirm": {
+  "farbe": "#0b1216",
+  "glanz": 0.9,
+  "metall": 0.0,
+  "leuchten": false
+ },
+ "blende": {
+  "farbe": "#a9a498",
+  "glanz": 0.6,
+  "metall": 0.9,
+  "leuchten": false,
+  "textur": "blende_farbe.png",
+  "maske": "blende_maske.png"
+ },
+ "knoepfe": {
+  "farbe": "#d8cbb0",
+  "glanz": 0.5,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "knoepfe_farbe.png",
+  "maske": "knoepfe_maske.png"
+ },
+ "zeiger": {
+  "farbe": "#c8451e",
+  "glanz": 0.4,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "zeiger_farbe.png",
+  "maske": "zeiger_maske.png"
+ },
+ "led": {
+  "farbe": "#ff3a1e",
+  "glanz": 0.6,
+  "metall": 0.0,
+  "leuchten": true,
+  "textur": "led_farbe.png",
+  "maske": "led_maske.png"
+ },
+ "fuesse": {
+  "farbe": "#1c1a18",
+  "glanz": 0.2,
+  "metall": 0.0,
+  "leuchten": false,
+  "textur": "fuesse_farbe.png",
+  "maske": "fuesse_maske.png"
+ },
+ "antenne": {
+  "farbe": "#c2c5c8",
+  "glanz": 0.75,
+  "metall": 1.0,
+  "leuchten": false,
+  "textur": "antenne_farbe.png",
+  "maske": "antenne_maske.png"
+ },
+ "klebeband": {
+  "farbe": "#9ba0a2",
+  "glanz": 0.45,
+  "metall": 0.2,
+  "leuchten": false,
+  "textur": "klebeband_farbe.png",
+  "maske": "klebeband_maske.png"
+ }
+}
